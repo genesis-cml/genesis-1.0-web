@@ -329,13 +329,26 @@ export function createGhibliMaterial({
         '#include <begin_vertex>',
         /* glsl */ `
         #include <begin_vertex>
-        vec3 windSeedPos = vec3(0.0);
+        vec3 wpWind = (modelMatrix * vec4(transformed, 1.0)).xyz;
         #ifdef USE_INSTANCING
-          windSeedPos = vec3(instanceMatrix[3].xyz);
+          wpWind = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
         #endif
-        float flutter = sin(uTime * 2.0 + windSeedPos.x * 0.85 + windSeedPos.y * 1.15 + windSeedPos.z * 0.7) * 0.065 * uWindStrength;
-        transformed.x += flutter * (uv.x - 0.5);
-        transformed.y += cos(uTime * 1.7 + windSeedPos.z) * 0.045 * uWindStrength * (uv.y - 0.5);
+        // Per-cluster pseudo-random phase so nearby trees/tufts never sway in lockstep
+        vec3 cellId = floor(wpWind * 0.55);
+        float randPhase = fract(sin(dot(cellId, vec3(12.9898, 78.233, 37.719))) * 43758.5453) * 6.2831;
+        float speedVar = 0.72 + 0.52 * fract(sin(dot(cellId, vec3(39.346, 11.135, 83.155))) * 24634.6345);
+
+        // Multi-frequency organic Ghibli breeze: slow rolling gust + subtle local flutter
+        float slowGust = sin(uTime * 0.85 * speedVar + wpWind.x * 0.14 + wpWind.z * 0.11 + randPhase);
+        float medSway  = sin(uTime * 1.45 * speedVar - wpWind.x * 0.31 + wpWind.y * 0.27 + wpWind.z * 0.24 + randPhase * 1.7) * 0.55;
+        float leafTip  = sin(uTime * 2.35 + wpWind.x * 1.15 + wpWind.y * 1.35 + wpWind.z * 0.95) * 0.22;
+
+        // Subtle but noticeable organic displacement (stronger toward leaf/blade tips via uv.y)
+        float tipWeight = mix(0.25, 1.0, clamp(uv.y, 0.0, 1.0));
+        float amp = 0.022 * uWindStrength * tipWeight;
+        transformed.x += (slowGust * 0.65 + medSway * 0.45 + leafTip) * amp;
+        transformed.z += (cos(uTime * 0.95 * speedVar + wpWind.z * 0.19 - wpWind.x * 0.13 + randPhase) * 0.6 + leafTip * 0.5) * amp * 0.8;
+        transformed.y += sin(uTime * 1.25 * speedVar + wpWind.y * 0.55 + randPhase * 0.8) * amp * 0.35;
         `
       );
     }

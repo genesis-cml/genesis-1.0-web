@@ -160,7 +160,7 @@ export function styleShogunateCastle(gltfScene, sunDir) {
         backlitColor: 0xffb8d4,
         terminator: 0.34,
         softness: 0.22,
-        windStrength: 0.72,
+        windStrength: 0.34,
       });
       o.castShadow = true;
       o.receiveShadow = false;
@@ -183,7 +183,7 @@ export function styleShogunateCastle(gltfScene, sunDir) {
         backlitColor: 0xd9ff8c,
         terminator: 0.36,
         softness: 0.20,
-        windStrength: 0.65,
+        windStrength: 0.38,
       });
       o.castShadow = false;
       o.receiveShadow = true;
@@ -204,7 +204,7 @@ export function styleShogunateCastle(gltfScene, sunDir) {
         backlitColor: 0xffe985,
         terminator: 0.38,
         softness: 0.18,
-        windStrength: 0.55,
+        windStrength: 0.36,
       });
       o.castShadow = false;
       o.receiveShadow = true;
