@@ -492,7 +492,7 @@ if (renderer) {
   };
 
   // ---- Helper to normalize Torii ----
-  function normalize(obj, height) {
+  const normalize = (obj, height) => {
     const box = new THREE.Box3().setFromObject(obj);
     const size = box.getSize(new THREE.Vector3());
     const s = height / size.y;
@@ -656,7 +656,7 @@ if (renderer) {
   );
 
   // ---- Resize Handling ----
-  function handleResize() {
+  const handleResize = () => {
     const { w, h } = getSize();
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -681,31 +681,58 @@ if (renderer) {
   let frameCounter = 0;
   let slowFrameCounter = 0;
   let fastFrameCounter = 0;
+  let avgFrameMs = 16.67;
+  let dprCooldownFrames = 0;
+  let lastRecoveryFrame = -1000;
+  let dprOscillations = 0;
 
-  function frame() {
+  const frame = () => {
     const now = performance.now();
     const dtMs = now - prevNow;
     prevNow = now;
     const dt = Math.min(Math.max(dtMs * 0.001, 0.001), 0.05);
     frameCounter++;
 
-    // Self-healing Adaptive DPR monitor (skips initial warmup frames)
+    // Self-healing Adaptive DPR monitor (skips initial warmup frames & tab-switch spikes)
     if (frameCounter > 15 && dtMs < 150) {
+      avgFrameMs = avgFrameMs * 0.9 + dtMs * 0.1;
+
+      if (dprCooldownFrames > 0) {
+        dprCooldownFrames--;
+      }
+
       if (dtMs > 23 && currentDpr > 1.05) {
         slowFrameCounter++;
         fastFrameCounter = 0;
-        if (slowFrameCounter > 24) {
+        if (slowFrameCounter > 24 && dprCooldownFrames === 0) {
           currentDpr = Math.max(1.0, +(currentDpr - 0.25).toFixed(2));
           renderer.setPixelRatio(currentDpr);
           slowFrameCounter = 0;
+          if (frameCounter - lastRecoveryFrame < 360) {
+            dprOscillations = Math.min(dprOscillations + 1, 4);
+          } else {
+            dprOscillations = 0;
+          }
+          dprCooldownFrames = 180 * Math.pow(2, dprOscillations);
         }
-      } else if (dtMs < 13 && currentDpr < maxDpr) {
-        fastFrameCounter++;
-        slowFrameCounter = 0;
-        if (fastFrameCounter > 90) {
-          currentDpr = maxDpr;
-          renderer.setPixelRatio(currentDpr);
-          fastFrameCounter = 0;
+      } else {
+        if (dtMs <= 21 && slowFrameCounter > 0) {
+          slowFrameCounter = Math.max(0, slowFrameCounter - 1);
+        }
+        if (currentDpr < maxDpr && dprCooldownFrames === 0) {
+          if (avgFrameMs <= 18.2 && dtMs <= 20.5) {
+            fastFrameCounter++;
+            if (fastFrameCounter >= 90) {
+              const stepped = +(currentDpr + 0.25).toFixed(2);
+              currentDpr = maxDpr - stepped < 0.15 ? maxDpr : Math.min(maxDpr, stepped);
+              renderer.setPixelRatio(currentDpr);
+              fastFrameCounter = 0;
+              lastRecoveryFrame = frameCounter;
+              dprCooldownFrames = 60;
+            }
+          } else if (dtMs > 21) {
+            fastFrameCounter = Math.max(0, fastFrameCounter - 4);
+          }
         }
       }
     }

@@ -1,0 +1,931 @@
+import './v1Sections.css';
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export const DOMAINS_DATA = [
+  {
+    id: 'ai-agents',
+    index: '01',
+    title: 'AI & Autonomous Agents',
+    tagline: 'Multi-agent reasoning, developer copilots, and real-world workflow automation.',
+    description:
+      'Build intelligent systems that perceive context, plan across tools, and collaborate reliably with humans.',
+    prompts: [
+      'Autonomous research, triage, or debugging agents with verifiable tool traces',
+      'Local-first or edge-optimized multimodal assistants for low-bandwidth setups',
+      'Guardrails, evaluation harnesses, and safe human-in-the-loop orchestration',
+    ],
+    tags: ['LLM Agents', 'RAG', 'Tool Use', 'Edge AI'],
+    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>`,
+  },
+  {
+    id: 'web3-open',
+    index: '02',
+    title: 'Web3 & Open Innovation',
+    tagline: 'Decentralized coordination, verifiable trust, and open-source developer tooling.',
+    description:
+      'Reimagine digital ownership, public goods infrastructure, or wild-card technical breakthroughs without boundaries.',
+    prompts: [
+      'Zero-knowledge or privacy-preserving identity and credential verification',
+      'Transparent public-goods funding, DAO governance, or open supply-chain rails',
+      'Open-source dev-tools, compilers, or protocols solving real engineering bottlenecks',
+    ],
+    tags: ['Open Source', 'ZK & Privacy', 'Protocols', 'Wildcard'],
+    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>`,
+  },
+  {
+    id: 'social-impact',
+    index: '03',
+    title: 'Social Impact',
+    tagline: 'Civic accessibility, climate resilience, and inclusive community technology.',
+    description:
+      'Engineer practical solutions that uplift underserved communities, protect ecosystems, and bridge everyday access gaps.',
+    prompts: [
+      'Assistive interfaces, multilingual voice access, and neurodiverse learning tools',
+      'Hyper-local climate monitoring, waste reduction, or water/energy optimization',
+      'Civic transparency, disaster response coordination, and rural connectivity',
+    ],
+    tags: ['Accessibility', 'Climate Tech', 'Civic', 'EdTech'],
+    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/></svg>`,
+  },
+  {
+    id: 'spatial-web',
+    index: '04',
+    title: 'AR/VR & 3D Web',
+    tagline: 'Spatial computing, WebGL/WebGPU worlds, and interactive visual storytelling.',
+    description:
+      'Push browser-native 3D rendering, shaders, and spatial UX into memorable, high-framerate interactive experiences.',
+    prompts: [
+      'Interactive 3D product configurators, virtual campuses, or cultural preservation twins',
+      'Browser-based WebXR training simulators and collaborative spatial whiteboards',
+      'Custom GLSL shaders, procedural worlds, or expressive audiovisual playgrounds',
+    ],
+    tags: ['Three.js', 'WebXR', 'GLSL Shaders', 'Spatial UI'],
+    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.5 12 4l10 4.5-10 4.5L2 8.5Z"/><path d="M2 15.5 12 20l10-4.5"/><path d="M2 8.5v7M22 8.5v7M12 13v7"/></svg>`,
+  },
+  {
+    id: 'fintech-healthtech',
+    index: '05',
+    title: 'FinTech & HealthTech',
+    tagline: 'Trusted financial rails, fraud defense, and preventive care workflows.',
+    description:
+      'Design high-trust software for personal finance, micro-commerce, clinical triage, and patient-centered wellness.',
+    prompts: [
+      'Real-time UPI/payment anomaly detection and vernacular financial literacy copilots',
+      'Preventive health screening, medication adherence, and streamlined clinic intake',
+      'Privacy-safe health records or transparent micro-insurance claims automation',
+    ],
+    tags: ['FinTech', 'HealthTech', 'Security', 'Digital Public Infra'],
+    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>`,
+  },
+];
+
+export const PRIZES_DATA = {
+  totalLabel: '₹60K Prize Pool',
+  podium: [
+    {
+      id: 'first',
+      rank: '1st Place',
+      amount: '₹25K',
+      tierClass: 'is-first',
+      subtitle: 'Grand Champion · Top overall build',
+      spotlight: '₹25,000 Grand Prize awarded to the highest-scoring overall team across innovation, execution, impact, and craft.',
+    },
+    {
+      id: 'second',
+      rank: '2nd Place',
+      amount: '₹15K',
+      tierClass: 'is-second',
+      subtitle: 'First Runner-Up · Standout engineering',
+      spotlight: '₹15,000 Runner-Up Prize recognizing exceptional technical architecture, working reliability, and demo polish.',
+    },
+    {
+      id: 'third',
+      rank: '3rd Place',
+      amount: '₹10K',
+      tierClass: 'is-third',
+      subtitle: 'Second Runner-Up · High-potential build',
+      spotlight: '₹10,000 Third Prize celebrating bold problem framing, rapid execution, and clear real-world potential.',
+    },
+  ],
+  bounties: [
+    {
+      id: 'social-impact-bounty',
+      rank: 'Special Track',
+      title: 'Best Social Impact',
+      amount: '₹5K',
+      subtitle: 'Highest measurable civic, climate, accessibility, or community benefit.',
+      spotlight: '₹5,000 Special Bounty for the prototype delivering the clearest positive social, civic, or sustainability impact.',
+    },
+    {
+      id: 'uiux-open-bounty',
+      rank: 'Special Track',
+      title: 'Best UI/UX · Open Innovation',
+      amount: '₹5K',
+      subtitle: 'Peak visual craft, interaction polish, or fearless open-ended invention.',
+      spotlight: '₹5,000 Special Bounty celebrating unforgettable interface design, usability, and unconventional open innovation.',
+    },
+  ],
+};
+
+export const GUIDELINES_DATA = [
+  {
+    id: 'team-size',
+    category: 'eligibility',
+    categoryLabel: 'Teams & Eligibility',
+    title: 'Team Size: 2–4 Builders',
+    body: 'Form a squad of 2 to 4 participants. Cross-college and interdisciplinary teams pairing engineering, design, and product thinking are encouraged.',
+  },
+  {
+    id: 'single-team',
+    category: 'eligibility',
+    categoryLabel: 'Teams & Eligibility',
+    title: 'One Team Per Participant',
+    body: 'Each hacker may belong to only one registered team and submit one primary project. Team rosters lock before the build sprint begins.',
+  },
+  {
+    id: 'fresh-build',
+    category: 'build',
+    categoryLabel: 'Build & Conduct',
+    title: 'Build Fresh During Genesis',
+    body: 'All core code, UI designs, and custom models must be created during the hackathon window. Open-source libraries, APIs, and public datasets are welcome with credit.',
+  },
+  {
+    id: 'conduct-ai',
+    category: 'build',
+    categoryLabel: 'Build & Conduct',
+    title: 'Fair Play & AI Transparency',
+    body: 'Respect fellow builders, mentors, and organizers. Zero tolerance for plagiarism or pre-built project recycling; clearly disclose any AI tools used.',
+  },
+  {
+    id: 'submission-pack',
+    category: 'submission',
+    categoryLabel: 'Submission & Judging',
+    title: 'Required Deliverables',
+    body: 'Submit a public Git repository with a clear README, architecture overview, live working demo (or walkthrough video), and selected domain/bounty tags before freeze.',
+  },
+  {
+    id: 'judging-rubric',
+    category: 'submission',
+    categoryLabel: 'Submission & Judging',
+    title: 'Balanced 4-Pillar Judging',
+    body: 'Jury scores weigh Innovation & Originality (25%), Technical Execution (25%), Real-World Impact (25%), and UI/UX & Pitch Clarity (25%).',
+  },
+];
+
+export const CHECKLIST_DATA = [
+  { id: 'repo', label: 'Public Git Repo & README' },
+  { id: 'demo', label: 'Working Prototype / Video Demo' },
+  { id: 'track', label: 'Primary Domain Selected' },
+  { id: 'pitch', label: 'Architecture & Live Pitch Deck' },
+];
+
+export const TIMELINE_DATA = [
+  {
+    id: 'phase-1',
+    phase: 'Phase 01',
+    title: 'Registrations Open',
+    status: 'Coming Soon',
+    summary: 'Team sign-ups, domain interest selection, and early builder community onboarding go live.',
+  },
+  {
+    id: 'phase-2',
+    phase: 'Phase 02',
+    title: 'Shortlist & Pre-Hack Briefing',
+    status: 'Coming Soon',
+    summary: 'Confirmed team passes, domain primer packs, and pre-event orientation session.',
+  },
+  {
+    id: 'phase-3',
+    phase: 'Phase 03',
+    title: 'Opening Ceremony & Build Kickoff',
+    status: 'Coming Soon',
+    summary: 'Official welcome, bounty briefings, and the start of the Genesis 1.0 hacking sprint.',
+  },
+  {
+    id: 'phase-4',
+    phase: 'Phase 04',
+    title: 'Mentor Checkpoints & Mid-Review',
+    status: 'Coming Soon',
+    summary: '1-on-1 architecture guidance, UI/UX reviews, and technical unblock sessions with mentors.',
+  },
+  {
+    id: 'phase-5',
+    phase: 'Phase 05',
+    title: 'Submissions & Grand Demo Day',
+    status: 'Coming Soon',
+    summary: 'Code freeze, live jury pitches, and winners announced for the ₹60K Prize Pool.',
+  },
+];
+
+export const FAQ_DATA = [
+  {
+    id: 'who-can-join',
+    question: 'Who can participate in Genesis 1.0?',
+    answer:
+      'Genesis 1.0 welcomes students, developers, UI/UX designers, and creative technologists eager to build working prototypes across our five frontier domains.',
+  },
+  {
+    id: 'team-requirement',
+    question: 'What is the team size requirement?',
+    answer:
+      'Teams must consist of 2 to 4 members. If you are looking for teammates, community matching channels will open alongside registrations.',
+  },
+  {
+    id: 'dates-timeline',
+    question: 'When do registrations open and when is the event?',
+    answer:
+      'Official dates and the full hour-by-hour schedule are Coming Soon. Check the Timeline section above for the upcoming rollout phases.',
+  },
+  {
+    id: 'prize-breakdown',
+    question: 'How is the ₹60K Prize Pool split?',
+    answer:
+      'Top podium winners receive ₹25K (1st), ₹15K (2nd), and ₹10K (3rd), alongside two ₹5K special track awards for Best Social Impact and Best UI/UX · Open Innovation.',
+  },
+  {
+    id: 'start-fresh',
+    question: 'Do we have to build everything from scratch during the hackathon?',
+    answer:
+      'Yes—your core implementation and prototype must be built during the official hackathon window. Brainstorming ideas and reading API docs beforehand is totally fine.',
+  },
+  {
+    id: 'libraries-ai',
+    question: 'Are open-source frameworks, external APIs, and AI coding tools allowed?',
+    answer:
+      'Yes. Open-source packages, public APIs, pre-trained models, and AI coding assistants are permitted as long as you cite external dependencies and disclose AI usage transparently.',
+  },
+  {
+    id: 'registration-fee',
+    question: 'Is there a registration fee?',
+    answer:
+      'Full participation details will be published with the official registration launch. Stay tuned for updates right here on the Genesis 1.0 portal.',
+  },
+  {
+    id: 'sponsorship',
+    question: 'How can companies or communities partner with Genesis 1.0?',
+    answer:
+      'Scroll to the Sponsors section (#sponsors) and click "Partner With Us" to reach our organizing team for sponsorship tiers, custom bounties, or mentorship.',
+  },
+];
+
+export function renderDomainsSection() {
+  const cardsHtml = DOMAINS_DATA.map((domain) => {
+    const panelId = `v1-domain-panel-${domain.id}`;
+    const promptsHtml = domain.prompts.map((p) => `<li>${escapeHtml(p)}</li>`).join('');
+    const tagsHtml = domain.tags.map((t) => `<span class="v1-tag">${escapeHtml(t)}</span>`).join('');
+
+    return `
+      <article class="v1-glow-card v1-domain-card" data-domain-id="${escapeHtml(domain.id)}">
+        <div class="v1-domain-header">
+          <div class="v1-domain-top">
+            <div class="v1-domain-badge">
+              <span class="v1-domain-icon">${domain.icon}</span>
+              <span class="v1-domain-index">TRACK ${escapeHtml(domain.index)}</span>
+            </div>
+            <span class="v1-domain-toggle" aria-hidden="true">+</span>
+          </div>
+          <h3 class="v1-domain-title">
+            <button
+              type="button"
+              class="v1-domain-trigger"
+              aria-expanded="false"
+              aria-controls="${panelId}"
+            >${escapeHtml(domain.title)}</button>
+          </h3>
+          <p class="v1-domain-tagline">${escapeHtml(domain.tagline)}</p>
+          <span class="v1-domain-hint" data-domain-hint aria-hidden="true">Inspect Track</span>
+        </div>
+        <div id="${panelId}" class="v1-collapse" aria-hidden="true">
+          <div class="v1-collapse-inner">
+            <div class="v1-domain-body">
+              <p class="v1-domain-desc">${escapeHtml(domain.description)}</p>
+              <span class="v1-domain-sublabel">Build Prompts</span>
+              <ul class="v1-domain-prompts">${promptsHtml}</ul>
+              <div class="v1-tags">${tagsHtml}</div>
+            </div>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  return `
+    <section id="domains" class="panel v1-section v1-domains" aria-labelledby="v1-domains-title">
+      <div class="v1-head">
+        <div class="v1-head-copy">
+          <span class="v1-eyebrow"><span class="v1-eyebrow-dot" aria-hidden="true"></span>Tracks &amp; Problem Spaces</span>
+          <h2 id="v1-domains-title">Domains</h2>
+          <p class="v1-lead">Five frontier build tracks. Select any domain card to inspect challenge prompts and focus areas.</p>
+        </div>
+        <button type="button" class="v1-pill-btn" data-v1-domains-toggle aria-pressed="false">
+          Expand All Tracks
+        </button>
+      </div>
+      <div class="v1-domains-grid">
+        ${cardsHtml}
+      </div>
+    </section>
+  `;
+}
+
+export function renderPrizesSection() {
+  const defaultPrize = PRIZES_DATA.podium[0];
+
+  const podiumHtml = PRIZES_DATA.podium
+    .map(
+      (item, idx) => `
+      <button
+        type="button"
+        class="v1-glow-card v1-prize-card ${item.tierClass} ${idx === 0 ? 'is-selected' : ''}"
+        data-prize-id="${escapeHtml(item.id)}"
+        data-prize-title="${escapeHtml(`${item.rank} · ${item.amount}`)}"
+        data-prize-detail="${escapeHtml(item.spotlight)}"
+        aria-pressed="${idx === 0 ? 'true' : 'false'}"
+      >
+        <span class="v1-prize-rank">${escapeHtml(item.rank)}</span>
+        <strong class="v1-prize-amount">${escapeHtml(item.amount)}</strong>
+        <span class="v1-prize-label">${escapeHtml(item.subtitle)}</span>
+      </button>
+    `
+    )
+    .join('');
+
+  const bountiesHtml = PRIZES_DATA.bounties
+    .map(
+      (bounty) => `
+      <button
+        type="button"
+        class="v1-glow-card v1-prize-card v1-bounty-card"
+        data-prize-id="${escapeHtml(bounty.id)}"
+        data-prize-title="${escapeHtml(`${bounty.title} · ${bounty.amount}`)}"
+        data-prize-detail="${escapeHtml(bounty.spotlight)}"
+        aria-pressed="false"
+      >
+        <span class="v1-bounty-info">
+          <span class="v1-prize-rank">${escapeHtml(bounty.rank)}</span>
+          <span class="v1-prize-label">${escapeHtml(bounty.title)}</span>
+          <span class="v1-prize-sub">${escapeHtml(bounty.subtitle)}</span>
+        </span>
+        <strong class="v1-prize-amount">${escapeHtml(bounty.amount)}</strong>
+      </button>
+    `
+    )
+    .join('');
+
+  return `
+    <section id="prizes" class="panel v1-section v1-prizes" aria-labelledby="v1-prizes-title">
+      <div class="v1-head">
+        <div class="v1-head-copy">
+          <span class="v1-eyebrow"><span class="v1-eyebrow-dot" aria-hidden="true"></span>Rewards &amp; Bounties</span>
+          <h2 id="v1-prizes-title">${escapeHtml(PRIZES_DATA.totalLabel)}</h2>
+          <p class="v1-lead">Three main podium awards and two special track bounties. Select any tier to inspect award focus.</p>
+        </div>
+        <div class="v1-pool-banner" aria-label="Total Prize Pool 60 thousand rupees">
+          <span>Total Pool</span>
+          <strong>₹60,000</strong>
+        </div>
+      </div>
+
+      <div class="v1-podium">
+        ${podiumHtml}
+      </div>
+
+      <div class="v1-bounties">
+        ${bountiesHtml}
+      </div>
+
+      <div class="v1-prize-spotlight" id="v1-prize-spotlight" aria-live="polite">
+        <div>
+          <strong data-prize-spotlight-title>${escapeHtml(`${defaultPrize.rank} · ${defaultPrize.amount}`)}</strong>
+          <p data-prize-spotlight-detail>${escapeHtml(defaultPrize.spotlight)}</p>
+        </div>
+        <span class="v1-tag">Certificates + Winner Recognition</span>
+      </div>
+    </section>
+  `;
+}
+
+export function renderGuidelinesSection() {
+  const tabs = [
+    { id: 'all', label: 'All Rules' },
+    { id: 'eligibility', label: 'Teams & Eligibility' },
+    { id: 'build', label: 'Build & Conduct' },
+    { id: 'submission', label: 'Submission & Judging' },
+  ];
+
+  const tabsHtml = tabs
+    .map(
+      (tab, idx) => `
+      <button
+        type="button"
+        role="tab"
+        id="v1-rule-tab-${escapeHtml(tab.id)}"
+        class="v1-tab"
+        data-rule-filter="${escapeHtml(tab.id)}"
+        aria-controls="v1-rules-panel"
+        aria-selected="${idx === 0 ? 'true' : 'false'}"
+        tabindex="${idx === 0 ? '0' : '-1'}"
+      >
+        ${escapeHtml(tab.label)}
+      </button>
+    `
+    )
+    .join('');
+
+  const rulesHtml = GUIDELINES_DATA.map(
+    (rule, idx) => `
+    <article class="v1-glow-card v1-rule-card" data-rule-cat="${escapeHtml(rule.category)}">
+      <span class="v1-rule-num">${String(idx + 1).padStart(2, '0')}</span>
+      <div>
+        <span class="v1-rule-cat">${escapeHtml(rule.categoryLabel)}</span>
+        <h3>${escapeHtml(rule.title)}</h3>
+        <p>${escapeHtml(rule.body)}</p>
+      </div>
+    </article>
+  `
+  ).join('');
+
+  const checklistHtml = CHECKLIST_DATA.map(
+    (item) => `
+    <button type="button" class="v1-check-item" data-check-id="${escapeHtml(item.id)}" aria-pressed="false">
+      <span class="v1-check-box" aria-hidden="true"></span>
+      <span>${escapeHtml(item.label)}</span>
+    </button>
+  `
+  ).join('');
+
+  return `
+    <section id="guidelines" class="panel v1-section v1-guidelines" aria-labelledby="v1-guidelines-title">
+      <div class="v1-head">
+        <div class="v1-head-copy">
+          <span class="v1-eyebrow"><span class="v1-eyebrow-dot" aria-hidden="true"></span>Protocol &amp; Fair Play</span>
+          <h2 id="v1-guidelines-title">Guidelines</h2>
+          <p class="v1-lead">Everything your team needs to build cleanly, collaborate fairly, and ship on demo day.</p>
+        </div>
+        <span class="v1-tag" data-rule-count aria-live="polite">6 / 6 Rules Shown</span>
+      </div>
+
+      <div class="v1-tabs" role="tablist" aria-label="Guideline categories">
+        ${tabsHtml}
+      </div>
+
+      <div id="v1-rules-panel" class="v1-rules-grid" role="tabpanel" aria-labelledby="v1-rule-tab-all">
+        ${rulesHtml}
+      </div>
+
+      <div class="v1-checklist-box" aria-label="Pre-flight submission checklist">
+        <div class="v1-checklist-head">
+          <strong>Pre-Flight Submission Checklist</strong>
+          <span class="v1-checklist-status" data-checklist-status aria-live="polite">0 / ${CHECKLIST_DATA.length} Ready</span>
+        </div>
+        <div class="v1-progress-track" aria-hidden="true">
+          <div class="v1-progress-bar" data-checklist-bar></div>
+        </div>
+        <div class="v1-checklist-items">
+          ${checklistHtml}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+export function renderTimelineSection() {
+  const milestonesHtml = TIMELINE_DATA.map(
+    (item, idx) => `
+    <button
+      type="button"
+      class="v1-glow-card v1-milestone ${idx === 0 ? 'is-active' : ''}"
+      data-milestone-id="${escapeHtml(item.id)}"
+      aria-current="${idx === 0 ? 'step' : 'false'}"
+    >
+      <span class="v1-milestone-top">
+        <span class="v1-phase">${escapeHtml(item.phase)}</span>
+        <span class="v1-tba-pill">${escapeHtml(item.status)}</span>
+      </span>
+      <span class="v1-milestone-title">${escapeHtml(item.title)}</span>
+      <span class="v1-milestone-summary">${escapeHtml(item.summary)}</span>
+    </button>
+  `
+  ).join('');
+
+  return `
+    <section id="timeline" class="panel v1-section v1-timeline" aria-labelledby="v1-timeline-title">
+      <div class="v1-head">
+        <div class="v1-head-copy">
+          <span class="v1-eyebrow"><span class="v1-eyebrow-dot" aria-hidden="true"></span>Schedule &amp; Milestones</span>
+          <h2 id="v1-timeline-title">Timeline</h2>
+          <p class="v1-lead">Official dates and round timings are being finalized—preview the five-phase Genesis 1.0 journey below.</p>
+        </div>
+      </div>
+
+      <div class="v1-coming-soon-banner" role="status">
+        <div class="v1-cs-left">
+          <span class="v1-cs-badge"><span class="v1-eyebrow-dot" style="background:#0b1b3a;box-shadow:none;" aria-hidden="true"></span>Coming Soon</span>
+          <div class="v1-cs-copy">
+            <strong>Full Event Schedule — Coming Soon</strong>
+            <p>Exact dates, check-in hours, and demo day slots will drop with the registration launch.</p>
+          </div>
+        </div>
+        <span class="v1-tag">Dates TBA</span>
+      </div>
+
+      <div class="v1-rail">
+        ${milestonesHtml}
+      </div>
+    </section>
+  `;
+}
+
+export function renderFaqSection() {
+  const faqHtml = FAQ_DATA.map((item, idx) => {
+    const isOpen = idx === 0;
+    const panelId = `v1-faq-panel-${item.id}`;
+    return `
+      <article class="v1-glow-card v1-faq-item ${isOpen ? 'is-open' : ''}" data-faq-id="${escapeHtml(item.id)}">
+        <h3 class="v1-faq-heading">
+          <button
+            type="button"
+            class="v1-faq-trigger"
+            aria-expanded="${isOpen ? 'true' : 'false'}"
+            aria-controls="${panelId}"
+          >
+            <span>${escapeHtml(item.question)}</span>
+            <span class="v1-faq-icon" aria-hidden="true">+</span>
+          </button>
+        </h3>
+        <div id="${panelId}" class="v1-collapse ${isOpen ? 'is-open' : ''}" aria-hidden="${isOpen ? 'false' : 'true'}">
+          <div class="v1-collapse-inner">
+            <div class="v1-faq-answer">
+              <p>${escapeHtml(item.answer)}</p>
+            </div>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  return `
+    <section id="faq" class="panel v1-section v1-faq" aria-labelledby="v1-faq-title">
+      <div class="v1-head">
+        <div class="v1-head-copy">
+          <span class="v1-eyebrow"><span class="v1-eyebrow-dot" aria-hidden="true"></span>Intel &amp; Answers</span>
+          <h2 id="v1-faq-title">FAQ</h2>
+          <p class="v1-lead">Quick answers on teams, tracks, rules, and the ₹60K Prize Pool.</p>
+        </div>
+        <button type="button" class="v1-pill-btn" data-v1-faq-toggle aria-pressed="false">
+          Expand All
+        </button>
+      </div>
+
+      <div class="v1-faq-list">
+        ${faqHtml}
+      </div>
+    </section>
+  `;
+}
+
+export function renderV1Sections() {
+  return [
+    renderDomainsSection(),
+    renderPrizesSection(),
+    renderGuidelinesSection(),
+    renderTimelineSection(),
+    renderFaqSection(),
+  ].join('\n');
+}
+
+const SECTION_MAP = [
+  ['domains', renderDomainsSection],
+  ['prizes', renderPrizesSection],
+  ['guidelines', renderGuidelinesSection],
+  ['timeline', renderTimelineSection],
+  ['faq', renderFaqSection],
+];
+
+const activeControllers = new WeakMap();
+
+function resolveContainer(container) {
+  if (typeof document === 'undefined') return null;
+  if (container === undefined) return document.querySelector('main') || document.body;
+  if (!container) return null;
+  if (container === document || container.nodeType === 9) {
+    return container.querySelector('main') || container.body || null;
+  }
+  if (typeof container === 'string') return document.querySelector(container);
+  if (typeof container.querySelector === 'function' && typeof container.insertAdjacentHTML === 'function') {
+    return container;
+  }
+  return null;
+}
+
+function setDomainExpanded(card, expanded) {
+  const trigger = card.querySelector('.v1-domain-trigger');
+  const collapse = card.querySelector('.v1-collapse');
+  const hint = card.querySelector('[data-domain-hint]');
+  card.classList.toggle('is-open', expanded);
+  if (trigger) trigger.setAttribute('aria-expanded', String(expanded));
+  if (collapse) {
+    collapse.classList.toggle('is-open', expanded);
+    collapse.setAttribute('aria-hidden', String(!expanded));
+  }
+  if (hint) hint.textContent = expanded ? 'Hide Details' : 'Inspect Track';
+}
+
+function setFaqExpanded(item, expanded) {
+  const trigger = item.querySelector('.v1-faq-trigger');
+  const collapse = item.querySelector('.v1-collapse');
+  item.classList.toggle('is-open', expanded);
+  if (trigger) trigger.setAttribute('aria-expanded', String(expanded));
+  if (collapse) {
+    collapse.classList.toggle('is-open', expanded);
+    collapse.setAttribute('aria-hidden', String(!expanded));
+  }
+}
+
+function bindDomains(section, signal) {
+  if (!section) return;
+  const cards = [...section.querySelectorAll('.v1-domain-card')];
+  const toggleAllBtn = section.querySelector('[data-v1-domains-toggle]');
+
+  const syncToggleAll = () => {
+    if (!toggleAllBtn) return;
+    const allOpen = cards.length > 0 && cards.every((c) => c.classList.contains('is-open'));
+    toggleAllBtn.setAttribute('aria-pressed', String(allOpen));
+    toggleAllBtn.textContent = allOpen ? 'Collapse All Tracks' : 'Expand All Tracks';
+  };
+
+  section.addEventListener(
+    'click',
+    (e) => {
+      const trigger = e.target.closest('.v1-domain-trigger, .v1-domain-header');
+      if (trigger && section.contains(trigger)) {
+        const card = trigger.closest('.v1-domain-card');
+        if (!card) return;
+        setDomainExpanded(card, !card.classList.contains('is-open'));
+        syncToggleAll();
+        return;
+      }
+
+      if (toggleAllBtn && e.target.closest('[data-v1-domains-toggle]')) {
+        const shouldOpen = !cards.every((c) => c.classList.contains('is-open'));
+        cards.forEach((card) => setDomainExpanded(card, shouldOpen));
+        syncToggleAll();
+      }
+    },
+    { signal }
+  );
+
+  syncToggleAll();
+}
+
+function bindPrizes(section, signal) {
+  if (!section) return;
+  const cards = [...section.querySelectorAll('.v1-prize-card')];
+  const titleEl = section.querySelector('[data-prize-spotlight-title]');
+  const detailEl = section.querySelector('[data-prize-spotlight-detail]');
+
+  section.addEventListener(
+    'click',
+    (e) => {
+      const card = e.target.closest('.v1-prize-card');
+      if (!card || !section.contains(card)) return;
+
+      cards.forEach((c) => {
+        const active = c === card;
+        c.classList.toggle('is-selected', active);
+        c.setAttribute('aria-pressed', String(active));
+      });
+
+      if (titleEl) titleEl.textContent = card.dataset.prizeTitle || '';
+      if (detailEl) detailEl.textContent = card.dataset.prizeDetail || '';
+    },
+    { signal }
+  );
+}
+
+function bindGuidelines(section, signal) {
+  if (!section) return;
+  const tabs = [...section.querySelectorAll('.v1-tab')];
+  const rulesPanel = section.querySelector('#v1-rules-panel');
+  const rules = [...section.querySelectorAll('.v1-rule-card')];
+  const countEl = section.querySelector('[data-rule-count]');
+  const checks = [...section.querySelectorAll('.v1-check-item')];
+  const statusEl = section.querySelector('[data-checklist-status]');
+  const barEl = section.querySelector('[data-checklist-bar]');
+
+  const activateTab = (targetTab, moveFocus = false) => {
+    const filter = targetTab.dataset.ruleFilter || 'all';
+    tabs.forEach((t) => {
+      const selected = t === targetTab;
+      t.setAttribute('aria-selected', String(selected));
+      t.tabIndex = selected ? 0 : -1;
+    });
+
+    if (rulesPanel && targetTab.id) {
+      rulesPanel.setAttribute('aria-labelledby', targetTab.id);
+    }
+
+    let visibleCount = 0;
+    rules.forEach((rule) => {
+      const match = filter === 'all' || rule.dataset.ruleCat === filter;
+      rule.hidden = !match;
+      if (match) visibleCount += 1;
+    });
+
+    if (countEl) {
+      countEl.textContent = `${visibleCount} / ${rules.length} Rules Shown`;
+    }
+    if (moveFocus) targetTab.focus();
+  };
+
+  const syncChecklist = () => {
+    const done = checks.filter((c) => c.getAttribute('aria-pressed') === 'true').length;
+    const total = checks.length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    if (barEl) barEl.style.width = `${pct}%`;
+    if (statusEl) {
+      statusEl.textContent =
+        done === total && total > 0 ? `${done} / ${total} Ready · Launch Cleared` : `${done} / ${total} Ready`;
+    }
+  };
+
+  section.addEventListener(
+    'click',
+    (e) => {
+      const tab = e.target.closest('.v1-tab');
+      if (tab && section.contains(tab)) {
+        activateTab(tab);
+        return;
+      }
+
+      const check = e.target.closest('.v1-check-item');
+      if (check && section.contains(check)) {
+        const next = check.getAttribute('aria-pressed') !== 'true';
+        check.setAttribute('aria-pressed', String(next));
+        const box = check.querySelector('.v1-check-box');
+        if (box) box.textContent = next ? '✓' : '';
+        syncChecklist();
+      }
+    },
+    { signal }
+  );
+
+  section.addEventListener(
+    'keydown',
+    (e) => {
+      const tab = e.target.closest('.v1-tab');
+      if (!tab || !section.contains(tab)) return;
+      const idx = tabs.indexOf(tab);
+      if (idx < 0) return;
+
+      let nextIdx = -1;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = tabs.length - 1;
+
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        activateTab(tabs[nextIdx], true);
+      }
+    },
+    { signal }
+  );
+
+  syncChecklist();
+}
+
+function bindTimeline(section, signal) {
+  if (!section) return;
+  const milestones = [...section.querySelectorAll('.v1-milestone')];
+
+  section.addEventListener(
+    'click',
+    (e) => {
+      const card = e.target.closest('.v1-milestone');
+      if (!card || !section.contains(card)) return;
+
+      milestones.forEach((m) => {
+        const active = m === card;
+        m.classList.toggle('is-active', active);
+        m.setAttribute('aria-current', active ? 'step' : 'false');
+      });
+    },
+    { signal }
+  );
+}
+
+function bindFaq(section, signal) {
+  if (!section) return;
+  const items = [...section.querySelectorAll('.v1-faq-item')];
+  const toggleAllBtn = section.querySelector('[data-v1-faq-toggle]');
+
+  const syncToggleAll = () => {
+    if (!toggleAllBtn) return;
+    const allOpen = items.length > 0 && items.every((i) => i.classList.contains('is-open'));
+    toggleAllBtn.setAttribute('aria-pressed', String(allOpen));
+    toggleAllBtn.textContent = allOpen ? 'Collapse All' : 'Expand All';
+  };
+
+  section.addEventListener(
+    'click',
+    (e) => {
+      const trigger = e.target.closest('.v1-faq-trigger');
+      if (trigger && section.contains(trigger)) {
+        const item = trigger.closest('.v1-faq-item');
+        if (!item) return;
+        setFaqExpanded(item, !item.classList.contains('is-open'));
+        syncToggleAll();
+        return;
+      }
+
+      if (toggleAllBtn && e.target.closest('[data-v1-faq-toggle]')) {
+        const shouldOpen = !items.every((i) => i.classList.contains('is-open'));
+        items.forEach((item) => setFaqExpanded(item, shouldOpen));
+        syncToggleAll();
+      }
+    },
+    { signal }
+  );
+
+  syncToggleAll();
+}
+
+function bindPointerGlow(section, signal) {
+  if (!section) return;
+  section.addEventListener(
+    'pointermove',
+    (e) => {
+      const card = e.target.closest('.v1-glow-card');
+      if (!card || !section.contains(card)) return;
+      const rect = card.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+      card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+    },
+    { signal, passive: true }
+  );
+}
+
+export function initV1Sections(container) {
+  const root = resolveContainer(container);
+  if (!root) return null;
+
+  const prevController = activeControllers.get(root);
+  if (prevController) prevController.abort();
+
+  const controller = new AbortController();
+  activeControllers.set(root, controller);
+
+  const hasAnyExisting = SECTION_MAP.some(([id]) => Boolean(root.querySelector(`#${id}`)));
+
+  if (!hasAnyExisting) {
+    root.insertAdjacentHTML('beforeend', renderV1Sections());
+  } else {
+    for (const [id, renderFn] of SECTION_MAP) {
+      const existing = root.querySelector(`#${id}`);
+      if (existing) {
+        if (!existing.classList.contains('v1-section')) {
+          existing.outerHTML = renderFn();
+        }
+      } else {
+        root.insertAdjacentHTML('beforeend', renderFn());
+      }
+    }
+  }
+
+  const sections = {
+    domains: root.querySelector('#domains'),
+    prizes: root.querySelector('#prizes'),
+    guidelines: root.querySelector('#guidelines'),
+    timeline: root.querySelector('#timeline'),
+    faq: root.querySelector('#faq'),
+  };
+
+  bindDomains(sections.domains, controller.signal);
+  bindPrizes(sections.prizes, controller.signal);
+  bindGuidelines(sections.guidelines, controller.signal);
+  bindTimeline(sections.timeline, controller.signal);
+  bindFaq(sections.faq, controller.signal);
+
+  Object.values(sections).forEach((sec) => bindPointerGlow(sec, controller.signal));
+
+  return {
+    container: root,
+    sections,
+    destroy() {
+      controller.abort();
+      if (activeControllers.get(root) === controller) {
+        activeControllers.delete(root);
+      }
+    },
+  };
+}
