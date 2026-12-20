@@ -15,6 +15,9 @@ import {
   buildSkyLife,
 } from './scene/shogunateScene.js';
 import { soundEngine } from './utils/soundEngine.js';
+import { DotFieldManager } from './utils/dotFieldUi.js';
+
+const dotFields = new DotFieldManager();
 
 // ---- Mount Modular Pages under src/pages/ safely via Vite glob ----
 const pageModules = import.meta.glob('./pages/*.js', { eager: true });
@@ -49,11 +52,11 @@ const STATIONS = [
   {
     id: 'hero',
     label: '01 · The Crimson Torii',
-    camPos: [0, 2.2, 87.5],
-    camLook: [0, 5.1, 64],
-    panelPos: [0, 4.15, 74.2],
-    panelLook: [0, 2.2, 87.5],
-    width: 680,
+    camPos: [0, 2.55, 83.2],
+    camLook: [0, 4.35, 68.0],
+    panelPos: [0, 3.82, 74.05],
+    panelLook: [0, 2.55, 83.2],
+    width: 400,
   },
   {
     id: 'domains',
@@ -160,12 +163,10 @@ const lookCurve = new THREE.CatmullRomCurve3(
   0.45
 );
 
-// Build virtual scroll track spacers (100vh per station)
+// Virtual scroll track is disabled in 3D mode (wheel/touch/keyboard/nav drive 1-by-1 stations deterministically)
 const scrollTrack = document.getElementById('scroll-track');
 if (scrollTrack) {
-  scrollTrack.innerHTML = STATIONS.map(
-    (s, idx) => `<div class="station-spacer" data-station-idx="${idx}" data-station-id="${s.id}"></div>`
-  ).join('');
+  scrollTrack.style.display = 'none';
 }
 
 const canvas = document.getElementById('scene');
@@ -215,10 +216,10 @@ function computePanelScale(station, w, h) {
   const visH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
   const visW = visH * aspect;
 
-  // Responsive fill: Hero fits cleanly inside the Torii pillars (~48% width); other stations ~62% width
+  // Responsive fill: Hero hangs strictly inside the two Crimson Torii pillars (~20.5% width); other stations ~62%
   const isMobile = w <= 760;
   const cssW = getPanelCssWidth(station, w);
-  const desktopFill = station.id === 'hero' ? Math.min(visW * 0.48, visH * 0.78) : Math.min(visW * 0.62, visH * 1.04);
+  const desktopFill = station.id === 'hero' ? Math.min(visW * 0.205, visH * 0.36) : Math.min(visW * 0.62, visH * 1.04);
   const targetCssW = isMobile ? visW * 0.92 : desktopFill;
   return targetCssW / cssW;
 }
@@ -256,6 +257,17 @@ if (renderer && css3dContainer) {
     scrollBox.className = 'world-panel-scroll';
     scrollBox.appendChild(secEl);
     wrapper.appendChild(scrollBox);
+
+    // Mount interactive flowing parting-dot halftone canvas inside every 3D panel
+    const dotHost =
+      station.id === 'hero'
+        ? secEl.querySelector('.hero-editorial')
+        : secEl.matches('.panel, #dashboard, #organizers')
+          ? secEl
+          : secEl.querySelector('.panel, #dashboard, #organizers');
+    if (dotHost) {
+      dotFields.attach(station.id, dotHost, { variant: station.id === 'hero' ? 'hero' : 'panel' });
+    }
 
     const obj = new CSS3DObject(wrapper);
     obj.position.set(
@@ -331,19 +343,21 @@ mobileMenuToggle?.addEventListener('click', () => {
 let targetScrollT = 0;
 let smoothScrollT = 0;
 let scrollLockUntil = 0;
-const SCROLL_STEP_COOLDOWN_MS = 740;
+let wheelGestureConsumed = false;
+let lastWheelTs = 0;
+let wheelAccum = 0;
+let wheelAccumDir = 0;
+const SCROLL_STEP_COOLDOWN_MS = 1250;
+const WHEEL_GESTURE_END_MS = 380;
+const WHEEL_ACCUM_RESET_MS = 900;
+const WHEEL_TRIGGER_DELTA = 180;
 
-function scrollToStation(idx, smooth = true) {
+function scrollToStation(idx) {
   const clamped = Math.max(0, Math.min(STATIONS.length - 1, idx));
   const dir = Math.sign(clamped - activeStationIdx);
   setActiveStationUi(clamped);
   targetScrollT = clamped / (STATIONS.length - 1);
   if (dir !== 0) soundEngine.playStep(dir);
-
-  // Sync window scroll position quietly for native scrollbar indicator
-  const maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-  const targetY = targetScrollT * maxScroll;
-  window.scrollTo({ top: targetY, behavior: smooth ? 'auto' : 'auto' });
 }
 
 function stepStation(delta) {
@@ -352,26 +366,64 @@ function stepStation(delta) {
   const next = Math.max(0, Math.min(STATIONS.length - 1, activeStationIdx + delta));
   if (next === activeStationIdx) return false;
   scrollLockUntil = now + SCROLL_STEP_COOLDOWN_MS;
-  scrollToStation(next, true);
+  scrollToStation(next);
   return true;
 }
 
-// Strict 1-scroll = 1-page wheel handler (swallows long trackpad/wheel inertia)
+// Strict low-sensitivity 1-gesture = 1-page wheel handler:
+// Holding/continuously scrolling WITHOUT pausing will only move 1 page and then lock
+// until the user pauses scrolling (>= 240ms gap) AND cooldown (1150ms) finishes.
 addEventListener(
   'wheel',
   (e) => {
-    if (Math.abs(e.deltaY) < 6) return;
+    const rawDy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * 320 : e.deltaY;
+    if (Math.abs(rawDy) < 2) return;
+
     // Allow internal scrolling inside a tall 3D panel before advancing to next station
     const scrollBox = e.target?.closest?.('.world-panel-scroll');
     if (scrollBox && scrollBox.scrollHeight > scrollBox.clientHeight + 2) {
       const atTop = scrollBox.scrollTop <= 1;
       const atBottom = scrollBox.scrollTop + scrollBox.clientHeight >= scrollBox.scrollHeight - 2;
-      if ((e.deltaY < 0 && !atTop) || (e.deltaY > 0 && !atBottom)) {
+      if ((rawDy < 0 && !atTop) || (rawDy > 0 && !atBottom)) {
         return; // let panel scroll naturally
       }
     }
+
     e.preventDefault();
-    stepStation(e.deltaY > 0 ? 1 : -1);
+    const now = performance.now();
+    const gap = now - lastWheelTs;
+    lastWheelTs = now;
+
+    // If a step already fired, keep swallowing events until user pauses scrolling AND cooldown expires
+    if (wheelGestureConsumed) {
+      if (gap >= WHEEL_GESTURE_END_MS && now >= scrollLockUntil) {
+        wheelGestureConsumed = false;
+        wheelAccum = 0;
+        wheelAccumDir = 0;
+      } else {
+        return;
+      }
+    }
+
+    if (now < scrollLockUntil) return;
+
+    // Reset accumulated scroll if user paused for ~0.9s or reversed direction
+    const dir = Math.sign(rawDy);
+    if (gap > WHEEL_ACCUM_RESET_MS || (wheelAccumDir !== 0 && dir !== wheelAccumDir)) {
+      wheelAccum = 0;
+    }
+    wheelAccumDir = dir;
+    wheelAccum += rawDy;
+
+    // Require deliberate scroll travel before advancing 1 single station
+    if (Math.abs(wheelAccum) >= WHEEL_TRIGGER_DELTA) {
+      const moved = stepStation(dir);
+      wheelAccum = 0;
+      wheelAccumDir = 0;
+      if (moved) {
+        wheelGestureConsumed = true;
+      }
+    }
   },
   { passive: false }
 );
@@ -402,11 +454,19 @@ addEventListener(
   { passive: true }
 );
 
-// Sound toggle + global UI hover/click audio + dotted-UI cursor tracking
+// Sound toggle + unlock badge + global UI hover/click Japanese koto audio
+soundEngine.onUnlock(() => {
+  if (soundToggleBtn) {
+    soundToggleBtn.classList.remove('is-locked');
+    soundToggleBtn.textContent = soundEngine.enabled ? 'SFX · KOTO' : 'SFX · OFF';
+  }
+});
+
 soundToggleBtn?.addEventListener('click', () => {
   const on = soundEngine.toggle();
+  soundToggleBtn.classList.remove('is-locked');
   soundToggleBtn.setAttribute('aria-pressed', String(on));
-  soundToggleBtn.textContent = on ? 'SFX · ON' : 'SFX · OFF';
+  soundToggleBtn.textContent = on ? 'SFX · KOTO' : 'SFX · OFF';
 });
 
 document.addEventListener('pointerover', (e) => {
@@ -420,26 +480,6 @@ document.addEventListener('click', (e) => {
     soundEngine.playClick();
   }
 });
-
-// Reactive dotted matrix cursor tracking on every 3D panel
-function updateDotMatrixPointer(e) {
-  const target = e.target?.closest?.('.world-panel .panel, .world-panel #dashboard, .world-panel #organizers, .hero-editorial');
-  document.querySelectorAll('.has-dot-hover').forEach((el) => {
-    if (el !== target) {
-      el.classList.remove('has-dot-hover');
-      el.style.setProperty('--dot-active', '0');
-    }
-  });
-  if (!target) return;
-  const rect = target.getBoundingClientRect();
-  if (rect.width < 1 || rect.height < 1) return;
-  const xPct = ((e.clientX - rect.left) / rect.width) * 100;
-  const yPct = ((e.clientY - rect.top) / rect.height) * 100;
-  target.classList.add('has-dot-hover');
-  target.style.setProperty('--dot-x', `${xPct.toFixed(2)}%`);
-  target.style.setProperty('--dot-y', `${yPct.toFixed(2)}%`);
-  target.style.setProperty('--dot-active', '1');
-}
 
 function scrollToSectionId(id) {
   const idx = STATIONS.findIndex((s) => s.id === id);
@@ -488,6 +528,8 @@ function setActiveStationUi(idx) {
   const st = STATIONS[idx];
   if (!st) return;
 
+  dotFields.setActiveStation(st.id);
+
   waypointRail?.querySelectorAll('.wp-dot').forEach((d) => {
     d.classList.toggle('is-active', d.dataset.wp === st.id);
   });
@@ -535,21 +577,6 @@ addEventListener('keydown', (e) => {
   }
 });
 
-// Keep scrollbar drag synced only when user drags the native scrollbar outside step lock
-addEventListener(
-  'scroll',
-  () => {
-    if (performance.now() < scrollLockUntil) return;
-    const maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    const ratio = THREE.MathUtils.clamp(window.scrollY / maxScroll, 0, 1);
-    const nearest = Math.round(ratio * (STATIONS.length - 1));
-    if (nearest !== activeStationIdx) {
-      setActiveStationUi(nearest);
-      targetScrollT = nearest / (STATIONS.length - 1);
-    }
-  },
-  { passive: true }
-);
 setActiveStationUi(0);
 
 if (renderer) {
@@ -646,7 +673,7 @@ if (renderer) {
     mouse.x = (e.clientX / innerWidth - 0.5) * 2;
     mouse.y = (e.clientY / innerHeight - 0.5) * 2;
     soundEngine.playMoveTick(e.clientX, e.clientY);
-    updateDotMatrixPointer(e);
+    dotFields.onPointerMove(e.clientX, e.clientY);
     if (exploreMode && isDragging) {
       orbitYaw = dragBaseYaw - (e.clientX - dragStartX) * 0.0055;
       orbitPitch = THREE.MathUtils.clamp(dragBasePitch - (e.clientY - dragStartY) * 0.004, -0.58, 0.72);
@@ -677,6 +704,7 @@ if (renderer) {
       wp.wrapper.style.width = `${getPanelCssWidth(wp.station, w)}px`;
       wp.baseScale = computePanelScale(wp.station, w, h);
     }
+    dotFields.onResize();
   }
   addEventListener('resize', handleResize);
 
@@ -793,6 +821,9 @@ if (renderer) {
     }
 
     updateWorldPanels(smoothStation);
+    if (!exploreMode) {
+      dotFields.tick(t);
+    }
 
     renderer.render(scene, camera);
     if (cssRenderer) {

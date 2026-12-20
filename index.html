@@ -39,8 +39,8 @@
       <a class="nav-link-sub" href="#jury" data-nav-section="jury">Jury</a>
       <a class="nav-link-sub" href="#dashboard" data-nav-section="dashboard">Portal</a>
       <a class="nav-link-sub" href="#organizers" data-nav-section="organizers">Ops</a>
-      <button id="sound-toggle" type="button" class="nav-explore is-sound" aria-pressed="true" title="Toggle UI sound effects">
-        SFX · ON
+      <button id="sound-toggle" type="button" class="nav-explore is-sound is-locked" aria-pressed="true" title="Click to enable/toggle Japanese Koto string sounds">
+        SFX · KOTO
       </button>
       <button id="explore-toggle" type="button" class="nav-explore" aria-pressed="false">
         Explore 3D
@@ -91,6 +91,11 @@
 
   <main id="world-source">
     <section id="hero" class="hero" data-cam-section="hero">
+      <div class="torii-hanger" aria-hidden="true">
+        <span class="torii-cord"></span>
+        <span class="torii-beam-cap">創世 · TORII GATE</span>
+        <span class="torii-cord"></span>
+      </div>
       <div class="hero-editorial">
         <div class="hero-kicker">
           <span class="hanko-dot">創世</span>
@@ -103,7 +108,7 @@
           <a class="btn-washi" href="#sponsors" data-nav-section="sponsors">Partner With Us</a>
           <button id="hero-explore-btn" type="button" class="btn-washi is-subtle">Walk the Grounds</button>
         </div>
-        <a class="scroll" href="#domains" data-nav-section="domains">Scroll to enter the gate ↓</a>
+        <a class="scroll" href="#domains" data-nav-section="domains">Scroll once to enter the gate ↓</a>
       </div>
     </section>
 

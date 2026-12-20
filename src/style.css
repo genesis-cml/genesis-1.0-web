@@ -25,16 +25,23 @@
 
 * { box-sizing: border-box; margin: 0; }
 html {
-  scroll-behavior: smooth;
-  overflow-x: clip;
+  height: 100%;
+  overflow: hidden;
   background: #8ec5eb;
 }
 body {
+  height: 100%;
+  overflow: hidden;
   font-family: var(--font-sans);
   color: var(--sumi);
   background: #8ec5eb;
-  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+}
+html.no-webgl,
+html.no-webgl body {
+  height: auto;
+  overflow-x: clip;
+  overflow-y: auto;
 }
 
 /* ---- WebGL & World-Space CSS3D Layers ---- */
@@ -235,6 +242,15 @@ body {
   background: var(--vermilion);
   border-color: var(--vermilion);
   color: var(--washi);
+}
+.nav-explore.is-sound.is-locked[aria-pressed='true'] {
+  box-shadow: 0 0 0 0 rgba(184, 52, 40, 0.45);
+  animation: kotoPulse 2.2s ease-out infinite;
+}
+@keyframes kotoPulse {
+  0% { box-shadow: 0 0 0 0 rgba(184, 52, 40, 0.5); }
+  70% { box-shadow: 0 0 0 9px rgba(184, 52, 40, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(184, 52, 40, 0); }
 }
 .nav-explore.is-sound[aria-pressed='false'] {
   opacity: 0.65;
@@ -480,100 +496,129 @@ html.explore-mode #scene:active { cursor: grabbing; }
   background: rgba(250, 244, 232, 0.74);
 }
 
-/* ---- Hero Blended Directly Inside the Crimson Torii Gate Arch ---- */
+/* ---- Hero Architecturally Suspended INSIDE the Crimson Torii Gate Arch ---- */
 .hero {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
 }
+.torii-hanger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 78%;
+  padding: 0 18px;
+  margin-bottom: -2px;
+  position: relative;
+  z-index: 2;
+}
+.torii-cord {
+  width: 3px;
+  height: 22px;
+  background: linear-gradient(180deg, #7a1c14 0%, var(--gold) 100%);
+  border-radius: 2px;
+  box-shadow: 0 2px 6px rgba(24, 14, 10, 0.35);
+}
+.torii-beam-cap {
+  padding: 3px 14px;
+  border-radius: 999px;
+  background: #2b1915;
+  border: 1px solid rgba(180, 132, 54, 0.72);
+  color: var(--washi);
+  font: 700 0.64rem var(--font-display);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 16px rgba(20, 12, 8, 0.35);
+}
 .hero-editorial {
   position: relative;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 18px 20px 18px;
-  border-radius: 18px;
-  /* Blends directly into the Crimson Torii arch with zero opaque rectangle over the pillars */
-  background: radial-gradient(ellipse at 50% 58%, rgba(250, 244, 232, 0.42) 0%, rgba(250, 244, 232, 0.08) 62%, transparent 100%);
-  overflow: visible;
+  padding: 16px 16px 18px;
+  border-radius: 5px 5px 16px 16px;
+  /* Translucent Washi shrine Noren hanging cleanly between the two crimson Torii pillars */
+  background: linear-gradient(175deg, rgba(252, 248, 238, 0.88) 0%, rgba(245, 236, 218, 0.82) 100%);
+  border: 1.5px solid rgba(184, 52, 40, 0.45);
+  border-top: 5px solid #8c2319;
+  box-shadow:
+    inset 0 0 0 4px rgba(250, 244, 232, 0.48),
+    inset 0 0 0 5px rgba(180, 132, 54, 0.36),
+    0 20px 44px rgba(22, 14, 10, 0.34);
+  overflow: hidden;
 }
-.hero-editorial::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: radial-gradient(circle, rgba(184, 52, 40, 0.78) 1.6px, transparent 1.6px);
-  background-size: 16px 16px;
-  -webkit-mask-image: radial-gradient(circle 140px at var(--dot-x, 50%) var(--dot-y, 50%), #000 0%, transparent 100%);
-  mask-image: radial-gradient(circle 140px at var(--dot-x, 50%) var(--dot-y, 50%), #000 0%, transparent 100%);
-  opacity: var(--dot-active, 0);
-  transition: opacity 0.25s ease;
-}
-.hero-editorial > * {
+.hero-editorial > *:not(.dot-ribbon-canvas) {
   position: relative;
   z-index: 1;
 }
 .hero-kicker {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 16px;
+  gap: 8px;
+  padding: 5px 13px;
   border-radius: 999px;
-  background: var(--washi-glass);
+  background: rgba(250, 244, 232, 0.92);
   border: 1px solid var(--sumi-line);
   color: var(--sumi);
-  font: 600 0.72rem var(--font-sans);
-  letter-spacing: 0.22em;
+  font: 600 0.66rem var(--font-sans);
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  margin-bottom: 14px;
-  box-shadow: 0 8px 24px rgba(24, 16, 10, 0.14);
+  margin-bottom: 10px;
+  box-shadow: 0 4px 14px rgba(24, 16, 10, 0.12);
 }
 .hanko-dot {
-  padding: 2px 7px;
+  padding: 2px 6px;
   border-radius: 4px;
   background: var(--vermilion);
   color: var(--washi);
-  font: 700 0.72rem var(--font-display);
+  font: 700 0.68rem var(--font-display);
   letter-spacing: 0.1em;
 }
 .logo {
-  width: min(74%, 490px);
-  filter: drop-shadow(0 12px 28px rgba(18, 22, 34, 0.45));
+  width: min(82%, 340px);
+  filter: drop-shadow(0 8px 18px rgba(18, 22, 34, 0.32));
   animation: float 6.5s ease-in-out infinite;
 }
 .world-panel.is-hero .tag,
 .tag {
-  margin-top: 12px;
-  padding: 6px 20px;
+  margin-top: 10px;
+  padding: 5px 16px;
   border-radius: 999px;
-  background: rgba(250, 244, 232, 0.90);
+  background: rgba(250, 244, 232, 0.92);
   border: 1px solid var(--sumi-line);
-  font: 600 italic 1.42rem var(--font-serif);
-  letter-spacing: 0.04em;
+  font: 600 italic 1.18rem var(--font-serif);
+  letter-spacing: 0.03em;
   color: var(--sumi) !important;
   text-shadow: none !important;
-  box-shadow: 0 8px 22px rgba(24, 16, 10, 0.16);
+  box-shadow: 0 4px 14px rgba(24, 16, 10, 0.12);
 }
 .cta {
-  margin-top: 22px;
+  margin-top: 16px;
   display: flex;
-  gap: 12px;
+  gap: 8px;
   flex-wrap: wrap;
   justify-content: center;
 }
+.world-panel.is-hero .btn-vermilion,
+.world-panel.is-hero .btn-washi {
+  padding: 9px 16px;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+}
 .scroll {
-  margin-top: 22px;
+  margin-top: 14px;
   color: var(--sumi);
   text-decoration: none;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  font: 600 0.72rem var(--font-sans);
-  padding: 7px 18px;
+  font: 600 0.66rem var(--font-sans);
+  padding: 6px 15px;
   border-radius: 999px;
-  background: var(--washi-glass);
+  background: rgba(250, 244, 232, 0.92);
   border: 1px solid var(--sumi-line);
-  box-shadow: 0 8px 20px rgba(24, 16, 10, 0.16);
+  box-shadow: 0 4px 14px rgba(24, 16, 10, 0.12);
   animation: float 2.6s ease-in-out infinite;
 }
 
@@ -643,9 +688,7 @@ html.explore-mode #scene:active { cursor: grabbing; }
   margin: 0 !important;
   padding: 36px 40px !important;
   border-radius: 18px !important;
-  background:
-    radial-gradient(circle, rgba(29, 24, 21, 0.12) 1.1px, transparent 1.1px) 0 0 / 18px 18px,
-    linear-gradient(165deg, rgba(252, 248, 238, 0.94) 0%, rgba(245, 236, 218, 0.92) 100%) !important;
+  background: linear-gradient(165deg, rgba(252, 248, 238, 0.94) 0%, rgba(245, 236, 218, 0.92) 100%) !important;
   color: var(--sumi) !important;
   border: 1px solid rgba(38, 28, 20, 0.18) !important;
   box-shadow:
@@ -658,25 +701,19 @@ html.explore-mode #scene:active { cursor: grabbing; }
   overflow: hidden;
 }
 
-/* Reactive dotted hover field on every 3D UI panel */
-.world-panel .panel::after,
-.world-panel #dashboard::after,
-.world-panel #organizers::after {
-  content: '';
+/* Interactive flowing parting-dot halftone canvas mounted inside every 3D panel */
+.dot-ribbon-canvas {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 0;
-  background-image: radial-gradient(circle, rgba(184, 52, 40, 0.72) 1.8px, transparent 1.8px);
-  background-size: 18px 18px;
-  -webkit-mask-image: radial-gradient(circle 165px at var(--dot-x, -999px) var(--dot-y, -999px), #000 0%, rgba(0, 0, 0, 0.35) 55%, transparent 100%);
-  mask-image: radial-gradient(circle 165px at var(--dot-x, -999px) var(--dot-y, -999px), #000 0%, rgba(0, 0, 0, 0.35) 55%, transparent 100%);
-  opacity: var(--dot-active, 0);
-  transition: opacity 0.24s ease;
+  border-radius: inherit;
 }
-.world-panel .panel > *,
-.world-panel #dashboard > *,
-.world-panel #organizers > * {
+.world-panel .panel > *:not(.dot-ribbon-canvas),
+.world-panel #dashboard > *:not(.dot-ribbon-canvas),
+.world-panel #organizers > *:not(.dot-ribbon-canvas) {
   position: relative;
   z-index: 1;
 }
