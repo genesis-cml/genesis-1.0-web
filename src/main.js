@@ -15,6 +15,7 @@ import {
   buildShogunatePetals,
   buildSkyLife,
 } from './scene/shogunateScene.js';
+import { buildPrizePotExperience } from './scene/prizePotScene.js';
 import { soundEngine } from './utils/soundEngine.js';
 import { DotFieldManager } from './utils/dotFieldUi.js';
 import { decorateWashiPaper } from './utils/washiBotanicals.js';
@@ -44,6 +45,8 @@ function mountPages() {
   }
 }
 mountPages();
+const potCounterEl = document.getElementById('pot-counter');
+const potReplayBtn = document.getElementById('pot-replay-btn');
 
 // ---- 11 Ceremonial Human-Scale Stations through the Shogunate Castle ----
 // Smooth, non-zigzag forward & upward pilgrimage at human eye-level (y ≈ 2.0m in lower grounds,
@@ -63,14 +66,25 @@ const STATIONS = [
     width: 400,
   },
   {
+    id: 'prize-pot',
+    title: '₹1 Lakh Pool',
+    sub: 'Treasury Pot Reveal',
+    label: '02 · Shogunate Treasury',
+    camPos: [0, 3.1, 69.8],
+    camLook: [0, 3.6, 59.5],
+    panelPos: [0, 5.75, 59.5],
+    panelLook: [0, 3.1, 69.8],
+    width: 480,
+  },
+  {
     id: 'domains',
     title: 'Domains',
     sub: 'Outer Courtyard',
-    label: '02 · Outer Courtyard',
-    camPos: [-1.4, 2.0, 65],
+    label: '03 · Outer Courtyard',
+    camPos: [-1.4, 2.0, 62.5],
     camLook: [-6.5, 4.4, 46],
-    panelPos: [-4.6, 3.6, 54.0],
-    panelLook: [-1.4, 2.0, 65],
+    panelPos: [-4.6, 3.6, 52.0],
+    panelLook: [-1.4, 2.0, 62.5],
     width: 980,
   },
   {
@@ -243,7 +257,9 @@ const worldPanels = [];
 
 function getPanelCssWidth(station, w) {
   if (w <= 760) {
-    return station.id === 'hero' ? 340 : 390;
+    if (station.id === 'hero') return 340;
+    if (station.id === 'prize-pot') return 350;
+    return 390;
   }
   return station.width;
 }
@@ -259,8 +275,18 @@ function computePanelScale(station, w, h) {
   // Responsive fill: fixed in 3D space on BOTH desktop & mobile with generous castle vista visible around each panel
   const isMobile = w <= 760;
   const cssW = getPanelCssWidth(station, w);
-  const desktopFill = station.id === 'hero' ? Math.min(visW * 0.205, visH * 0.36) : Math.min(visW * 0.56, visH * 0.96);
-  const mobileFill = station.id === 'hero' ? Math.min(visW * 0.62, visH * 0.44) : Math.min(visW * 0.78, visH * 0.62);
+  const desktopFill =
+    station.id === 'hero'
+      ? Math.min(visW * 0.205, visH * 0.36)
+      : station.id === 'prize-pot'
+        ? Math.min(visW * 0.34, visH * 0.56)
+        : Math.min(visW * 0.56, visH * 0.96);
+  const mobileFill =
+    station.id === 'hero'
+      ? Math.min(visW * 0.62, visH * 0.44)
+      : station.id === 'prize-pot'
+        ? Math.min(visW * 0.72, visH * 0.5)
+        : Math.min(visW * 0.78, visH * 0.62);
   const targetCssW = isMobile ? mobileFill : desktopFill;
   return targetCssW / cssW;
 }
@@ -285,11 +311,11 @@ if (renderer && css3dContainer) {
     secEl.classList.remove('srj-reveal-pending');
 
     const wrapper = document.createElement('div');
-    wrapper.className = `world-panel${station.id === 'hero' ? ' is-hero' : ''}`;
+    wrapper.className = `world-panel${station.id === 'hero' ? ' is-hero' : ''}${station.id === 'prize-pot' ? ' is-prize-pot' : ''}`;
     wrapper.dataset.stationId = station.id;
     wrapper.style.width = `${getPanelCssWidth(station, initSize.w)}px`;
 
-    if (station.id !== 'hero') {
+    if (station.id !== 'hero' && station.id !== 'prize-pot') {
       const badge = document.createElement('div');
       badge.className = 'world-panel-badge';
       badge.textContent = station.label;
@@ -712,13 +738,23 @@ if (renderer) {
   sun.shadow.normalBias = 0.04;
   scene.add(sun);
 
-  // ---- Atmosphere: Mountains, Sunbeams (Desktop), Drifting Petals, Clouds & Birds ----
+  // ---- Atmosphere: Mountains, Sunbeams (Desktop), Drifting Petals, Clouds, Birds & Prize Pot ----
   scene.add(buildHorizonMountains({ isMobile: isMobileDevice }));
   if (!isMobileDevice) {
     scene.add(buildSunbeams());
   }
   scene.add(buildShogunatePetals(isMobileDevice ? 95 : 360, { isMobile: isMobileDevice }));
   scene.add(buildSkyLife({ isMobile: isMobileDevice }));
+
+  const prizePot = buildPrizePotExperience({ isMobile: isMobileDevice });
+  scene.add(prizePot.group);
+
+  let lastDisplayedPool = -1;
+  potReplayBtn?.addEventListener('click', () => {
+    prizePot.resetRain();
+    lastDisplayedPool = -1;
+    potCounterEl?.classList.remove('is-jackpot');
+  });
 
   // ---- Load Ghibli Sky & Meshopt-Compressed Japanese Shogunate Castle GLB ----
   const gltfLoader = new GLTFLoader();
@@ -868,9 +904,9 @@ if (renderer) {
     if (!exploreMode || isMobileDevice || overviewCardEls.length === 0) return;
     const { w, h } = getSize();
     const placed = [];
-    // Slight horizontal offsets for upper castle terrace cluster so all 11 cards read cleanly with zero overlap
-    const xNudge = [0, -90, 95, -85, -120, 95, -125, 115, 225, -210, 0];
-    const yNudge = [0, 0, 0, 0, 0, 0, 12, -18, 18, -32, -56];
+    // Slight horizontal offsets for upper castle terrace cluster so all 12 cards read cleanly with zero overlap
+    const xNudge = [0, 120, -105, 105, -90, -125, 100, -130, 115, 225, -210, 0];
+    const yNudge = [0, 0, 0, 0, 0, 0, 0, 12, -18, 18, -32, -56];
     for (let i = 0; i < STATIONS.length; i++) {
       const st = STATIONS[i];
       const el = overviewCardEls[i];
@@ -957,10 +993,33 @@ if (renderer) {
       camLook.lerp(overviewCamLook, overviewBlend);
     }
 
+    // Prize Pot MrBeast Cash-Rain + Jackpot Slot-Machine Counter (₹0 -> ₹1,00,000)
+    const isPotStation = !exploreMode && STATIONS[activeStationIdx]?.id === 'prize-pot';
+    prizePot.setActive(isPotStation);
+    const potState = prizePot.update(dt, t);
+
+    if (potCounterEl && isPotStation) {
+      // Casino/slot-machine easing: fast thrilling roll at start, dramatic slow-down into ₹1,00,000
+      const p = potState.fillProgress;
+      const eased = 1 - Math.pow(1 - p, 2.6);
+      const val = p >= 0.995 ? 100000 : Math.floor(eased * 100000);
+      if (val !== lastDisplayedPool) {
+        lastDisplayedPool = val;
+        potCounterEl.textContent = `₹${val.toLocaleString('en-IN')}`;
+        potCounterEl.classList.toggle('is-jackpot', val >= 100000);
+      }
+    } else if (!isPotStation && lastDisplayedPool !== -1) {
+      lastDisplayedPool = -1;
+      if (potCounterEl) {
+        potCounterEl.textContent = '₹0';
+        potCounterEl.classList.remove('is-jackpot');
+      }
+    }
+
     camera.position.copy(camPos);
     camera.lookAt(
       camLook.x + mouse.x * (isMobileDevice || exploreMode ? 0 : 0.35),
-      camLook.y - mouse.y * (isMobileDevice || exploreMode ? 0 : 0.25),
+      camLook.y + potState.tiltBoost - mouse.y * (isMobileDevice || exploreMode ? 0 : 0.25),
       camLook.z
     );
 

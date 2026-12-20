@@ -693,6 +693,84 @@ html.explore-mode .site-footer {
   animation: float 2.6s ease-in-out infinite;
 }
 
+/* ---- Jackpot Prize-Pot Floating Plaque (Above the Overflowing Japanese Pot) ---- */
+.world-panel.is-prize-pot .world-panel-scroll {
+  max-height: none;
+  overflow: visible;
+}
+.pot-jackpot-plaque {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 16px 24px 18px;
+  border-radius: 16px;
+  background:
+    linear-gradient(170deg, rgba(252, 246, 232, 0.22) 0%, rgba(238, 224, 196, 0.28) 100%),
+    url('/textures/washi_real_3.webp') center / cover no-repeat;
+  border: 2px solid rgba(180, 132, 54, 0.78);
+  box-shadow:
+    inset 0 0 24px rgba(180, 132, 54, 0.24),
+    0 18px 46px rgba(20, 14, 10, 0.36);
+  overflow: hidden;
+}
+.pot-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(250, 244, 232, 0.9);
+  border: 1px solid rgba(180, 132, 54, 0.45);
+  font: 700 0.68rem var(--font-sans);
+  letter-spacing: 0.2em;
+  color: var(--sumi);
+}
+.pot-counter {
+  margin-top: 8px;
+  font: 800 3.35rem var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  line-height: 1.05;
+  color: var(--vermilion);
+  text-shadow:
+    0 2px 0 rgba(255, 248, 228, 0.92),
+    0 10px 24px rgba(180, 132, 54, 0.42);
+  transition: transform 0.18s ease, color 0.25s ease;
+}
+.pot-counter.is-jackpot {
+  color: #a62418;
+  transform: scale(1.06);
+  text-shadow:
+    0 2px 0 rgba(255, 246, 210, 0.95),
+    0 0 26px rgba(218, 165, 58, 0.65);
+}
+.pot-sub {
+  margin-top: 4px;
+  padding: 4px 16px;
+  border-radius: 999px;
+  background: #2b1915;
+  color: #f7e4b5;
+  font: 700 0.78rem var(--font-display);
+  letter-spacing: 0.24em;
+}
+.pot-actions {
+  margin-top: 12px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.world-panel.is-prize-pot .btn-vermilion,
+.world-panel.is-prize-pot .btn-washi {
+  padding: 8px 16px;
+  font-size: 0.68rem;
+}
+html.is-mobile .pot-counter {
+  font-size: 2.35rem;
+}
+
 /* ---- World-Space 3D Washi Exhibition Panels ---- */
 .world-panel {
   position: relative;
