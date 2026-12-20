@@ -72,8 +72,8 @@ function createBanknoteTexture() {
 export function buildPrizePotExperience({ isMobile = false } = {}) {
   const root = new THREE.Group();
   root.name = 'prize_pot_experience';
-  // Center of the open stone road right past the Crimson Torii Gate
-  root.position.set(0, 0.0, 59.5);
+  // Center plaza on the stone road (right after Domains, right before Prizes!)
+  root.position.set(0, 0.0, 52.0);
   root.visible = false;
 
   // ---- 1. Wide-Mouth Japanese Ceremonial Pot (Tsubo / Vessel) ----
@@ -225,12 +225,14 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
   let active = false;
   let startTs = 0;
   let elapsed = 0;
-  let fillProgress = 0; // 0 -> 1 over ~3.2s real wall-clock time
+  let fillProgress = 0; // 0 -> 1 over ~3.4s real wall-clock time
+  let jackpotHitTs = 0;
 
   function resetRain() {
     startTs = performance.now();
     elapsed = 0;
     fillProgress = 0;
+    jackpotHitTs = 0;
     moundGroup.position.y = 0.55;
     moundGroup.scale.setScalar(0.75);
     potGroup.scale.setScalar(0.01);
@@ -252,7 +254,7 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
   }
 
   function update(dt, timeSec) {
-    if (!root.visible) return { fillProgress: 0, tiltBoost: 0 };
+    if (!root.visible) return { fillProgress: 0, tiltBoost: 0, shakeAmp: 0, timeScale: 1 };
 
     if (!active) {
       // Smoothly shrink pot away once user scrolls to another station
@@ -264,7 +266,7 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
       } else {
         root.visible = false;
       }
-      return { fillProgress: 0, tiltBoost: 0 };
+      return { fillProgress: 0, tiltBoost: 0, shakeAmp: 0, timeScale: 1 };
     }
 
     rainMesh.visible = true;
@@ -275,15 +277,28 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
     const potScale = 1 - Math.pow(1 - popT, 3);
     potGroup.scale.setScalar(Math.max(0.01, potScale));
 
-    // Fill progress ramps 0 -> 1 over 3.2s real time (synchronized with the ₹0 -> ₹1,00,000 counter!)
-    fillProgress = THREE.MathUtils.clamp((elapsed - 0.25) / 3.2, 0, 1);
+    // Cinematic speed-ramp slow-mo: normal (1.0) -> smooth slow-mo (0.28) as cash deluge hits -> back to 1.0!
+    const slowCenter = 1.55;
+    const slowWidth = 0.95;
+    const slowBell = Math.exp(-Math.pow((elapsed - slowCenter) / slowWidth, 2));
+    const timeScale = 1.0 - slowBell * 0.72; // dips smoothly to 0.28x then ramps back to 1.0x
+    const simDt = dt * timeScale;
+
+    // Fill progress ramps 0 -> 1 over 3.4s real time (synchronized with ₹0 -> ₹1,00,000 counter!)
+    fillProgress = THREE.MathUtils.clamp((elapsed - 0.3) / 3.4, 0, 1);
+    if (fillProgress >= 1 && jackpotHitTs === 0) {
+      jackpotHitTs = elapsed;
+    }
     const easedFill = 1 - Math.pow(1 - fillProgress, 2.2);
+
+    // Finite rain: stop spawning new bills from sky ~1.3s after pot fills & overflows!
+    const stopSpawning = elapsed > 4.9;
 
     // Rising mound overflows generously over the rim (y = 0.55 -> 2.38!)
     moundGroup.position.y = 0.55 + easedFill * 1.82;
     moundGroup.scale.set(0.78 + easedFill * 0.30, 0.72 + easedFill * 0.42, 0.78 + easedFill * 0.30);
 
-    // Animate all falling & overflowing banknotes
+    // Animate all falling & overflowing banknotes (finite — settles cleanly when done!)
     for (let i = 0; i < rainCount; i++) {
       const n = notes[i];
 
@@ -295,31 +310,38 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
         continue;
       }
 
-      if (n.isSpiller && fillProgress > 0.48) {
-        // Overflow cascade: bills pour over the wide rim and flutter down onto the stone courtyard!
-        n.y -= n.fallSpeed * 0.72 * dt;
+      if (n.landed) {
+        // Already settled on the courtyard stones or hidden after finite rain finished
+        continue;
+      }
+
+      if (n.isSpiller && fillProgress > 0.45) {
+        // Overflow cascade: bills pour over the wide rim and settle on the stone courtyard!
+        n.y -= n.fallSpeed * 0.72 * simDt;
         const tSpill = Math.max(0, (2.4 - n.y) / 2.4);
         const r = 1.15 + tSpill * (1.1 + n.radius * 0.85);
         if (n.y <= 0.08) {
-          // Rest briefly on stones then recycle from top of sky for continuous celebration
-          n.spillTimer += dt;
-          if (n.spillTimer > 2.4) {
-            n.y = 13 + Math.random() * 12;
-            n.spillTimer = 0;
+          dummy.position.set(Math.cos(n.angle) * r, 0.06 + (i % 5) * 0.012, Math.sin(n.angle) * r);
+          dummy.rotation.set(-Math.PI / 2, n.ry, 0);
+          dummy.scale.setScalar(n.scale);
+          dummy.updateMatrix();
+          rainMesh.setMatrixAt(i, dummy.matrix);
+          if (stopSpawning) {
+            n.landed = true;
           } else {
-            dummy.position.set(Math.cos(n.angle) * r, 0.06 + (i % 5) * 0.012, Math.sin(n.angle) * r);
-            dummy.rotation.set(-Math.PI / 2, n.ry, 0);
-            dummy.scale.setScalar(n.scale);
-            dummy.updateMatrix();
-            rainMesh.setMatrixAt(i, dummy.matrix);
-            continue;
+            n.spillTimer += simDt;
+            if (n.spillTimer > 1.8) {
+              n.y = 13 + Math.random() * 12;
+              n.spillTimer = 0;
+            }
           }
+          continue;
         }
         const x = Math.cos(n.angle) * r + Math.sin(timeSec * n.swayFreq + n.phase) * n.swayAmp * 0.6;
         const z = Math.sin(n.angle) * r + Math.cos(timeSec * n.swayFreq + n.phase) * n.swayAmp * 0.6;
-        n.rx += n.vrx * dt;
-        n.ry += n.vry * dt;
-        n.rz += n.vrz * dt;
+        n.rx += n.vrx * simDt;
+        n.ry += n.vry * simDt;
+        n.rz += n.vrz * simDt;
         dummy.position.set(x, n.y, z);
         dummy.rotation.set(n.rx, n.ry, n.rz);
         dummy.scale.setScalar(n.scale);
@@ -329,22 +351,29 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
       }
 
       // Main MrBeast cash column pouring down from the sky into the open mouth of the pot
-      n.y -= n.fallSpeed * dt;
+      n.y -= n.fallSpeed * simDt;
       const targetFloor = 0.85 + easedFill * 1.75;
       if (n.y < targetFloor) {
-        // Recycle bill back up into the sky stream
+        if (stopSpawning) {
+          // Finite rain ended: tuck bill cleanly into the overflowing pot mound and stop
+          n.landed = true;
+          dummy.position.set(0, -50, 0);
+          dummy.scale.setScalar(0.001);
+          dummy.updateMatrix();
+          rainMesh.setMatrixAt(i, dummy.matrix);
+          continue;
+        }
         n.y = 14 + Math.random() * 14;
       }
 
-      // Funnel slightly inward as bills enter the pot's mouth
       const heightRatio = THREE.MathUtils.clamp((n.y - 2.2) / 14.0, 0, 1);
       const r = n.radius * (0.72 + heightRatio * 1.45);
       const swayX = Math.sin(timeSec * n.swayFreq + n.phase) * n.swayAmp;
       const swayZ = Math.cos(timeSec * n.swayFreq * 0.85 + n.phase) * n.swayAmp;
 
-      n.rx += n.vrx * dt;
-      n.ry += n.vry * dt;
-      n.rz += n.vrz * dt;
+      n.rx += n.vrx * simDt;
+      n.ry += n.vry * simDt;
+      n.rz += n.vrz * simDt;
 
       dummy.position.set(Math.cos(n.angle) * r + swayX, n.y, Math.sin(n.angle) * r + swayZ);
       dummy.rotation.set(n.rx, n.ry, n.rz);
@@ -355,9 +384,16 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
 
     rainMesh.instanceMatrix.needsUpdate = true;
 
-    // Gentle upward camera tilt while cash pours from the sky, settling cleanly on the overflowing pot
-    const tiltUp = Math.sin(THREE.MathUtils.clamp(elapsed / 3.8, 0, 1) * Math.PI) * 1.85;
-    return { fillProgress, tiltBoost: tiltUp };
+    // Gentle upward camera tilt while cash pours from sky, settling smoothly onto the overflowing pot
+    const tiltUp = Math.sin(THREE.MathUtils.clamp(elapsed / 4.2, 0, 1) * Math.PI) * 1.75;
+
+    // Subtle impact shake when deluge hits pot + celebratory thump when hitting ₹1,00,000
+    const impactShake = Math.exp(-Math.pow((elapsed - 1.2) / 0.55, 2)) * 0.048;
+    const jackpotShake =
+      jackpotHitTs > 0 ? Math.exp(-(elapsed - jackpotHitTs) * 5.0) * 0.065 : 0;
+    const shakeAmp = impactShake + jackpotShake;
+
+    return { fillProgress, tiltBoost: tiltUp, shakeAmp, timeScale };
   }
 
   return {

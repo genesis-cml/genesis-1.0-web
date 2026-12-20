@@ -48,12 +48,12 @@ mountPages();
 const potCounterEl = document.getElementById('pot-counter');
 const potReplayBtn = document.getElementById('pot-replay-btn');
 
-// ---- 12 IRL Footpath-Following Stations through the Shogunate Castle ----
-// The camera walks like a real visitor along the stone footpath (sandō):
-//   1. Enters straight through the Crimson Torii Gate (X = 0) to the Center Treasury Pot.
-//   2. Walks down the center stone footpath, turning gently left/right toward courtyard pavilions.
-//   3. Walks to the foot of the Grand Stone Staircase (X ≈ -3.5, Z = 32 -> 21) and climbs step-by-step.
-//   4. Walks across the Upper Terrace stone path to the steps of the towering Main Shogunate Keep.
+// ---- 12 Exact Red-Line IRL Footpath & Real Diagonal-Staircase Stations ----
+// Raycast-verified stone heights:
+//   - Lower courtyard footpath: ground Y = 0.0m -> human eye-level camY = 2.0m
+//   - REAL diagonal white stone staircase: along Z = 23.0, climbing X = -12.0 (Y=0.0) -> X = +1.0 (Y=7.6)
+//   - Upper terrace courtyard: ground Y = 7.6m -> human eye-level camY = 9.6m
+// Pure piecewise-linear footpath walking + pure horizontal yaw head-turns (ZERO floating, ZERO vertical turn wobble!)
 const STATIONS = [
   {
     id: 'hero',
@@ -67,58 +67,58 @@ const STATIONS = [
     width: 400,
   },
   {
-    id: 'prize-pot',
-    title: '₹1 Lakh Pool',
-    sub: 'Treasury Pot Reveal',
-    label: '02 · Shogunate Treasury',
-    camPos: [0, 3.1, 69.8],
-    camLook: [0, 3.6, 59.5],
-    panelPos: [0, 5.75, 59.5],
-    panelLook: [0, 3.1, 69.8],
-    width: 480,
-  },
-  {
     id: 'domains',
     title: 'Domains',
     sub: 'West Courtyard Pavilion',
-    label: '03 · West Courtyard Pavilion',
-    camPos: [0.0, 2.05, 54.0],
-    camLook: [-12.0, 4.1, 50.5],
-    panelPos: [-9.2, 3.6, 51.4],
-    panelLook: [0.0, 2.05, 54.0],
+    label: '02 · West Courtyard Pavilion',
+    camPos: [0.0, 2.0, 62.5],
+    camLook: [-11.5, 3.2, 59.5],
+    panelPos: [-8.6, 3.2, 60.2],
+    panelLook: [0.0, 2.0, 62.5],
     width: 960,
+  },
+  {
+    id: 'prize-pot',
+    title: '₹1 Lakh Pool',
+    sub: 'Treasury Pot Reveal',
+    label: '03 · Shogunate Treasury',
+    camPos: [0.0, 2.6, 61.5],
+    camLook: [0.0, 3.3, 52.0],
+    panelPos: [0.0, 5.55, 52.0],
+    panelLook: [0.0, 2.6, 61.5],
+    width: 480,
   },
   {
     id: 'prizes',
     title: 'Prizes · ₹60K',
     sub: 'East Courtyard Pavilion',
     label: '04 · East Courtyard Pavilion',
-    camPos: [0.2, 2.05, 48.0],
-    camLook: [12.5, 4.0, 45.8],
-    panelPos: [9.5, 3.55, 46.4],
-    panelLook: [0.2, 2.05, 48.0],
+    camPos: [0.0, 2.0, 49.0],
+    camLook: [12.0, 3.2, 46.8],
+    panelPos: [9.0, 3.2, 47.4],
+    panelLook: [0.0, 2.0, 49.0],
     width: 960,
   },
   {
     id: 'guidelines',
     title: 'Guidelines',
-    sub: 'Inner Stone Avenue',
-    label: '05 · Inner Stone Avenue',
-    camPos: [-0.6, 2.05, 42.0],
-    camLook: [-10.0, 4.2, 36.2],
-    panelPos: [-7.4, 3.65, 37.8],
-    panelLook: [-0.6, 2.05, 42.0],
+    sub: 'West Stone Footpath',
+    label: '05 · West Stone Footpath',
+    camPos: [-10.5, 2.0, 47.8],
+    camLook: [-16.2, 3.2, 37.0],
+    panelPos: [-14.5, 3.2, 40.0],
+    panelLook: [-10.5, 2.0, 47.8],
     width: 960,
   },
   {
     id: 'timeline',
     title: 'Timeline',
-    sub: 'Sakura Footpath Bend',
-    label: '06 · Sakura Footpath Bend',
-    camPos: [-2.6, 2.15, 36.2],
-    camLook: [-3.8, 5.0, 23.5],
-    panelPos: [-3.4, 3.9, 27.4],
-    panelLook: [-2.6, 2.15, 36.2],
+    sub: 'West Avenue Walk',
+    label: '06 · West Avenue Walk',
+    camPos: [-15.8, 2.0, 36.0],
+    camLook: [-14.5, 3.1, 25.0],
+    panelPos: [-14.8, 3.1, 28.0],
+    panelLook: [-15.8, 2.0, 36.0],
     width: 940,
   },
   {
@@ -126,10 +126,10 @@ const STATIONS = [
     title: 'FAQ',
     sub: 'Foot of Grand Stairs',
     label: '07 · Foot of the Grand Stairs',
-    camPos: [-1.2, 3.4, 33.5],
-    camLook: [-0.6, 8.6, 18.0],
-    panelPos: [-0.9, 6.2, 23.8],
-    panelLook: [-1.2, 3.4, 33.5],
+    camPos: [-13.2, 2.05, 23.6],
+    camLook: [-3.5, 5.8, 23.0],
+    panelPos: [-6.4, 4.6, 23.1],
+    panelLook: [-13.2, 2.05, 23.6],
     width: 940,
   },
   {
@@ -137,21 +137,21 @@ const STATIONS = [
     title: 'Sponsors',
     sub: 'Climbing the Grand Stairs',
     label: '08 · Climbing the Grand Stairs',
-    camPos: [-0.5, 8.8, 25.5],
-    camLook: [0.2, 13.4, 11.5],
-    panelPos: [-0.1, 11.2, 16.6],
-    panelLook: [-0.5, 8.8, 25.5],
+    camPos: [-6.2, 5.55, 23.0],
+    camLook: [2.8, 9.6, 22.4],
+    panelPos: [-0.2, 8.3, 22.6],
+    panelLook: [-6.2, 5.55, 23.0],
     width: 980,
   },
   {
     id: 'registration',
     title: 'Registration',
-    sub: 'Upper Terrace Gate',
-    label: '09 · Upper Terrace Gate',
-    camPos: [0.5, 13.4, 19.5],
-    camLook: [6.8, 15.6, 11.2],
-    panelPos: [4.2, 14.8, 13.2],
-    panelLook: [0.5, 13.4, 19.5],
+    sub: 'Top of Grand Stairs',
+    label: '09 · Top of the Grand Stairs',
+    camPos: [1.0, 9.6, 21.0],
+    camLook: [0.8, 10.6, 11.2],
+    panelPos: [0.9, 10.6, 13.8],
+    panelLook: [1.0, 9.6, 21.0],
     width: 940,
   },
   {
@@ -159,21 +159,21 @@ const STATIONS = [
     title: 'Jury',
     sub: 'East Keep Watchtower',
     label: '10 · East Keep Watchtower',
-    camPos: [3.2, 13.5, 16.5],
-    camLook: [12.5, 16.0, 9.8],
-    panelPos: [9.4, 15.1, 11.6],
-    panelLook: [3.2, 13.5, 16.5],
+    camPos: [0.8, 9.6, 14.5],
+    camLook: [11.5, 10.8, 13.5],
+    panelPos: [8.4, 10.6, 13.8],
+    panelLook: [0.8, 9.6, 14.5],
     width: 940,
   },
   {
     id: 'dashboard',
     title: 'Team Portal',
-    sub: 'Upper Sakura Courtyard',
-    label: '11 · Upper Sakura Courtyard',
-    camPos: [2.4, 14.2, 14.2],
-    camLook: [-3.5, 18.2, 1.0],
-    panelPos: [-0.8, 16.5, 5.2],
-    panelLook: [2.4, 14.2, 14.2],
+    sub: 'Upper Terrace Path',
+    label: '11 · Upper Terrace Path',
+    camPos: [-5.8, 9.6, 11.0],
+    camLook: [-15.2, 10.8, 9.8],
+    panelPos: [-12.2, 10.6, 10.2],
+    panelLook: [-5.8, 9.6, 11.0],
     width: 980,
   },
   {
@@ -181,26 +181,59 @@ const STATIONS = [
     title: 'Organizers',
     sub: 'Main Shogunate Keep',
     label: '12 · The Main Shogunate Keep',
-    camPos: [3.4, 17.5, 14.8],
-    camLook: [-3.5, 22.8, -5.0],
-    panelPos: [-0.4, 20.5, 4.2],
-    panelLook: [3.4, 17.5, 14.8],
+    camPos: [-8.6, 9.8, 7.6],
+    camLook: [-8.6, 15.2, -5.0],
+    panelPos: [-8.6, 12.8, 0.2],
+    panelLook: [-8.6, 9.8, 7.6],
     width: 980,
   },
 ];
 
-const posCurve = new THREE.CatmullRomCurve3(
-  STATIONS.map((s) => new THREE.Vector3(...s.camPos)),
-  false,
-  'centripetal',
-  0.45
-);
-const lookCurve = new THREE.CatmullRomCurve3(
-  STATIONS.map((s) => new THREE.Vector3(...s.camLook)),
-  false,
-  'centripetal',
-  0.45
-);
+// Precompute exact (yaw, pitch) at every station for pure horizontal IRL head-turns (zero vertical wobble!)
+const STATION_ANGLES = STATIONS.map((s) => {
+  const dx = s.camLook[0] - s.camPos[0];
+  const dy = s.camLook[1] - s.camPos[1];
+  const dz = s.camLook[2] - s.camPos[2];
+  const horiz = Math.hypot(dx, dz) || 0.001;
+  return {
+    yaw: Math.atan2(dx, dz),
+    pitch: Math.atan2(dy, horiz),
+  };
+});
+
+// Evaluate exact ground/stair footpath position & pure-horizontal interpolated look direction
+function sampleFootpathPose(smoothStation, outPos, outLook) {
+  const maxIdx = STATIONS.length - 1;
+  const clamped = THREE.MathUtils.clamp(smoothStation, 0, maxIdx);
+  const i0 = Math.floor(clamped);
+  const i1 = Math.min(maxIdx, i0 + 1);
+  const frac = clamped - i0;
+  // Smooth ease so walking starts & stops naturally on each footpath segment without overshooting corners
+  const u = frac * frac * (3 - 2 * frac);
+
+  const a = STATIONS[i0].camPos;
+  const b = STATIONS[i1].camPos;
+  outPos.set(
+    THREE.MathUtils.lerp(a[0], b[0], u),
+    THREE.MathUtils.lerp(a[1], b[1], u),
+    THREE.MathUtils.lerp(a[2], b[2], u)
+  );
+
+  // Shortest pure-horizontal yaw turn + smooth pitch (eliminates vertical dipping during 90°/180° turns!)
+  const angA = STATION_ANGLES[i0];
+  const angB = STATION_ANGLES[i1];
+  const dYaw = Math.atan2(Math.sin(angB.yaw - angA.yaw), Math.cos(angB.yaw - angA.yaw));
+  const yaw = angA.yaw + dYaw * u;
+  const pitch = THREE.MathUtils.lerp(angA.pitch, angB.pitch, u);
+
+  const dist = 14.0;
+  const cosP = Math.cos(pitch);
+  outLook.set(
+    outPos.x + Math.sin(yaw) * cosP * dist,
+    outPos.y + Math.sin(pitch) * dist,
+    outPos.z + Math.cos(yaw) * cosP * dist
+  );
+}
 
 // Virtual scroll track is disabled in 3D mode (wheel/touch/keyboard/nav drive 1-by-1 stations deterministically)
 const scrollTrack = document.getElementById('scroll-track');
@@ -789,6 +822,7 @@ if (renderer) {
 
       // Style, spatially split for behind/side frustum culling, and add the Shogunate Castle map
       const castle = styleShogunateCastle(castleGltf.scene, sunDir, { isMobile: isMobileDevice });
+      castleRootRef = castle;
       scene.add(castle);
 
       // Bake the static 2048x2048 directional shadow map ONCE now that the castle is in the scene
@@ -968,7 +1002,7 @@ if (renderer) {
       }
     }
 
-    // 2x slower, unhurried cinematic glide along the 11-station Shogunate Castle path
+    // 2x slower, unhurried cinematic glide along the exact IRL stone footpath & diagonal stairs
     const damp = 1 - Math.exp(-1.95 * dt);
     smoothScrollT += (targetScrollT - smoothScrollT) * damp;
     const smoothStation = smoothScrollT * (STATIONS.length - 1);
@@ -977,13 +1011,12 @@ if (renderer) {
     const targetOv = exploreMode ? 1 : 0;
     overviewBlend += (targetOv - overviewBlend) * (1 - Math.exp(-3.2 * dt));
 
-    posCurve.getPoint(smoothScrollT, camPos);
-    lookCurve.getPoint(smoothScrollT, camLook);
+    sampleFootpathPose(smoothStation, camPos, camLook);
 
     // Subtle human-scale breathing + gentle mouse 3D parallax (desktop only)
-    const parallaxScale = exploreMode || isMobileDevice ? 0.0 : 0.42;
+    const parallaxScale = exploreMode || isMobileDevice ? 0.0 : 0.36;
     camPos.x += mouse.x * parallaxScale;
-    camPos.y += Math.sin(t * 0.5) * 0.05 - mouse.y * (parallaxScale * 0.3);
+    camPos.y += Math.sin(t * 0.5) * 0.04 - mouse.y * (parallaxScale * 0.25);
 
     if (overviewBlend > 0.002) {
       // Smooth aerial top-down Shogunate Castle overview with gentle orbital drift
@@ -994,10 +1027,15 @@ if (renderer) {
       camLook.lerp(overviewCamLook, overviewBlend);
     }
 
-    // Prize Pot MrBeast Cash-Rain + Jackpot Slot-Machine Counter (₹0 -> ₹1,00,000)
+    // Prize Pot MrBeast Cash-Rain (finite + slow-mo ramp + subtle shake) & ₹0 -> ₹1,00,000 Counter
     const isPotStation = !exploreMode && STATIONS[activeStationIdx]?.id === 'prize-pot';
     prizePot.setActive(isPotStation);
     const potState = prizePot.update(dt, t);
+
+    if (potState.shakeAmp > 0.001 && !exploreMode) {
+      camPos.x += Math.sin(t * 47.0) * potState.shakeAmp;
+      camPos.y += Math.cos(t * 53.0) * potState.shakeAmp * 0.75;
+    }
 
     if (potCounterEl && isPotStation) {
       // Casino/slot-machine easing: fast thrilling roll at start, dramatic slow-down into ₹1,00,000
@@ -1019,8 +1057,8 @@ if (renderer) {
 
     camera.position.copy(camPos);
     camera.lookAt(
-      camLook.x + mouse.x * (isMobileDevice || exploreMode ? 0 : 0.35),
-      camLook.y + potState.tiltBoost - mouse.y * (isMobileDevice || exploreMode ? 0 : 0.25),
+      camLook.x + mouse.x * (isMobileDevice || exploreMode ? 0 : 0.32),
+      camLook.y + potState.tiltBoost - mouse.y * (isMobileDevice || exploreMode ? 0 : 0.22),
       camLook.z
     );
 
@@ -1050,10 +1088,17 @@ if (renderer) {
   frame();
 
   // Expose lightweight debug/verification handle
+  let castleRootRef = null;
   window.__GENESIS_3D__ = {
     stations: STATIONS,
     scrollToStation,
     setExploreMode,
+    sampleY: (x, z) => {
+      if (!castleRootRef) return null;
+      const rc = new THREE.Raycaster(new THREE.Vector3(x, 45, z), new THREE.Vector3(0, -1, 0), 0, 60);
+      const hits = rc.intersectObject(castleRootRef, true).filter((h) => !String(h.object.name).startsWith('mesh_1'));
+      return hits.length ? Number(hits[0].point.y.toFixed(2)) : null;
+    },
     getState: () => ({
       activeStationIdx,
       activeId: STATIONS[activeStationIdx]?.id,
