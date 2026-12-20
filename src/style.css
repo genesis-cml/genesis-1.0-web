@@ -3,7 +3,7 @@
   --washi: #faf4e8;
   --washi-glass: rgba(250, 244, 232, 0.92);
   --washi-soft: rgba(244, 235, 218, 0.88);
-  --washi-card: rgba(255, 251, 242, 0.78);
+  --washi-card: rgba(252, 246, 232, 0.62);
   --sumi: #1d1815;
   --sumi-muted: #5b4e43;
   --sumi-line: rgba(38, 28, 20, 0.14);
@@ -415,41 +415,105 @@ html.no-webgl body {
   cursor: not-allowed;
 }
 
-/* ---- Explore 3D Free-Look Mode ---- */
+/* ---- Aerial Top-Down Castle Overview Mode ---- */
 html.explore-mode #css3d-layer,
 html.explore-mode .station-hud,
+html.explore-mode .waypoint-rail,
 html.explore-mode .site-footer {
   opacity: 0;
   pointer-events: none;
 }
-html.explore-mode #scene { cursor: grab; }
-html.explore-mode #scene:active { cursor: grabbing; }
 
-.explore-hud {
+.overview-layer {
   position: fixed;
-  bottom: 22px;
+  inset: 0;
+  z-index: 34;
+  pointer-events: none;
+}
+.overview-layer[hidden] { display: none; }
+
+.overview-bar {
+  position: fixed;
+  bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 35;
+  pointer-events: auto;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 10px 18px;
+  gap: 16px;
+  padding: 9px 18px;
   border-radius: 999px;
   background: var(--washi-glass);
-  border: 1px solid var(--sumi-line);
-  box-shadow: 0 14px 38px rgba(24, 16, 10, 0.25);
+  border: 1px solid rgba(74, 56, 38, 0.24);
+  box-shadow: 0 14px 36px rgba(24, 16, 10, 0.24);
+  max-width: 94vw;
+  z-index: 36;
 }
-.explore-hud[hidden] { display: none; }
-.explore-controls { display: flex; align-items: center; gap: 8px; }
-.explore-chip { display: flex; flex-direction: column; gap: 2px; padding: 0 6px; }
-.explore-chip strong {
-  font: 700 0.85rem var(--font-display);
-  letter-spacing: 0.1em;
+.overview-chip { display: flex; flex-direction: column; gap: 1px; }
+.overview-chip strong {
+  font: 700 0.8rem var(--font-display);
+  letter-spacing: 0.14em;
   color: var(--sumi);
 }
-.explore-chip span {
-  font: 500 0.76rem var(--font-sans);
+.overview-chip span {
+  font: 500 0.72rem var(--font-sans);
+  color: var(--sumi-muted);
+}
+
+.overview-cards {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.overview-card {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 12px;
+  background:
+    linear-gradient(160deg, rgba(252, 247, 236, 0.86), rgba(240, 229, 206, 0.88)),
+    url('/textures/washi_real_3.webp') center / cover no-repeat;
+  border: 1.5px solid rgba(74, 56, 38, 0.32);
+  box-shadow: 0 10px 26px rgba(20, 14, 10, 0.28);
+  cursor: pointer;
+  color: var(--sumi);
+  text-align: left;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  white-space: nowrap;
+}
+.overview-card:hover,
+.overview-card.is-current {
+  border-color: var(--vermilion);
+  box-shadow: 0 14px 32px rgba(184, 52, 40, 0.34);
+}
+.overview-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--vermilion);
+  color: var(--washi);
+  display: grid;
+  place-items: center;
+  font: 700 0.7rem var(--font-display);
+  flex-shrink: 0;
+}
+.overview-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.overview-text strong {
+  font: 700 0.82rem var(--font-display);
+  color: var(--sumi);
+  letter-spacing: 0.04em;
+}
+.overview-text small {
+  font: 500 0.66rem var(--font-sans);
   color: var(--sumi-muted);
 }
 
@@ -543,16 +607,17 @@ html.explore-mode #scene:active { cursor: grabbing; }
   align-items: center;
   padding: 16px 16px 18px;
   border-radius: 5px 5px 16px 16px;
-  /* Thick handmade Japanese Khadi/Washi shrine Noren hanging cleanly between the two crimson Torii pillars */
+  /* Authentic gold-leaf & vermilion handmade Japanese Washi shrine Noren hanging inside the Torii */
   background:
-    linear-gradient(175deg, rgba(244, 238, 224, 0.72) 0%, rgba(235, 226, 208, 0.68) 100%),
-    url('/textures/washi_khadi_cream.webp') center / 420px repeat;
-  border: 1.5px solid rgba(138, 42, 30, 0.48);
+    linear-gradient(175deg, rgba(250, 244, 232, 0.16) 0%, rgba(242, 232, 214, 0.18) 100%),
+    url('/textures/washi_real_3.webp') center / cover no-repeat;
+  border: 1.5px solid rgba(138, 42, 30, 0.52);
   border-top: 5px solid #8c2319;
   box-shadow:
-    inset 0 0 0 4px rgba(250, 244, 232, 0.42),
-    inset 0 0 0 5px rgba(180, 132, 54, 0.42),
-    0 22px 46px rgba(22, 14, 10, 0.36);
+    inset 0 0 28px rgba(136, 98, 56, 0.22),
+    inset 0 0 0 4px rgba(250, 244, 232, 0.35),
+    inset 0 0 0 5px rgba(180, 132, 54, 0.45),
+    0 22px 46px rgba(22, 14, 10, 0.38);
   overflow: hidden;
 }
 .hero-editorial > *:not(.dot-ribbon-canvas):not(.washi-botanical) {
@@ -695,50 +760,50 @@ html.explore-mode #scene:active { cursor: grabbing; }
   padding: 36px 40px !important;
   border-radius: 18px !important;
   background:
-    linear-gradient(168deg, rgba(244, 238, 224, 0.52) 0%, rgba(232, 222, 202, 0.56) 100%),
-    url('/textures/washi_khadi_cream.webp') center / 520px repeat !important;
+    linear-gradient(168deg, rgba(252, 247, 236, 0.14) 0%, rgba(240, 228, 205, 0.16) 100%),
+    url('/textures/washi_real_1.webp') center / cover no-repeat !important;
   color: var(--sumi) !important;
-  border: 1.5px solid rgba(74, 56, 38, 0.28) !important;
+  border: 1.5px solid rgba(92, 66, 40, 0.38) !important;
   box-shadow:
-    inset 0 0 36px rgba(140, 114, 82, 0.16),
-    inset 0 0 0 6px rgba(250, 244, 232, 0.46),
-    inset 0 0 0 7px rgba(180, 132, 54, 0.34),
-    0 28px 68px rgba(20, 14, 10, 0.36) !important;
+    inset 0 0 42px rgba(124, 92, 54, 0.24),
+    inset 0 0 0 6px rgba(250, 244, 232, 0.34),
+    inset 0 0 0 7px rgba(180, 132, 54, 0.42),
+    0 28px 68px rgba(20, 14, 10, 0.38) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   font-family: var(--font-sans) !important;
   overflow: hidden;
 }
 
-/* 5 Handmade Japanese Khadi / Washi Paper Varieties across stations */
+/* 5 Vivid Handmade Japanese Khadi / Washi Paper Varieties using real paper photography */
 .world-panel .washi-var-0 {
   background:
-    linear-gradient(165deg, rgba(244, 238, 226, 0.42) 0%, rgba(232, 223, 206, 0.46) 100%),
-    url('/textures/washi_khadi_cream.webp') center / 520px repeat !important;
+    linear-gradient(165deg, rgba(252, 248, 238, 0.12) 0%, rgba(242, 234, 218, 0.16) 100%),
+    url('/textures/washi_real_0.webp') center / cover no-repeat !important;
 }
 .world-panel .washi-var-1 {
   background:
-    linear-gradient(165deg, rgba(238, 232, 214, 0.46) 0%, rgba(224, 216, 194, 0.50) 100%),
-    url('/textures/washi_khadi_tea.webp') center / 500px repeat !important;
-  border-top: 3px solid rgba(63, 106, 82, 0.55) !important;
+    linear-gradient(165deg, rgba(250, 242, 224, 0.14) 0%, rgba(235, 220, 192, 0.18) 100%),
+    url('/textures/washi_real_1.webp') center / cover no-repeat !important;
+  border-top: 3px solid rgba(63, 106, 82, 0.62) !important;
 }
 .world-panel .washi-var-2 {
   background:
-    linear-gradient(165deg, rgba(246, 236, 228, 0.44) 0%, rgba(236, 220, 208, 0.48) 100%),
-    url('/textures/washi_khadi_sakura.webp') center / 510px repeat !important;
-  border-top: 3px solid rgba(184, 52, 40, 0.55) !important;
+    linear-gradient(165deg, rgba(250, 244, 230, 0.14) 0%, rgba(236, 225, 200, 0.18) 100%),
+    url('/textures/washi_real_2.webp') center / cover no-repeat !important;
+  border-top: 3px solid rgba(184, 52, 40, 0.62) !important;
 }
 .world-panel .washi-var-3 {
   background:
-    linear-gradient(165deg, rgba(236, 229, 212, 0.45) 0%, rgba(220, 211, 190, 0.50) 100%),
-    url('/textures/washi_khadi_tea.webp') top left / 480px repeat !important;
-  border-top: 3px solid rgba(180, 132, 54, 0.62) !important;
+    linear-gradient(165deg, rgba(252, 246, 234, 0.12) 0%, rgba(240, 226, 202, 0.16) 100%),
+    url('/textures/washi_real_3.webp') center / cover no-repeat !important;
+  border-top: 3px solid rgba(180, 132, 54, 0.68) !important;
 }
 .world-panel .washi-var-4 {
   background:
-    linear-gradient(165deg, rgba(246, 239, 234, 0.44) 0%, rgba(235, 222, 216, 0.48) 100%),
-    url('/textures/washi_khadi_sakura.webp') bottom right / 520px repeat !important;
-  border-top: 3px solid rgba(184, 52, 40, 0.46) !important;
+    linear-gradient(165deg, rgba(250, 242, 228, 0.14) 0%, rgba(236, 224, 202, 0.18) 100%),
+    url('/textures/washi_real_0.webp') right top / cover no-repeat !important;
+  border-top: 3px solid rgba(184, 52, 40, 0.56) !important;
 }
 
 /* Delicate hand-painted Sumi-e botanical corner art on each Washi page */
@@ -1183,4 +1248,32 @@ html.is-mobile .scroll {
   margin-top: 9px;
   font-size: 0.58rem;
   padding: 5px 11px;
+}
+
+/* Mobile Aerial Overview: sleek 2-column landmark card sheet over the lower half of the top-down map */
+html.is-mobile .overview-bar {
+  top: 62px;
+  bottom: auto;
+  padding: 8px 12px;
+  gap: 10px;
+}
+html.is-mobile .overview-chip span {
+  display: none;
+}
+html.is-mobile .overview-cards {
+  position: fixed;
+  inset: auto 12px max(14px, env(safe-area-inset-bottom)) 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 46dvh;
+  overflow-y: auto;
+  pointer-events: auto;
+  padding: 4px;
+}
+html.is-mobile .overview-card {
+  position: relative;
+  transform: none !important;
+  width: 100%;
+  padding: 8px 10px;
 }

@@ -43,7 +43,7 @@
         SFX · KOTO
       </button>
       <button id="explore-toggle" type="button" class="nav-explore" aria-pressed="false">
-        Explore 3D
+        Overview
       </button>
       <button id="mobile-menu-toggle" type="button" class="nav-explore is-menu-btn" aria-expanded="false" aria-controls="mobile-nav-drawer">
         Menu
@@ -75,16 +75,15 @@
     <button id="station-next" type="button" class="station-btn" aria-label="Next Chapter">→</button>
   </div>
 
-  <div id="explore-hud" class="explore-hud" hidden>
-    <div class="explore-chip">
-      <strong id="explore-zone-label">01 · The Crimson Torii</strong>
-      <span>Drag to look around · Scroll or step Prev / Next to walk the castle</span>
+  <div id="overview-layer" class="overview-layer" hidden>
+    <div class="overview-bar">
+      <div class="overview-chip">
+        <strong>SHOGUNATE CASTLE OVERVIEW</strong>
+        <span>Tap any landmark card on the map to fly directly to that chapter</span>
+      </div>
+      <button id="overview-exit" type="button" class="btn-vermilion is-sm">Close Overview</button>
     </div>
-    <div class="explore-controls">
-      <button id="explore-prev" type="button" class="station-btn" aria-label="Previous Landmark">←</button>
-      <button id="explore-next" type="button" class="station-btn" aria-label="Next Landmark">→</button>
-      <button id="explore-exit" type="button" class="btn-vermilion is-sm">Return</button>
-    </div>
+    <div id="overview-cards" class="overview-cards" aria-label="Castle Map Landmarks"></div>
   </div>
 
   <div id="scroll-track" aria-hidden="true"></div>
@@ -106,7 +105,7 @@
         <div class="cta">
           <a class="btn-vermilion" href="#registration" data-nav-section="registration">Registration · Coming Soon</a>
           <a class="btn-washi" href="#sponsors" data-nav-section="sponsors">Partner With Us</a>
-          <button id="hero-explore-btn" type="button" class="btn-washi is-subtle">Walk the Grounds</button>
+          <button id="hero-explore-btn" type="button" class="btn-washi is-subtle">Castle Overview</button>
         </div>
         <a class="scroll" href="#domains" data-nav-section="domains">Scroll once to enter the gate ↓</a>
       </div>

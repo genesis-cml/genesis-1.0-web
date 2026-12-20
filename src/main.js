@@ -53,6 +53,8 @@ mountPages();
 const STATIONS = [
   {
     id: 'hero',
+    title: 'Genesis 1.0',
+    sub: 'The Crimson Torii',
     label: '01 · The Crimson Torii',
     camPos: [0, 2.55, 83.2],
     camLook: [0, 4.35, 68.0],
@@ -62,6 +64,8 @@ const STATIONS = [
   },
   {
     id: 'domains',
+    title: 'Domains',
+    sub: 'Outer Courtyard',
     label: '02 · Outer Courtyard',
     camPos: [-1.4, 2.0, 65],
     camLook: [-6.5, 4.4, 46],
@@ -71,6 +75,8 @@ const STATIONS = [
   },
   {
     id: 'prizes',
+    title: 'Prizes · ₹60K',
+    sub: 'Inner Stone Avenue',
     label: '03 · Inner Stone Avenue',
     camPos: [1.4, 2.0, 56],
     camLook: [6.2, 4.2, 38],
@@ -80,6 +86,8 @@ const STATIONS = [
   },
   {
     id: 'guidelines',
+    title: 'Guidelines',
+    sub: 'Pavilion Square',
     label: '04 · Pavilion Square',
     camPos: [0.2, 2.1, 47],
     camLook: [-1.5, 4.8, 26],
@@ -89,6 +97,8 @@ const STATIONS = [
   },
   {
     id: 'timeline',
+    title: 'Timeline',
+    sub: 'Sakura Crossing',
     label: '05 · Sakura Crossing',
     camPos: [-2.4, 2.3, 39],
     camLook: [-5.5, 5.8, 19],
@@ -98,6 +108,8 @@ const STATIONS = [
   },
   {
     id: 'faq',
+    title: 'FAQ',
+    sub: 'Foot of Grand Steps',
     label: '06 · Foot of the Grand Steps',
     camPos: [-3.8, 3.4, 33],
     camLook: [-3.2, 8.2, 14],
@@ -107,6 +119,8 @@ const STATIONS = [
   },
   {
     id: 'sponsors',
+    title: 'Sponsors',
+    sub: 'Ascending Bastion',
     label: '07 · Ascending the Bastion',
     camPos: [-3.4, 7.6, 26.5],
     camLook: [-2.0, 12.6, 8],
@@ -116,6 +130,8 @@ const STATIONS = [
   },
   {
     id: 'registration',
+    title: 'Registration',
+    sub: 'Upper Castle Gate',
     label: '08 · Upper Castle Gate',
     camPos: [-1.2, 12.6, 21.5],
     camLook: [3.0, 15.8, 5],
@@ -125,6 +141,8 @@ const STATIONS = [
   },
   {
     id: 'jury',
+    title: 'Jury',
+    sub: 'East Keep Terrace',
     label: '09 · East Keep Terrace',
     camPos: [3.2, 13.0, 17.5],
     camLook: [7.5, 16.4, 2],
@@ -134,6 +152,8 @@ const STATIONS = [
   },
   {
     id: 'dashboard',
+    title: 'Team Portal',
+    sub: 'Upper Sakura Court',
     label: '10 · Upper Sakura Court',
     camPos: [2.2, 13.4, 13.5],
     camLook: [-3.5, 20.5, -6],
@@ -143,6 +163,8 @@ const STATIONS = [
   },
   {
     id: 'organizers',
+    title: 'Organizers',
+    sub: 'Shogunate Summit',
     label: '11 · The Shogunate Summit',
     camPos: [5.5, 22.5, 20.5],
     camLook: [-3.5, 25.5, -5],
@@ -328,32 +350,25 @@ if (renderer && css3dContainer) {
   }
 }
 
-// ---- Navigation, Waypoint Rail & Explore 3D Controls ----
+// ---- Navigation, Waypoint Rail & Top-Down Castle Overview Controls ----
 const waypointRail = document.getElementById('waypoint-rail');
 const navLinks = [...document.querySelectorAll('[data-nav-section]')];
 const exploreToggleBtn = document.getElementById('explore-toggle');
 const soundToggleBtn = document.getElementById('sound-toggle');
 const heroExploreBtn = document.getElementById('hero-explore-btn');
-const exploreExitBtn = document.getElementById('explore-exit');
-const explorePrevBtn = document.getElementById('explore-prev');
-const exploreNextBtn = document.getElementById('explore-next');
-const exploreHud = document.getElementById('explore-hud');
-const exploreZoneLabel = document.getElementById('explore-zone-label');
+const overviewLayer = document.getElementById('overview-layer');
+const overviewExitBtn = document.getElementById('overview-exit');
+const overviewCardsEl = document.getElementById('overview-cards');
 const stationLabelEl = document.getElementById('station-label');
 const stationPrevBtn = document.getElementById('station-prev');
 const stationNextBtn = document.getElementById('station-next');
 const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
 const mobileNavDrawer = document.getElementById('mobile-nav-drawer');
 
-let exploreMode = false;
+let exploreMode = false; // Top-down Aerial Castle Overview mode
+let overviewBlend = 0;
 let activeStationIdx = 0;
-let orbitYaw = 0;
-let orbitPitch = 0;
-let isDragging = false;
-let dragStartX = 0;
-let dragStartY = 0;
-let dragBaseYaw = 0;
-let dragBasePitch = 0;
+let prevStationIdx = 0;
 
 function closeMobileMenu() {
   if (!mobileNavDrawer || !mobileMenuToggle) return;
@@ -375,7 +390,7 @@ let wheelGestureConsumed = false;
 let lastWheelTs = 0;
 let wheelAccum = 0;
 let wheelAccumDir = 0;
-const SCROLL_STEP_COOLDOWN_MS = 1250;
+const SCROLL_STEP_COOLDOWN_MS = 1650;
 const WHEEL_GESTURE_END_MS = 380;
 const WHEEL_ACCUM_RESET_MS = 900;
 const WHEEL_TRIGGER_DELTA = 180;
@@ -383,9 +398,12 @@ const WHEEL_TRIGGER_DELTA = 180;
 function scrollToStation(idx) {
   const clamped = Math.max(0, Math.min(STATIONS.length - 1, idx));
   const dir = Math.sign(clamped - activeStationIdx);
+  if (clamped !== activeStationIdx) {
+    prevStationIdx = activeStationIdx;
+  }
   setActiveStationUi(clamped);
   targetScrollT = clamped / (STATIONS.length - 1);
-  if (dir !== 0) soundEngine.playStep(dir);
+  if (dir !== 0 && !isMobileDevice) soundEngine.playStep(dir);
 }
 
 function stepStation(delta) {
@@ -570,6 +588,31 @@ document.addEventListener('click', (e) => {
 stationPrevBtn?.addEventListener('click', () => scrollToStation(activeStationIdx - 1));
 stationNextBtn?.addEventListener('click', () => scrollToStation(activeStationIdx + 1));
 
+// Build clickable landmark title cards for the Aerial Top-Down Overview map
+const overviewCardEls = [];
+if (overviewCardsEl) {
+  overviewCardsEl.innerHTML = STATIONS.map(
+    (s, i) => `
+      <button type="button" class="overview-card${i === 0 ? ' is-current' : ''}" data-overview-idx="${i}">
+        <span class="overview-num">${String(i + 1).padStart(2, '0')}</span>
+        <span class="overview-text">
+          <strong>${s.title}</strong>
+          <small>${s.sub}</small>
+        </span>
+      </button>`
+  ).join('');
+  overviewCardEls.push(...overviewCardsEl.querySelectorAll('.overview-card'));
+  overviewCardsEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.overview-card');
+    if (!btn) return;
+    const idx = Number(btn.dataset.overviewIdx);
+    if (!Number.isNaN(idx)) {
+      setExploreMode(false);
+      scrollToStation(idx);
+    }
+  });
+}
+
 function setActiveStationUi(idx) {
   activeStationIdx = idx;
   const st = STATIONS[idx];
@@ -583,8 +626,10 @@ function setActiveStationUi(idx) {
   navLinks.forEach((a) => {
     a.classList.toggle('is-current', a.getAttribute('data-nav-section') === st.id);
   });
+  overviewCardEls.forEach((c, i) => {
+    c.classList.toggle('is-current', i === idx);
+  });
   if (stationLabelEl) stationLabelEl.textContent = st.label;
-  if (exploreZoneLabel) exploreZoneLabel.textContent = st.label;
   if (stationPrevBtn) stationPrevBtn.disabled = idx === 0;
   if (stationNextBtn) stationNextBtn.disabled = idx === STATIONS.length - 1;
 }
@@ -593,19 +638,13 @@ function setExploreMode(enabled) {
   exploreMode = enabled;
   document.documentElement.classList.toggle('explore-mode', enabled);
   exploreToggleBtn?.setAttribute('aria-pressed', String(enabled));
-  if (exploreHud) exploreHud.hidden = !enabled;
-  if (!enabled) {
-    orbitYaw = 0;
-    orbitPitch = 0;
-  }
+  if (overviewLayer) overviewLayer.hidden = !enabled;
   closeMobileMenu();
 }
 
 exploreToggleBtn?.addEventListener('click', () => setExploreMode(!exploreMode));
 heroExploreBtn?.addEventListener('click', () => setExploreMode(true));
-exploreExitBtn?.addEventListener('click', () => setExploreMode(false));
-explorePrevBtn?.addEventListener('click', () => scrollToStation(activeStationIdx - 1));
-exploreNextBtn?.addEventListener('click', () => scrollToStation(activeStationIdx + 1));
+overviewExitBtn?.addEventListener('click', () => setExploreMode(false));
 
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
@@ -725,7 +764,7 @@ if (renderer) {
       loaderEl?.classList.add('done');
     });
 
-  // ---- Pointer Parallax + Explore 3D Free-Look ----
+  // ---- Pointer Parallax (Desktop Only) ----
   const mouse = { x: 0, y: 0 };
   addEventListener('pointermove', (e) => {
     if (!isMobileDevice) {
@@ -734,25 +773,7 @@ if (renderer) {
       soundEngine.playMoveTick(e.clientX, e.clientY);
       dotFields.onPointerMove(e.clientX, e.clientY);
     }
-    if (exploreMode && isDragging) {
-      orbitYaw = dragBaseYaw - (e.clientX - dragStartX) * 0.0055;
-      orbitPitch = THREE.MathUtils.clamp(dragBasePitch - (e.clientY - dragStartY) * 0.004, -0.58, 0.72);
-    }
   });
-
-  canvas.addEventListener('pointerdown', (e) => {
-    if (!exploreMode) return;
-    isDragging = true;
-    dragStartX = e.clientX;
-    dragStartY = e.clientY;
-    dragBaseYaw = orbitYaw;
-    dragBasePitch = orbitPitch;
-    canvas.setPointerCapture?.(e.pointerId);
-  });
-
-  const endDrag = () => { isDragging = false; };
-  addEventListener('pointerup', endDrag);
-  addEventListener('pointercancel', endDrag);
 
   function handleResize() {
     const { w, h } = getSize();
@@ -772,23 +793,23 @@ if (renderer) {
   }
   addEventListener('resize', handleResize);
 
-  // ---- Main Render Loop (60 FPS Adaptive DPR + Fixed World-Space 3D Panels on PC & Mobile) ----
+  // ---- Main Render Loop (2x Slower Cinematic Glide + Strictly 1 Visible Fixed 3D Page + Aerial Overview) ----
   const camPos = new THREE.Vector3();
   const camLook = new THREE.Vector3();
-  const lookDir = new THREE.Vector3();
-  const rightVec = new THREE.Vector3();
-  const upVec = new THREE.Vector3(0, 1, 0);
+  const overviewCamPos = new THREE.Vector3(0, isMobileDevice ? 96 : 86, isMobileDevice ? 98 : 96);
+  const overviewCamLook = new THREE.Vector3(0, 4, 24);
+  const projVec = new THREE.Vector3();
   const clock = new THREE.Clock();
 
   let frameCount = 0;
   let slowFrames = 0;
   let fastFrames = 0;
 
-  // Panels stay 100% FIXED at their 3D landmarks (position & scale NEVER move!).
-  // Current AND upcoming panels ahead along the castle path remain physically visible in 3D space
-  // so you watch the camera glide directly up to the next page already sitting at its spot.
+  // Panels stay 100% FIXED at their exact 3D landmarks (never move or float).
+  // Strictly ONLY 1 page is visible in the entire map at rest; during a transition,
+  // the outgoing page fades away and the incoming destination page slowly fades in at its 3D spot!
   function updateWorldPanels(smoothStation) {
-    if (exploreMode) {
+    if (exploreMode || overviewBlend > 0.05) {
       for (const wp of worldPanels) {
         if (wp.obj) wp.obj.visible = false;
         wp.wrapper.style.opacity = '0';
@@ -797,37 +818,80 @@ if (renderer) {
       return;
     }
 
-    for (const wp of worldPanels) {
-      const delta = smoothStation - wp.idx; // <0 ahead of camera, 0 at landmark, >0 passed behind camera
+    const span = activeStationIdx - prevStationIdx;
+    const isTransitioning = span !== 0 && Math.abs(smoothStation - activeStationIdx) > 0.025;
+    const prog = span !== 0
+      ? THREE.MathUtils.clamp((smoothStation - prevStationIdx) / span, 0, 1)
+      : 1;
 
-      // Keep current station AND up to 3 upcoming stations ahead visibly standing in the 3D world!
-      // Only hide once well behind the camera (delta > 0.42) or too far downrange (delta < -3.2).
-      if (delta > 0.42 || delta < -3.2) {
+    for (const wp of worldPanels) {
+      const isTarget = wp.idx === activeStationIdx;
+      const isOutgoing = isTransitioning && wp.idx === prevStationIdx;
+
+      if (!isTarget && !isOutgoing) {
         if (wp.obj) wp.obj.visible = false;
+        wp.wrapper.style.opacity = '0';
+        wp.wrapper.classList.remove('is-active');
+        continue;
+      }
+
+      let alpha = 0;
+      if (isTarget) {
+        // Slowly appear at its fixed 3D spot ONLY once the transition starts
+        alpha = isTransitioning ? THREE.MathUtils.smoothstep(prog, 0.16, 0.88) : 1.0;
+      } else if (isOutgoing) {
+        // Fade out cleanly as the camera departs the previous landmark
+        alpha = 1.0 - THREE.MathUtils.smoothstep(prog, 0.02, 0.44);
+      }
+
+      if (alpha <= 0.005) {
+        if (wp.obj) wp.obj.visible = false;
+        wp.wrapper.style.opacity = '0';
         wp.wrapper.classList.remove('is-active');
         continue;
       }
 
       if (wp.obj) {
         wp.obj.visible = true;
-        // Strictly anchored to its exact 3D spot — zero vertical floating or artificial zoom!
+        // Strictly anchored to its exact 3D landmark
         wp.obj.position.y = wp.baseY;
         wp.obj.scale.setScalar(wp.baseScale);
       }
 
-      let alpha;
-      if (delta < 0) {
-        // Upcoming pages are ALREADY physically visible sitting further down the castle path
-        alpha = THREE.MathUtils.smoothstep(delta, -3.2, -1.35) * 0.78 + 0.22 * THREE.MathUtils.smoothstep(delta, -1.1, -0.08);
-      } else {
-        // Smoothly fades only as the camera passes right through/past the panel
-        alpha = 1.0 - THREE.MathUtils.smoothstep(delta, 0.14, 0.42);
-      }
-
       wp.wrapper.style.opacity = alpha.toFixed(3);
+      wp.wrapper.classList.toggle('is-active', isTarget && alpha > 0.65);
+    }
+  }
 
-      const isInteractive = Math.abs(delta) < 0.35 && alpha > 0.72;
-      wp.wrapper.classList.toggle('is-active', isInteractive);
+  // Project the 11 clickable landmark title cards onto the top-down Overview map (desktop, zero overlap)
+  function updateOverviewCards() {
+    if (!exploreMode || isMobileDevice || overviewCardEls.length === 0) return;
+    const { w, h } = getSize();
+    const placed = [];
+    // Slight horizontal offsets for upper castle terrace cluster so all 11 cards read cleanly with zero overlap
+    const xNudge = [0, -90, 95, -85, -120, 95, -125, 115, 225, -210, 0];
+    const yNudge = [0, 0, 0, 0, 0, 0, 12, -18, 18, -32, -56];
+    for (let i = 0; i < STATIONS.length; i++) {
+      const st = STATIONS[i];
+      const el = overviewCardEls[i];
+      if (!el) continue;
+      projVec.set(st.panelPos[0], st.panelPos[1] + 2.0, st.panelPos[2]);
+      projVec.project(camera);
+      let sx = (projVec.x * 0.5 + 0.5) * w + (xNudge[i] || 0);
+      let sy = (-projVec.y * 0.5 + 0.5) * h + (yNudge[i] || 0);
+
+      sx = THREE.MathUtils.clamp(sx, 115, w - 115);
+      sy = THREE.MathUtils.clamp(sy, 86, h - 92);
+      for (const prev of placed) {
+        const dx = sx - prev.x;
+        const dy = sy - prev.y;
+        if (Math.abs(dx) < 176 && Math.abs(dy) < 48) {
+          sy += dy >= 0 ? 48 : -48;
+          sy = THREE.MathUtils.clamp(sy, 86, h - 92);
+        }
+      }
+      placed.push({ x: sx, y: sy });
+      el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
     }
   }
 
@@ -867,31 +931,41 @@ if (renderer) {
       }
     }
 
-    // Time-independent silky cinema damping along the 11-station ceremonial castle path
-    const damp = 1 - Math.exp(-4.0 * dt);
+    // 2x slower, unhurried cinematic glide along the 11-station Shogunate Castle path
+    const damp = 1 - Math.exp(-1.95 * dt);
     smoothScrollT += (targetScrollT - smoothScrollT) * damp;
     const smoothStation = smoothScrollT * (STATIONS.length - 1);
+
+    // Smooth aerial lift blend when toggling Overview mode
+    const targetOv = exploreMode ? 1 : 0;
+    overviewBlend += (targetOv - overviewBlend) * (1 - Math.exp(-3.2 * dt));
 
     posCurve.getPoint(smoothScrollT, camPos);
     lookCurve.getPoint(smoothScrollT, camLook);
 
-    // Subtle human-scale breathing + gentle mouse 3D parallax (disabled on touch mobile)
+    // Subtle human-scale breathing + gentle mouse 3D parallax (desktop only)
     const parallaxScale = exploreMode || isMobileDevice ? 0.0 : 0.42;
     camPos.x += mouse.x * parallaxScale;
     camPos.y += Math.sin(t * 0.5) * 0.05 - mouse.y * (parallaxScale * 0.3);
-    camera.position.copy(camPos);
 
-    if (exploreMode) {
-      lookDir.subVectors(camLook, camPos).normalize();
-      rightVec.crossVectors(lookDir, upVec).normalize();
-      lookDir.applyAxisAngle(rightVec, orbitPitch);
-      lookDir.applyAxisAngle(upVec, orbitYaw);
-      camera.lookAt(camPos.x + lookDir.x * 16, camPos.y + lookDir.y * 16, camPos.z + lookDir.z * 16);
-    } else {
-      camera.lookAt(camLook.x + mouse.x * (isMobileDevice ? 0 : 0.35), camLook.y - mouse.y * (isMobileDevice ? 0 : 0.25), camLook.z);
+    if (overviewBlend > 0.002) {
+      // Smooth aerial top-down Shogunate Castle overview with gentle orbital drift
+      const ovX = Math.sin(t * 0.14) * 10;
+      const ovTargetPos = overviewCamPos.clone();
+      ovTargetPos.x += ovX;
+      camPos.lerp(ovTargetPos, overviewBlend);
+      camLook.lerp(overviewCamLook, overviewBlend);
     }
 
+    camera.position.copy(camPos);
+    camera.lookAt(
+      camLook.x + mouse.x * (isMobileDevice || exploreMode ? 0 : 0.35),
+      camLook.y - mouse.y * (isMobileDevice || exploreMode ? 0 : 0.25),
+      camLook.z
+    );
+
     updateWorldPanels(smoothStation);
+    updateOverviewCards();
     if (!exploreMode && !isMobileDevice) {
       dotFields.tick(t);
     }
