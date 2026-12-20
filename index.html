@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Genesis 1.0 — Hackathon</title>
+  <title>Genesis 1.0 — Shogunate 3D Hackathon</title>
   <link rel="icon" type="image/png" href="/genesis-logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -11,7 +11,8 @@
 </head>
 <body>
   <canvas id="scene"></canvas>
-  <div id="loader"><span>Loading Genesis…</span></div>
+  <div id="css3d-layer" aria-live="polite"></div>
+  <div id="loader"><span>Entering Genesis Shogunate…</span></div>
 
   <header class="nav">
     <a class="brand" href="#hero" data-nav-section="hero">GENESIS <b>1.0</b></a>
@@ -21,8 +22,8 @@
       <a href="#prizes" data-nav-section="prizes">Prizes</a>
       <a href="#guidelines" data-nav-section="guidelines">Guidelines</a>
       <a href="#timeline" data-nav-section="timeline">Timeline</a>
-      <a href="#sponsors" data-nav-section="sponsors">Sponsors</a>
       <a href="#faq" data-nav-section="faq">FAQ</a>
+      <a href="#sponsors" data-nav-section="sponsors">Sponsors</a>
     </nav>
 
     <div class="nav-actions">
@@ -43,8 +44,8 @@
       <a href="#prizes" data-nav-section="prizes">Prizes</a>
       <a href="#guidelines" data-nav-section="guidelines">Guidelines</a>
       <a href="#timeline" data-nav-section="timeline">Timeline</a>
-      <a href="#sponsors" data-nav-section="sponsors">Sponsors</a>
       <a href="#faq" data-nav-section="faq">FAQ</a>
+      <a href="#sponsors" data-nav-section="sponsors">Sponsors</a>
       <a href="#registration" data-nav-section="registration">Register</a>
       <a href="#jury" data-nav-section="jury">Jury</a>
       <a href="#dashboard" data-nav-section="dashboard">Team Portal</a>
@@ -52,21 +53,34 @@
     </div>
   </header>
 
-  <aside id="waypoint-rail" class="waypoint-rail" aria-label="3D Shrine Camera Waypoints"></aside>
+  <aside id="waypoint-rail" class="waypoint-rail" aria-label="3D Shogunate Castle Waypoints"></aside>
+
+  <div id="station-hud" class="station-hud">
+    <button id="station-prev" type="button" class="station-btn" aria-label="Previous 3D Building">◀</button>
+    <div class="station-meta">
+      <span id="station-label">01 · Crimson Torii Entrance</span>
+      <small id="station-hint">Scroll to fly through the castle · Drag in Explore 3D</small>
+    </div>
+    <button id="station-next" type="button" class="station-btn" aria-label="Next 3D Building">▶</button>
+  </div>
 
   <div id="explore-hud" class="explore-hud" hidden>
     <div class="explore-chip">
-      <strong id="explore-zone-label">01 · Shrine Gate</strong>
-      <span>Drag to look 360° · Scroll or tap Prev/Next to fly path · Click shrine/pond for sakura breeze</span>
+      <strong id="explore-zone-label">01 · Crimson Torii Entrance</strong>
+      <span>Drag to look 360° · Scroll or tap Prev/Next to fly between castle landmarks</span>
     </div>
     <div class="explore-controls">
-      <button id="explore-prev" type="button" class="nav-pill" aria-label="Previous 3D Viewpoint">◀ Prev</button>
-      <button id="explore-next" type="button" class="nav-pill" aria-label="Next 3D Viewpoint">Next ▶</button>
+      <button id="explore-prev" type="button" class="nav-pill" aria-label="Previous 3D Landmark">◀ Prev</button>
+      <button id="explore-next" type="button" class="nav-pill" aria-label="Next 3D Landmark">Next ▶</button>
       <button id="explore-exit" type="button" class="btn">Back to Content</button>
     </div>
   </div>
 
-  <main>
+  <!-- Virtual scroll track drives the 3D camera journey through the 11 castle landmarks -->
+  <div id="scroll-track" aria-hidden="true"></div>
+
+  <!-- Source mount container: sections are initialized here then anchored into 3D world space -->
+  <main id="world-source">
     <section id="hero" class="hero" data-cam-section="hero">
       <div class="hero-backdrop-scrim">
         <img class="logo" src="/genesis-logo.png" alt="Genesis 1.0" />
@@ -74,10 +88,10 @@
         <div class="cta">
           <a class="btn" href="#registration" data-nav-section="registration">Registration · Coming Soon</a>
           <a class="btn ghost" href="#sponsors" data-nav-section="sponsors">Partner With Us</a>
-          <button id="hero-explore-btn" type="button" class="btn ghost is-cyan">Explore 3D Valley</button>
+          <button id="hero-explore-btn" type="button" class="btn ghost is-cyan">Explore 3D Castle</button>
         </div>
+        <a class="scroll" href="#domains" data-nav-section="domains">scroll to enter the shogunate ↓</a>
       </div>
-      <a class="scroll" href="#domains" data-nav-section="domains">scroll to enter the shrine ↓</a>
     </section>
 
     <section id="domains"></section>
@@ -90,8 +104,8 @@
     <div id="portals-mount"></div>
   </main>
 
-  <footer>
-    Genesis 1.0 · “Sakura tree” by TatianaDevos (CC-BY-NC-ND 4.0) · “Japanese Shrine – Torii” via Sketchfab · Cartoon &amp; Stylized HDRI Sky
+  <footer class="site-footer">
+    Genesis 1.0 · Japanese Shogunate Castle 3D Environment · Stylized Ghibli Toon WebGL + World-Space 3D UI
   </footer>
 
   <script type="module" src="/src/main.js"></script>

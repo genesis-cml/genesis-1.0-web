@@ -571,7 +571,9 @@ export function createGhibliMaterial({
         inout ReflectedLight reflectedLight
       ) {
         float ndl = dot(geometryNormal, directLight.direction);
-        float halfLambert = ndl * 0.5 + 0.5;
+        // Subtle painterly brushstroke wobble along the toon terminator (2D-in-3D cartoon look)
+        float brushWobble = (ghibliValueNoise(vWorldPos.xz * 0.45 + vWorldPos.y * 0.35) - 0.5) * 0.055;
+        float halfLambert = clamp(ndl * 0.5 + 0.5 + brushWobble, 0.0, 1.0);
 
         ${
           isGround || isGrass
@@ -1138,4 +1140,106 @@ export function createPondReflector(geometry, sunDirection) {
   pond.material.transparent = true;
   pond.material.depthWrite = true;
   return pond;
+}
+
+/**
+ * Stylized Studio Ghibli anime moat / sea water shader for the Shogunate Castle island.
+ * Single draw call: animated normal-map ripples, sky Fresnel reflection, golden sun sparkle,
+ * and stylized white/cyan shoreline foam hugging the castle stone foundation.
+ */
+export function createShogunateWaterMaterial(sunDirection, normalTex = null) {
+  if (normalTex) {
+    normalTex.wrapS = THREE.RepeatWrapping;
+    normalTex.wrapT = THREE.RepeatWrapping;
+  }
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: sharedGhibliUniforms.uTime,
+      uSunDir: { value: sunDirection.clone().normalize() },
+      uNormalTex: { value: normalTex },
+      uHasNormal: { value: normalTex ? 1.0 : 0.0 },
+      uDeepColor: { value: new THREE.Color(0x1f5f8b) },
+      uShallowColor: { value: new THREE.Color(0x47b5c9) },
+      uSkyColor: { value: new THREE.Color(0x9edbff) },
+      uSunColor: { value: new THREE.Color(0xfff1c4) },
+      uFogColor: sharedGhibliUniforms.uFogColor,
+      uFogNear: sharedGhibliUniforms.uFogNear,
+      uFogFar: sharedGhibliUniforms.uFogFar,
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vWorldPos;
+      varying float vFogDepth;
+      void main() {
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vWorldPos = worldPos.xyz;
+        vec4 mvPos = viewMatrix * worldPos;
+        vFogDepth = -mvPos.z;
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uSunDir;
+      uniform sampler2D uNormalTex;
+      uniform float uHasNormal;
+      uniform vec3 uDeepColor;
+      uniform vec3 uShallowColor;
+      uniform vec3 uSkyColor;
+      uniform vec3 uSunColor;
+      uniform vec3 uFogColor;
+      uniform float uFogNear;
+      uniform float uFogFar;
+      varying vec3 vWorldPos;
+      varying float vFogDepth;
+
+      void main() {
+        vec2 uv1 = vWorldPos.xz * 0.028 + vec2(uTime * 0.016, uTime * 0.011);
+        vec2 uv2 = vWorldPos.xz * 0.044 - vec2(uTime * 0.012, -uTime * 0.018);
+
+        vec3 n = vec3(0.0, 1.0, 0.0);
+        if (uHasNormal > 0.5) {
+          vec3 t1 = texture2D(uNormalTex, uv1).xyz * 2.0 - 1.0;
+          vec3 t2 = texture2D(uNormalTex, uv2).xyz * 2.0 - 1.0;
+          n = normalize(vec3((t1.x + t2.x) * 0.14, 1.0, (t1.y + t2.y) * 0.14));
+        } else {
+          float w = sin(vWorldPos.x * 0.35 + uTime * 1.4) * cos(vWorldPos.z * 0.32 - uTime * 1.1);
+          n = normalize(vec3(w * 0.06, 1.0, w * 0.06));
+        }
+
+        // Approximate distance from Shogunate island rectangular bastion (x in [-45,45], z in [-24,75])
+        vec2 boxDist = max(abs(vWorldPos.xz - vec2(0.0, 25.5)) - vec2(45.5, 49.5), 0.0);
+        float shoreDist = length(boxDist);
+        float shallowMask = 1.0 - smoothstep(0.0, 24.0, shoreDist);
+
+        // Animated anime foam rings near castle sea walls
+        float foamWave = sin(shoreDist * 1.5 - uTime * 2.2 + n.x * 5.0);
+        float foam = smoothstep(0.55, 0.88, foamWave) * (1.0 - smoothstep(0.0, 6.5, shoreDist)) * 0.65;
+
+        vec3 viewDir = normalize(cameraPosition - vWorldPos);
+        float fresnel = clamp(0.24 + 0.76 * pow(1.0 - max(dot(n, viewDir), 0.0), 2.5), 0.0, 1.0);
+
+        // Stepped anime toon water bands
+        vec3 baseWater = mix(uDeepColor, uShallowColor, smoothstep(0.15, 0.85, shallowMask));
+        vec3 col = mix(baseWater, uSkyColor, fresnel * 0.58);
+
+        // Crisp stylized sun sparkle
+        vec3 halfVec = normalize(uSunDir + viewDir);
+        float spec = pow(max(dot(n, halfVec), 0.0), 84.0);
+        float toonSpec = smoothstep(0.22, 0.42, spec) * 0.85 + spec * 0.35;
+        col += uSunColor * toonSpec;
+
+        // Subtle organic anime wave streaks & shoreline foam
+        float wStreak1 = sin(vWorldPos.x * 0.22 + vWorldPos.z * 0.34 + sin(vWorldPos.x * 0.09) * 2.4 + uTime * 1.15);
+        float wStreak2 = sin(vWorldPos.x * 0.14 - vWorldPos.z * 0.42 + cos(vWorldPos.z * 0.08) * 2.0 - uTime * 0.85);
+        float glint = smoothstep(0.76, 0.94, (wStreak1 + wStreak2) * 0.5) * (1.0 - smoothstep(25.0, 140.0, shoreDist));
+        col += vec3(0.24, 0.34, 0.38) * glint * 0.55;
+        col = mix(col, vec3(0.95, 0.99, 1.0), foam);
+
+        float aerial = smoothstep(uFogNear, uFogFar, vFogDepth) * 0.82;
+        col = mix(col, uFogColor, aerial);
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
 }

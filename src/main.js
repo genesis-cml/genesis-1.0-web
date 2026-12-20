@@ -1,28 +1,25 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { CSS3DRenderer, CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
 import { LightProbeGenerator } from 'three/examples/jsm/lights/LightProbeGenerator.js';
 
 import {
   sharedGhibliUniforms,
-  createPainterlyGroundTextures,
-  createGhibliMaterial,
   createSkyDomeMaterial,
-  createPondReflector,
 } from './shaders/ghibliMaterials.js';
 import {
-  buildGhibliForest,
-  buildGhibliGrass,
-  buildSakuraPetals,
-  buildSunMotes,
-  buildDistantAtmosphere,
-  buildShrineEnvironment,
-} from './scene/foliageBuilder.js';
+  styleShogunateCastle,
+  buildHorizonMountains,
+  buildSunbeams,
+  buildShogunatePetals,
+  buildSkyLife,
+} from './scene/shogunateScene.js';
 
 // ---- Mount Modular Pages under src/pages/ safely via Vite glob ----
 const pageModules = import.meta.glob('./pages/*.js', { eager: true });
 
 function mountPages() {
-  const mainEl = document.querySelector('main');
+  const mainEl = document.getElementById('world-source');
   const v1Mod = pageModules['./pages/v1Sections.js'];
   const srjMod = pageModules['./pages/sponsorsRegJury.js'];
   const pqMod = pageModules['./pages/portalsQr.js'];
@@ -42,767 +39,662 @@ function mountPages() {
 }
 mountPages();
 
-// ---- Awwwards 11-Waypoint 3D Camera Rail ----
-const WAYPOINTS = [
-  { id: 'hero', label: '01 · Shrine Gate', pos: [0, 3.1, 21.5], look: [0, 4.4, -6.5] },
-  { id: 'domains', label: '02 · Sakura Grove', pos: [-7.6, 2.8, 12.2], look: [-1.8, 4.1, -8.5] },
-  { id: 'prizes', label: '03 · Mirror Pond', pos: [8.6, 2.1, 9.6], look: [1.8, 3.1, -6.5] },
-  { id: 'guidelines', label: '04 · Through Torii', pos: [0.0, 2.8, -2.2], look: [0.0, 3.5, -20.0] },
-  { id: 'timeline', label: '05 · Ema Wish Stand', pos: [-1.8, 3.2, -14.2], look: [-8.4, 2.2, -21.5] },
-  { id: 'faq', label: '06 · Valley Turn', pos: [-4.5, 3.9, -18.5], look: [6.0, 3.4, -25.0] },
-  { id: 'sponsors', label: '07 · Shrine Pavilion', pos: [-1.2, 3.8, -15.2], look: [10.4, 3.2, -27.5] },
-  { id: 'registration', label: '08 · Blossom Canopy', pos: [12.0, 3.8, -11.4], look: [-1.2, 4.1, -9.0] },
-  { id: 'jury', label: '09 · Gate Reverse', pos: [4.2, 5.2, -24.5], look: [0.0, 3.0, -6.0] },
-  { id: 'dashboard', label: '10 · Meadow Overlook', pos: [-12.2, 6.2, -5.8], look: [2.5, 3.1, -3.0] },
-  { id: 'organizers', label: '11 · Sanctuary Summit', pos: [0.5, 11.8, 28.0], look: [0.5, 2.5, -10.5] },
+// ---- 11 World-Space Stations inside the Japanese Shogunate Castle Map ----
+// Each station anchors its UI panel directly in 3D space beside its landmark building.
+// As you scroll, the current panel comes towards you and glides past while the camera
+// flies through the Torii gate, courtyards, pavilions, pagodas, staircase, and up to
+// the huge elevated Shogunate Castle summit.
+const STATIONS = [
+  {
+    id: 'hero',
+    label: '01 · Crimson Torii Entrance',
+    camPos: [0, 8.2, 95],
+    camLook: [0, 9.2, 65],
+    panelPos: [0, 8.9, 80.5],
+    panelLook: [0, 8.2, 95],
+    width: 860,
+  },
+  {
+    id: 'domains',
+    label: '02 · West Timber Hall',
+    camPos: [-5.5, 5.4, 65],
+    camLook: [-18.5, 5.2, 52],
+    panelPos: [-14.2, 5.3, 56.2],
+    panelLook: [-5.5, 5.4, 65],
+    width: 1020,
+  },
+  {
+    id: 'prizes',
+    label: '03 · East Shrine Courtyard',
+    camPos: [6.0, 5.4, 60],
+    camLook: [19.5, 5.2, 48],
+    panelPos: [14.6, 5.4, 52.0],
+    panelLook: [6.0, 5.4, 60],
+    width: 1020,
+  },
+  {
+    id: 'guidelines',
+    label: '04 · West Sakura Pavilion',
+    camPos: [-4.5, 5.6, 49],
+    camLook: [-21.0, 5.5, 36],
+    panelPos: [-15.2, 5.6, 40.5],
+    panelLook: [-4.5, 5.6, 49],
+    width: 1020,
+  },
+  {
+    id: 'timeline',
+    label: '05 · Three-Pavilion Plaza',
+    camPos: [2.5, 6.2, 48],
+    camLook: [4.5, 6.6, 30],
+    panelPos: [3.8, 6.4, 36.2],
+    panelLook: [2.5, 6.2, 48],
+    width: 960,
+  },
+  {
+    id: 'faq',
+    label: '06 · East Blossom Garden',
+    camPos: [12.5, 6.5, 45],
+    camLook: [24.0, 6.6, 30],
+    panelPos: [20.2, 6.6, 35.2],
+    panelLook: [12.5, 6.5, 45],
+    width: 960,
+  },
+  {
+    id: 'sponsors',
+    label: '07 · West 5-Story Pagoda',
+    camPos: [-16.0, 12.2, 34],
+    camLook: [-28.0, 13.0, 14],
+    panelPos: [-22.6, 12.6, 23.0],
+    panelLook: [-16.0, 12.2, 34],
+    width: 1040,
+  },
+  {
+    id: 'registration',
+    label: '08 · Grand Castle Staircase',
+    camPos: [-4.5, 9.6, 36],
+    camLook: [-2.5, 11.4, 18],
+    panelPos: [-3.2, 10.6, 24.4],
+    panelLook: [-4.5, 9.6, 36],
+    width: 960,
+  },
+  {
+    id: 'jury',
+    label: '09 · East Elevated Keep',
+    camPos: [10.5, 16.5, 32],
+    camLook: [16.5, 17.4, 12],
+    panelPos: [14.2, 17.0, 20.6],
+    panelLook: [10.5, 16.5, 32],
+    width: 980,
+  },
+  {
+    id: 'dashboard',
+    label: '10 · Upper Sakura Terrace',
+    camPos: [5.5, 16.8, 22],
+    camLook: [-5.0, 17.5, 4],
+    panelPos: [-1.2, 17.2, 11.2],
+    panelLook: [5.5, 16.8, 22],
+    width: 1060,
+  },
+  {
+    id: 'organizers',
+    label: '11 · Shogunate Castle Summit',
+    camPos: [10.5, 27.5, 25],
+    camLook: [-4.5, 26.8, -4],
+    panelPos: [2.2, 27.0, 12.8],
+    panelLook: [10.5, 27.5, 25],
+    width: 1060,
+  },
 ];
 
 const posCurve = new THREE.CatmullRomCurve3(
-  WAYPOINTS.map((w) => new THREE.Vector3(...w.pos)),
+  STATIONS.map((s) => new THREE.Vector3(...s.camPos)),
   false,
   'centripetal',
-  0.5
+  0.45
 );
 const lookCurve = new THREE.CatmullRomCurve3(
-  WAYPOINTS.map((w) => new THREE.Vector3(...w.look)),
+  STATIONS.map((s) => new THREE.Vector3(...s.camLook)),
   false,
   'centripetal',
-  0.5
+  0.45
 );
 
-// ---- Build Right-Edge Waypoint Rail + Mobile Drawer + Explore Controls ----
-const railEl = document.getElementById('waypoint-rail');
-if (railEl) {
-  railEl.innerHTML = WAYPOINTS.map(
-    (w, i) => `
-    <button type="button" class="wp-item${i === 0 ? ' is-active' : ''}" data-wp="${w.id}">
-      <span class="wp-label">${w.label}</span>
-      <span class="wp-dot" aria-hidden="true"></span>
-    </button>
-  `
+// Build virtual scroll track spacers (100vh per station)
+const scrollTrack = document.getElementById('scroll-track');
+if (scrollTrack) {
+  scrollTrack.innerHTML = STATIONS.map(
+    (s, idx) => `<div class="station-spacer" data-station-idx="${idx}" data-station-id="${s.id}"></div>`
   ).join('');
 }
 
-let sectionAnchors = [];
-function refreshSectionAnchors() {
-  sectionAnchors = WAYPOINTS.map((w, idx) => {
-    const el = document.getElementById(w.id);
-    const top = el ? el.getBoundingClientRect().top + window.scrollY : idx * window.innerHeight;
-    return { id: w.id, el, top, idx };
+const canvas = document.getElementById('scene');
+const css3dContainer = document.getElementById('css3d-layer');
+const loaderEl = document.getElementById('loader');
+
+const getSize = () => ({
+  w: Math.max(1, canvas.clientWidth || document.documentElement.clientWidth || innerWidth),
+  h: Math.max(1, canvas.clientHeight || document.documentElement.clientHeight || innerHeight),
+});
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance',
   });
-}
-refreshSectionAnchors();
-setTimeout(refreshSectionAnchors, 450);
-window.addEventListener('load', refreshSectionAnchors);
-if (document.fonts?.ready) {
-  document.fonts.ready.then(refreshSectionAnchors);
+} catch (err) {
+  console.warn('WebGL unavailable, using static HTML fallback:', err);
+  document.documentElement.classList.add('no-webgl');
+  loaderEl?.classList.add('done');
 }
 
-// Keep section anchors accurate whenever accordions, tabs, or forms resize the page
-const mainContainer = document.querySelector('main');
-if (mainContainer && typeof ResizeObserver !== 'undefined') {
-  let resizeRaf = 0;
-  const ro = new ResizeObserver(() => {
-    if (resizeRaf) return;
-    resizeRaf = requestAnimationFrame(() => {
-      resizeRaf = 0;
-      refreshSectionAnchors();
-      if (!exploreMode) targetScrollT = getNormalizedScrollT();
+const initSize = getSize();
+const camera = new THREE.PerspectiveCamera(46, initSize.w / initSize.h, 0.2, 520);
+camera.position.set(...STATIONS[0].camPos);
+
+// ---- Build World-Space CSS3DRenderer & 3D Panels ----
+// Scale CSS3D space by CSS_UNIT (1 world meter = 100 CSS px) so CSS3DObject panels
+// render at crisp ~1.0–1.3 native browser scale with zero sub-pixel matrix3d collapse.
+const CSS_UNIT = 100;
+const cssScene = new THREE.Scene();
+const cssCamera = new THREE.PerspectiveCamera(46, initSize.w / initSize.h, 1, 52000);
+let cssRenderer = null;
+const worldPanels = [];
+
+function getPanelCssWidth(station, w) {
+  return w <= 760 ? Math.max(320, Math.min(Math.round(w * 0.94), 420)) : station.width;
+}
+
+function computePanelScale(station, w, h) {
+  const camV = new THREE.Vector3(...station.camPos);
+  const panV = new THREE.Vector3(...station.panelPos);
+  const dist = camV.distanceTo(panV) * CSS_UNIT;
+  const aspect = w / Math.max(1, h);
+  const visH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+  const visW = visH * aspect;
+
+  // Responsive fill: ~70% width on desktop (leaves 3D buildings framing it), ~92% on mobile
+  const isMobile = w <= 760;
+  const cssW = getPanelCssWidth(station, w);
+  const targetCssW = isMobile ? visW * 0.92 : Math.min(visW * 0.70, visH * 1.15);
+  return targetCssW / cssW;
+}
+
+if (renderer && css3dContainer) {
+  cssRenderer = new CSS3DRenderer();
+  cssRenderer.setSize(initSize.w, initSize.h);
+  cssRenderer.domElement.style.position = 'absolute';
+  cssRenderer.domElement.style.inset = '0';
+  cssRenderer.domElement.style.pointerEvents = 'none';
+  css3dContainer.appendChild(cssRenderer.domElement);
+
+  const worldSource = document.getElementById('world-source');
+
+  STATIONS.forEach((station, idx) => {
+    const secEl = document.getElementById(station.id);
+    if (!secEl) return;
+
+    // Ensure reveal-pending classes from sponsorsRegJury don't hide sections inside 3D space
+    secEl.classList.remove('srj-reveal-pending');
+
+    const wrapper = document.createElement('div');
+    wrapper.className = `world-panel${station.id === 'hero' ? ' is-hero' : ''}`;
+    wrapper.dataset.stationId = station.id;
+    wrapper.style.width = `${getPanelCssWidth(station, initSize.w)}px`;
+
+    if (station.id !== 'hero') {
+      const badge = document.createElement('div');
+      badge.className = 'world-panel-badge';
+      badge.textContent = station.label;
+      wrapper.appendChild(badge);
+    }
+
+    const scrollBox = document.createElement('div');
+    scrollBox.className = 'world-panel-scroll';
+    scrollBox.appendChild(secEl);
+    wrapper.appendChild(scrollBox);
+
+    const obj = new CSS3DObject(wrapper);
+    obj.position.set(
+      station.panelPos[0] * CSS_UNIT,
+      station.panelPos[1] * CSS_UNIT,
+      station.panelPos[2] * CSS_UNIT
+    );
+    obj.lookAt(
+      station.panelLook[0] * CSS_UNIT,
+      station.panelLook[1] * CSS_UNIT,
+      station.panelLook[2] * CSS_UNIT
+    );
+    const baseScale = computePanelScale(station, initSize.w, initSize.h);
+    obj.scale.setScalar(baseScale);
+    cssScene.add(obj);
+
+    worldPanels.push({
+      idx,
+      station,
+      wrapper,
+      scrollBox,
+      obj,
+      baseY: station.panelPos[1] * CSS_UNIT,
+      baseScale,
     });
   });
-  ro.observe(mainContainer);
-}
 
-const wpButtons = Array.from(document.querySelectorAll('.wp-item'));
-const navAnchors = Array.from(document.querySelectorAll('[data-nav-section]'));
-const exploreZoneLabel = document.getElementById('explore-zone-label');
-let activeWaypointId = 'hero';
-
-function setActiveWaypointUi(id) {
-  if (id === activeWaypointId) return;
-  activeWaypointId = id;
-  wpButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.wp === id));
-  navAnchors.forEach((a) => a.classList.toggle('is-active', a.dataset.navSection === id));
-  if (exploreZoneLabel) {
-    const wp = WAYPOINTS.find((w) => w.id === id);
-    if (wp) exploreZoneLabel.textContent = wp.label;
+  if (worldSource) {
+    worldSource.style.display = 'none';
   }
 }
 
-function syncWaypointFromT(t) {
-  const idx = Math.min(
-    WAYPOINTS.length - 1,
-    Math.max(0, Math.round(t * (WAYPOINTS.length - 1)))
-  );
-  setActiveWaypointUi(WAYPOINTS[idx].id);
-}
-
-function getNormalizedScrollT() {
-  if (!sectionAnchors.length) return 0;
-  const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-  if (window.scrollY <= 4) {
-    setActiveWaypointUi(sectionAnchors[0].id);
-    return 0;
-  }
-  if (window.scrollY >= maxScroll - 6) {
-    setActiveWaypointUi(sectionAnchors[sectionAnchors.length - 1].id);
-    return 1;
-  }
-
-  const focusY = window.scrollY + Math.min(110, window.innerHeight * 0.14);
-  const firstTop = sectionAnchors[0].top;
-  const lastTop = sectionAnchors[sectionAnchors.length - 1].top;
-  if (focusY <= firstTop) {
-    setActiveWaypointUi(sectionAnchors[0].id);
-    return 0;
-  }
-  if (focusY >= lastTop) {
-    setActiveWaypointUi(sectionAnchors[sectionAnchors.length - 1].id);
-    return 1;
-  }
-
-  for (let i = 0; i < sectionAnchors.length - 1; i++) {
-    const a = sectionAnchors[i];
-    const b = sectionAnchors[i + 1];
-    if (focusY >= a.top && focusY <= b.top) {
-      const span = Math.max(1, b.top - a.top);
-      const localT = (focusY - a.top) / span;
-      setActiveWaypointUi(localT < 0.55 ? a.id : b.id);
-      return (i + localT) / (sectionAnchors.length - 1);
-    }
-  }
-  return 0;
-}
-
-let exploreMode = false;
-let targetScrollT = getNormalizedScrollT();
-let smoothScrollT = targetScrollT;
-let currentDpr = 1;
-
-function syncScrolledClass() {
-  document.documentElement.classList.toggle('is-scrolled', window.scrollY > 24);
-}
-syncScrolledClass();
-
-function scrollToSectionId(id) {
-  const target = document.getElementById(id);
-  if (!target) return;
-  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
-const mobileNavDrawer = document.getElementById('mobile-nav-drawer');
-
-function setMobileDrawer(open) {
-  if (!mobileMenuToggle || !mobileNavDrawer) return;
-  const next = Boolean(open);
-  mobileNavDrawer.hidden = !next;
-  mobileMenuToggle.setAttribute('aria-expanded', String(next));
-}
-
-mobileMenuToggle?.addEventListener('click', () => {
-  setMobileDrawer(mobileNavDrawer?.hidden);
-});
-
-document.addEventListener('click', (e) => {
-  const wpBtn = e.target.closest('[data-wp]');
-  if (wpBtn) {
-    setMobileDrawer(false);
-    scrollToSectionId(wpBtn.dataset.wp);
-    return;
-  }
-  const navLink = e.target.closest('[data-nav-section]');
-  if (navLink) {
-    e.preventDefault();
-    setMobileDrawer(false);
-    if (exploreMode) setExploreMode(false);
-    scrollToSectionId(navLink.dataset.navSection);
-    return;
-  }
-  if (mobileNavDrawer && !mobileNavDrawer.hidden && !e.target.closest('.nav')) {
-    setMobileDrawer(false);
-  }
-});
-
-window.addEventListener(
-  'scroll',
-  () => {
-    syncScrolledClass();
-    if (!exploreMode) {
-      targetScrollT = getNormalizedScrollT();
-    }
-  },
-  { passive: true }
-);
-
-// ---- Interactive Explore 3D Mode + Pointer Breeze Raycasting ----
-let isDragging = false;
-let dragStartX = 0;
-let dragStartY = 0;
-let orbitYaw = 0;
-let orbitPitch = 0;
-let targetOrbitYaw = 0;
-let targetOrbitPitch = 0;
-
+// ---- Navigation, Waypoint Rail & Explore 3D Controls ----
+const waypointRail = document.getElementById('waypoint-rail');
+const navLinks = [...document.querySelectorAll('[data-nav-section]')];
 const exploreToggleBtn = document.getElementById('explore-toggle');
 const heroExploreBtn = document.getElementById('hero-explore-btn');
 const exploreExitBtn = document.getElementById('explore-exit');
 const explorePrevBtn = document.getElementById('explore-prev');
 const exploreNextBtn = document.getElementById('explore-next');
 const exploreHud = document.getElementById('explore-hud');
+const exploreZoneLabel = document.getElementById('explore-zone-label');
+const stationLabelEl = document.getElementById('station-label');
+const stationPrevBtn = document.getElementById('station-prev');
+const stationNextBtn = document.getElementById('station-next');
+const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
+const mobileNavDrawer = document.getElementById('mobile-nav-drawer');
 
-function setExploreMode(enabled) {
-  exploreMode = Boolean(enabled);
-  setMobileDrawer(false);
-  document.documentElement.classList.toggle('explore-3d', exploreMode);
-  if (exploreToggleBtn) exploreToggleBtn.setAttribute('aria-pressed', String(exploreMode));
-  if (exploreHud) exploreHud.hidden = !exploreMode;
-  if (exploreMode) {
-    syncWaypointFromT(targetScrollT);
-  } else {
-    targetOrbitYaw = 0;
-    targetOrbitPitch = 0;
-    targetScrollT = getNormalizedScrollT();
-  }
+let exploreMode = false;
+let activeStationIdx = 0;
+let orbitYaw = 0;
+let orbitPitch = 0;
+let isDragging = false;
+let dragStartX = 0;
+let dragStartY = 0;
+let dragBaseYaw = 0;
+let dragBasePitch = 0;
+
+function closeMobileMenu() {
+  if (!mobileNavDrawer || !mobileMenuToggle) return;
+  mobileNavDrawer.hidden = true;
+  mobileMenuToggle.setAttribute('aria-expanded', 'false');
 }
 
-function stepExploreWaypoint(delta) {
-  const curIdx = WAYPOINTS.findIndex((w) => w.id === activeWaypointId);
-  const baseIdx = curIdx >= 0 ? curIdx : Math.round(targetScrollT * (WAYPOINTS.length - 1));
-  const nextIdx = THREE.MathUtils.clamp(baseIdx + delta, 0, WAYPOINTS.length - 1);
-  targetScrollT = nextIdx / (WAYPOINTS.length - 1);
-  targetOrbitYaw = 0;
-  targetOrbitPitch = 0;
-  setActiveWaypointUi(WAYPOINTS[nextIdx].id);
+mobileMenuToggle?.addEventListener('click', () => {
+  if (!mobileNavDrawer) return;
+  const willOpen = mobileNavDrawer.hidden;
+  mobileNavDrawer.hidden = !willOpen;
+  mobileMenuToggle.setAttribute('aria-expanded', String(willOpen));
+});
+
+function scrollToStation(idx, smooth = true) {
+  const clamped = Math.max(0, Math.min(STATIONS.length - 1, idx));
+  const maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  const targetY = (clamped / (STATIONS.length - 1)) * maxScroll;
+  window.scrollTo({ top: targetY, behavior: smooth ? 'smooth' : 'auto' });
+}
+
+function scrollToSectionId(id) {
+  const idx = STATIONS.findIndex((s) => s.id === id);
+  if (idx >= 0) scrollToStation(idx, true);
+}
+
+if (waypointRail) {
+  waypointRail.innerHTML = STATIONS.map(
+    (s, i) =>
+      `<button type="button" class="wp-dot${i === 0 ? ' is-active' : ''}" data-wp="${s.id}" aria-label="${s.label}"><span>${s.label}</span><i></i></button>`
+  ).join('');
+  waypointRail.addEventListener('click', (e) => {
+    const btn = e.target.closest('.wp-dot');
+    if (!btn) return;
+    scrollToSectionId(btn.dataset.wp);
+  });
+}
+
+navLinks.forEach((link) => {
+  link.addEventListener('click', (e) => {
+    const targetId = link.getAttribute('data-nav-section');
+    if (!targetId) return;
+    e.preventDefault();
+    closeMobileMenu();
+    if (exploreMode) setExploreMode(false);
+    scrollToSectionId(targetId);
+  });
+});
+
+// Also intercept internal hash links like Partner With Us / Scan in Organizers
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || a.hasAttribute('data-nav-section')) return;
+  const id = a.getAttribute('href').slice(1);
+  if (STATIONS.some((s) => s.id === id)) {
+    e.preventDefault();
+    scrollToSectionId(id);
+  }
+});
+
+stationPrevBtn?.addEventListener('click', () => scrollToStation(activeStationIdx - 1));
+stationNextBtn?.addEventListener('click', () => scrollToStation(activeStationIdx + 1));
+
+function setActiveStationUi(idx) {
+  activeStationIdx = idx;
+  const st = STATIONS[idx];
+  if (!st) return;
+
+  waypointRail?.querySelectorAll('.wp-dot').forEach((d) => {
+    d.classList.toggle('is-active', d.dataset.wp === st.id);
+  });
+  navLinks.forEach((a) => {
+    a.classList.toggle('is-current', a.getAttribute('data-nav-section') === st.id);
+  });
+  if (stationLabelEl) stationLabelEl.textContent = st.label;
+  if (exploreZoneLabel) exploreZoneLabel.textContent = st.label;
+  if (stationPrevBtn) stationPrevBtn.disabled = idx === 0;
+  if (stationNextBtn) stationNextBtn.disabled = idx === STATIONS.length - 1;
+}
+
+function setExploreMode(enabled) {
+  exploreMode = enabled;
+  document.documentElement.classList.toggle('explore-mode', enabled);
+  exploreToggleBtn?.setAttribute('aria-pressed', String(enabled));
+  if (exploreHud) exploreHud.hidden = !enabled;
+  if (!enabled) {
+    orbitYaw = 0;
+    orbitPitch = 0;
+  }
+  closeMobileMenu();
 }
 
 exploreToggleBtn?.addEventListener('click', () => setExploreMode(!exploreMode));
 heroExploreBtn?.addEventListener('click', () => setExploreMode(true));
 exploreExitBtn?.addEventListener('click', () => setExploreMode(false));
-explorePrevBtn?.addEventListener('click', () => stepExploreWaypoint(-1));
-exploreNextBtn?.addEventListener('click', () => stepExploreWaypoint(1));
+explorePrevBtn?.addEventListener('click', () => scrollToStation(activeStationIdx - 1));
+exploreNextBtn?.addEventListener('click', () => scrollToStation(activeStationIdx + 1));
 
-window.addEventListener('keydown', (e) => {
+addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    setMobileDrawer(false);
     if (exploreMode) setExploreMode(false);
+    closeMobileMenu();
   }
 });
 
-let gustImpulse = 0;
-window.__GENESIS_3D__ = {
-  focusSection: (id) => scrollToSectionId(id),
-  setExploreMode,
-  stepExploreWaypoint,
-  triggerPetalGust: () => { gustImpulse = 1.0; },
-  getState: () => ({ activeWaypointId, smoothScrollT, targetScrollT, exploreMode, currentDpr }),
-};
+// ---- Scroll Progress ----
+let targetScrollT = 0;
+let smoothScrollT = 0;
 
-// ---- WebGL Renderer Setup (Graceful Fallback + Native MSAA) ----
-const canvas = document.getElementById('scene');
-const getSize = () => ({
-  w: canvas.clientWidth || document.documentElement.clientWidth || innerWidth,
-  h: canvas.clientHeight || document.documentElement.clientHeight || innerHeight,
-});
-
-let renderer = null;
-try {
-  renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: true,
-    powerPreference: 'high-performance',
-    stencil: false,
-  });
-} catch (err) {
-  console.warn('WebGL unavailable, falling back to 2D theme:', err);
-  document.documentElement.classList.add('no-webgl');
-  document.getElementById('loader')?.classList.add('done');
+function updateScrollTarget() {
+  const maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  targetScrollT = THREE.MathUtils.clamp(window.scrollY / maxScroll, 0, 1);
+  const nearest = Math.round(targetScrollT * (STATIONS.length - 1));
+  if (nearest !== activeStationIdx) setActiveStationUi(nearest);
 }
+addEventListener('scroll', updateScrollTarget, { passive: true });
+setActiveStationUi(0);
 
 if (renderer) {
-  canvas.addEventListener('webglcontextlost', (e) => {
-    e.preventDefault();
-    document.documentElement.classList.add('no-webgl');
-  });
-
-  const nativeDpr = window.devicePixelRatio || 1;
-  const maxDpr = nativeDpr >= 1.75 ? 1.25 : Math.min(nativeDpr, 1.35);
-  currentDpr = maxDpr;
+  const maxDpr = Math.min(devicePixelRatio || 1, 1.5);
+  let currentDpr = Math.min(maxDpr, 1.25);
   renderer.setPixelRatio(currentDpr);
-  const initSize = getSize();
   renderer.setSize(initSize.w, initSize.h, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.03;
+  renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false;
+
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    document.documentElement.classList.add('no-webgl');
+    loaderEl?.classList.add('done');
+  });
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(46, initSize.w / initSize.h, 0.15, 420);
 
-  // Subtle crisp Ghibli sky-horizon fog (starts far out, zero pink smog)
-  scene.fog = new THREE.Fog(0xb6e2fa, 74, 230);
-
-  // ---- Sun & Ghibli Three-Point / Sky Lighting ----
-  const SKY_ROT_Y = 0.72;
-  const sunPos = new THREE.Vector3(-22, 24.0, 6.0);
+  // ---- Crisp Daytime Ghibli Lighting for the Shogunate Castle ----
+  const sunPos = new THREE.Vector3(54, 72, 58);
   const sunDir = sunPos.clone().normalize();
-  sharedGhibliUniforms.uSunDir.value.copy(sunDir);
 
-  const hemi = new THREE.HemisphereLight(0xaad8ff, 0x72a568, 1.06);
+  const hemi = new THREE.HemisphereLight(0xbce2ff, 0x849e72, 1.05);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight(0xffe7ba, 2.02);
+  const sun = new THREE.DirectionalLight(0xfff1cf, 2.15);
   sun.position.copy(sunPos);
-  sun.target.position.set(0, 0, -10);
+  sun.target.position.set(0, 6, 22);
   scene.add(sun.target);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.camera.left = -34;
-  sun.shadow.camera.right = 34;
-  sun.shadow.camera.top = 34;
-  sun.shadow.camera.bottom = -28;
-  sun.shadow.camera.near = 2;
-  sun.shadow.camera.far = 88;
-  sun.shadow.bias = -0.0006;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -64;
+  sun.shadow.camera.right = 64;
+  sun.shadow.camera.top = 64;
+  sun.shadow.camera.bottom = -64;
+  sun.shadow.camera.near = 10;
+  sun.shadow.camera.far = 210;
+  sun.shadow.bias = -0.00045;
   sun.shadow.normalBias = 0.04;
   scene.add(sun);
 
-  // ---- Terrain & Layered Valley Contour ----
-  const pondConfig = { x: 4.2, z: 1.8, rx: 8.6, rz: 4.8 };
+  // ---- Atmosphere: Mountains, Sunbeams, Drifting Petals, Clouds & Birds ----
+  scene.add(buildHorizonMountains(sunDir));
+  scene.add(buildSunbeams());
+  scene.add(buildShogunatePetals(360));
+  scene.add(buildSkyLife());
 
-  const hill = (x, z) => {
-    const d = Math.hypot(x, z - 2);
-    const flat = THREE.MathUtils.smoothstep(d, 16, 46);
-    const rolling =
-      flat * (Math.sin(x * 0.062) * 2.5 + Math.cos(z * 0.052) * 2.8 + 3.6) +
-      THREE.MathUtils.smoothstep(d, 50, 125) * (12.5 + Math.sin(x * 0.04 + 1.1) * 5.2 + Math.cos(z * 0.03) * 3.4);
-
-    const pd = Math.hypot((x - pondConfig.x) / pondConfig.rx, (z - pondConfig.z) / pondConfig.rz);
-    const basin = (1.0 - THREE.MathUtils.smoothstep(pd, 0.46, 0.96)) * 0.36;
-    return rolling - basin;
-  };
-
-  const maxAniso = renderer.capabilities.getMaxAnisotropy();
-  const { meadowTex, pathTex } = createPainterlyGroundTextures(maxAniso);
-
-  const groundGeo = new THREE.PlaneGeometry(300, 300, 84, 84);
-  groundGeo.rotateX(-Math.PI / 2);
-  const posAttr = groundGeo.attributes.position;
-  const groundColors = new Float32Array(posAttr.count * 3);
-  const cMeadow = new THREE.Color(0x9ce26d);
-  const cSlope = new THREE.Color(0x5fa66e);
-  const cTmp = new THREE.Color();
-
-  for (let i = 0; i < posAttr.count; i++) {
-    const x = posAttr.getX(i);
-    const z = posAttr.getZ(i);
-    posAttr.setY(i, hill(x, z));
-
-    const distMix = THREE.MathUtils.smoothstep(Math.hypot(x, z), 26, 86);
-    cTmp.copy(cMeadow).lerp(cSlope, distMix * 0.72);
-    groundColors[i * 3] = cTmp.r;
-    groundColors[i * 3 + 1] = cTmp.g;
-    groundColors[i * 3 + 2] = cTmp.b;
-  }
-  groundGeo.setAttribute('color', new THREE.BufferAttribute(groundColors, 3));
-  groundGeo.computeVertexNormals();
-
-  const groundMat = createGhibliMaterial({
-    color: 0xffffff,
-    vertexColors: true,
-    warmTint: 0xfff3d4,
-    shadowTint: 0x5d828c,
-    rimColor: 0xffe4a8,
-    rimStrength: 0.14,
-    terminator: 0.39,
-    softness: 0.16,
-    isGround: true,
-    meadowTex,
-    pathTex,
-    pondConfig,
-  });
-  const ground = new THREE.Mesh(groundGeo, groundMat);
-  ground.receiveShadow = true;
-  scene.add(ground);
-
-  // ---- Reflective Ghibli Pond ----
-  const pondGeo = new THREE.CircleGeometry(1, 48);
-  const pond = createPondReflector(pondGeo, sunDir);
-  pond.rotation.x = -Math.PI / 2;
-  pond.position.set(pondConfig.x, 0.04, pondConfig.z);
-  pond.scale.set(pondConfig.rx, pondConfig.rz, 1);
-  scene.add(pond);
-
-  const pondSphere = new THREE.Sphere(
-    new THREE.Vector3(pondConfig.x, 0.04, pondConfig.z),
-    Math.max(pondConfig.rx, pondConfig.rz) + 1.5
-  );
-
-  // ---- Lush Chunked 3D Meadow Grass + Wildflowers ----
-  const grass = buildGhibliGrass(hill, pondConfig);
-  scene.add(grass);
-
-  // ---- Japanese Shrine Environment Props (Lanterns, Boulders, Lily Pads, Pavilion, Ema) ----
-  const shrineEnv = buildShrineEnvironment(hill, pondConfig);
-  scene.add(shrineEnv);
-
-  // ---- Distant Layered Ghibli Mountain Silhouettes, Clouds, Birds & Sunbeams ----
-  const atmosphere = buildDistantAtmosphere();
-  scene.add(atmosphere);
-  const sunbeams = atmosphere.getObjectByName('sunbeams');
-
-  // ---- 100% GPU Falling Curved Sakura Petals & Sunlit Motes ----
-  const petals = buildSakuraPetals(560);
-  scene.add(petals);
-
-  const motes = buildSunMotes(90);
-  scene.add(motes);
-
-  // ---- Optimized Pond Reflection Pass (frustum cull + zero static re-renders + 2-frame cadence while moving) ----
-  let pondFrame = 0;
-  let pondNeedsWarmup = true;
-  const lastReflCamPos = new THREE.Vector3(999, 999, 999);
-  const lastReflCamQuat = new THREE.Quaternion();
-  const camFrustum = new THREE.Frustum();
-  const projScreenMatrix = new THREE.Matrix4();
-  const origPondBeforeRender = pond.onBeforeRender;
-
-  pond.onBeforeRender = function (r, s, c) {
-    pondFrame++;
-    projScreenMatrix.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
-    camFrustum.setFromProjectionMatrix(projScreenMatrix);
-    if (!camFrustum.intersectsSphere(pondSphere)) return;
-
-    const camMoved =
-      lastReflCamPos.distanceToSquared(c.position) > 0.012 ||
-      Math.abs(lastReflCamQuat.dot(c.quaternion)) < 0.9996;
-    const isRapidTravel = Math.abs(targetScrollT - smoothScrollT) > 0.06;
-
-    if (!pondNeedsWarmup && (isRapidTravel || !camMoved || pondFrame % 3 !== 0)) return;
-
-    pondNeedsWarmup = false;
-    lastReflCamPos.copy(c.position);
-    lastReflCamQuat.copy(c.quaternion);
-
-    grass.visible = false;
-    petals.visible = false;
-    motes.visible = false;
-    if (sunbeams) sunbeams.visible = false;
-    origPondBeforeRender.call(this, r, s, c);
-    grass.visible = true;
-    petals.visible = true;
-    motes.visible = true;
-    if (sunbeams) sunbeams.visible = true;
-  };
-
-  // ---- Helper to normalize Torii ----
-  const normalize = (obj, height) => {
-    const box = new THREE.Box3().setFromObject(obj);
-    const size = box.getSize(new THREE.Vector3());
-    const s = height / size.y;
-    obj.scale.multiplyScalar(s);
-    const b2 = new THREE.Box3().setFromObject(obj);
-    const c = b2.getCenter(new THREE.Vector3());
-    obj.position.x -= c.x;
-    obj.position.z -= c.z;
-    obj.position.y -= b2.min.y;
-    const g = new THREE.Group();
-    g.add(obj);
-    return g;
-  }
-
-  // ---- 360° Sakura & Autumn Grove Tree Spots ----
-  const treeSpots = [
-    [-11.5, -2.5, 14.8, 0.2, 'sakura'],
-    [13.5, -4.5, 16.5, 2.1, 'sakura'],
-    [-20.0, -13.0, 18.2, 4.0, 'sakura'],
-    [23.0, -15.0, 17.6, 1.0, 'sakura'],
-    [-7.5, -22.0, 20.5, 3.3, 'sakura'],
-    [16.8, -22.5, 18.8, 5.1, 'sakura'],
-    [-28.5, 2.5, 15.2, 2.6, 'sakura'],
-    [29.5, 2.0, 15.4, 4.4, 'sakura'],
-    [-17.5, -28.0, 17.0, 1.4, 'gold'],
-    [19.0, -29.0, 18.2, 3.9, 'green'],
-    [0.5, -37.0, 17.2, 2.5, 'sakura'],
-    [-31.0, -24.0, 19.2, 0.8, 'green'],
-    [33.0, -21.0, 17.5, 4.8, 'amber'],
-    [-24.0, -40.0, 21.0, 5.5, 'green'],
-    [25.5, -42.0, 20.0, 1.9, 'gold'],
-    [-14.5, 13.5, 15.0, 1.1, 'sakura'],
-    [17.5, 11.5, 15.8, 3.7, 'sakura'],
-    [-11.0, -34.0, 17.4, 4.2, 'amber'],
-    [13.5, -36.5, 18.4, 0.6, 'sakura'],
-  ];
-
-  // ---- Load Sky Texture, Leaf Cluster Texture, Sakura Tree & Torii Gate ----
+  // ---- Load Ghibli Sky & Japanese Shogunate Castle GLB ----
   const gltfLoader = new GLTFLoader();
   const texLoader = new THREE.TextureLoader();
 
   const loadGLTF = (url) => new Promise((res, rej) => gltfLoader.load(url, res, undefined, rej));
   const loadTex = (url) => new Promise((res, rej) => texLoader.load(url, res, undefined, rej));
 
-  Promise.all([
-    loadTex('/textures/sky_ghibli.webp'),
-    loadTex('/textures/leaf_cluster.png'),
-    loadGLTF('/models/sakura_tree/scene.gltf'),
-    loadGLTF('/models/torii.glb'),
-  ])
-    .then(async ([skyTex, leafTex, tree, torii]) => {
+  Promise.all([loadTex('/textures/sky_ghibli.webp'), loadGLTF('/models/shogunate/castle.glb')])
+    .then(async ([skyTex, castleGltf]) => {
       skyTex.colorSpace = THREE.SRGBColorSpace;
       const sky = new THREE.Mesh(
-        new THREE.SphereGeometry(240, 40, 22),
+        new THREE.SphereGeometry(340, 44, 24),
         createSkyDomeMaterial(skyTex, sunDir)
       );
-      sky.rotation.y = SKY_ROT_Y;
+      sky.rotation.y = 2.4;
 
+      // Bake spherical-harmonics LightProbe from sky dome
       const envScene = new THREE.Scene();
       envScene.add(sky);
       const cubeRT = new THREE.WebGLCubeRenderTarget(64, { type: THREE.HalfFloatType });
-      const cubeCam = new THREE.CubeCamera(0.1, 300, cubeRT);
+      const cubeCam = new THREE.CubeCamera(0.1, 400, cubeRT);
       cubeCam.update(renderer, envScene);
-
       const lightProbe = await LightProbeGenerator.fromCubeRenderTarget(renderer, cubeRT);
-      lightProbe.intensity = 0.88;
+      lightProbe.intensity = 0.92;
       scene.add(lightProbe);
       cubeRT.dispose();
 
       scene.add(sky);
 
-      leafTex.colorSpace = THREE.SRGBColorSpace;
-      const forest = buildGhibliForest(tree, leafTex, hill, treeSpots);
-      scene.add(forest);
+      // Style & add the Shogunate Castle map
+      const castle = styleShogunateCastle(castleGltf.scene, sunDir);
+      scene.add(castle);
 
-      torii.scene.traverse((o) => {
-        if (!o.isMesh) return;
-        const m = o.material;
-        if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-        o.material = createGhibliMaterial({
-          map: m.map || null,
-          color: 0xffb8aa,
-          warmTint: 0xffe4c2,
-          shadowTint: 0x6b4168,
-          rimColor: 0xffd28f,
-          rimStrength: 0.48,
-          terminator: 0.40,
-          softness: 0.14,
-          textureMix: 0.72,
-          texFloor: 0.14,
-        });
-        o.castShadow = true;
-        o.receiveShadow = true;
-      });
-      const gate = normalize(torii.scene, 7.2);
-      gate.position.set(0, hill(0, -9), -9);
-      scene.add(gate);
-
-      // One-shot static shadow bake + shader warmup + pond warmup before dismissing loader
-      renderer.shadowMap.needsUpdate = true;
-      pondNeedsWarmup = true;
-      renderer.compile(scene, camera);
-
-      document.getElementById('loader')?.classList.add('done');
+      loaderEl?.classList.add('done');
     })
     .catch((err) => {
-      console.error('Failed to load 3D scene assets:', err);
-      document.getElementById('loader')?.classList.add('done');
+      console.error('Failed to load Shogunate Castle scene:', err);
+      loaderEl?.classList.add('done');
     });
 
-  // ---- Pointer Breeze Raycasting & Explore Drag ----
+  // ---- Pointer Parallax + Explore 3D Free-Look ----
   const mouse = { x: 0, y: 0 };
-  const ndc = new THREE.Vector2();
-  const raycaster = new THREE.Raycaster();
-  const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  const rayHit = new THREE.Vector3();
-  let targetCursorStrength = 0;
-
-  window.addEventListener(
-    'pointermove',
-    (e) => {
-      mouse.x = (e.clientX / innerWidth - 0.5) * 2;
-      mouse.y = (e.clientY / innerHeight - 0.5) * 2;
-      ndc.set(mouse.x, -mouse.y);
-      targetCursorStrength = 1.0;
-
-      if (exploreMode && isDragging) {
-        const dx = e.clientX - dragStartX;
-        const dy = e.clientY - dragStartY;
-        dragStartX = e.clientX;
-        dragStartY = e.clientY;
-        targetOrbitYaw -= dx * 0.0055;
-        targetOrbitPitch = THREE.MathUtils.clamp(targetOrbitPitch - dy * 0.0038, -0.45, 0.58);
-      }
-    },
-    { passive: true }
-  );
+  addEventListener('pointermove', (e) => {
+    mouse.x = (e.clientX / innerWidth - 0.5) * 2;
+    mouse.y = (e.clientY / innerHeight - 0.5) * 2;
+    if (exploreMode && isDragging) {
+      orbitYaw = dragBaseYaw - (e.clientX - dragStartX) * 0.0055;
+      orbitPitch = THREE.MathUtils.clamp(dragBasePitch - (e.clientY - dragStartY) * 0.004, -0.58, 0.72);
+    }
+  });
 
   canvas.addEventListener('pointerdown', (e) => {
-    if (exploreMode) {
-      isDragging = true;
-      dragStartX = e.clientX;
-      dragStartY = e.clientY;
-    }
-    gustImpulse = 1.0;
+    if (!exploreMode) return;
+    isDragging = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    dragBaseYaw = orbitYaw;
+    dragBasePitch = orbitPitch;
+    canvas.setPointerCapture?.(e.pointerId);
   });
 
-  window.addEventListener('pointerup', () => {
-    isDragging = false;
-  });
+  const endDrag = () => { isDragging = false; };
+  addEventListener('pointerup', endDrag);
+  addEventListener('pointercancel', endDrag);
 
-  window.addEventListener(
-    'wheel',
-    (e) => {
-      if (!exploreMode) return;
-      e.preventDefault();
-      targetScrollT = THREE.MathUtils.clamp(targetScrollT + e.deltaY * 0.00045, 0, 1);
-      syncWaypointFromT(targetScrollT);
-    },
-    { passive: false }
-  );
-
-  // ---- Resize Handling ----
-  const handleResize = () => {
+  function handleResize() {
     const { w, h } = getSize();
     renderer.setSize(w, h, false);
+    cssRenderer?.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    refreshSectionAnchors();
+    for (const wp of worldPanels) {
+      wp.wrapper.style.width = `${getPanelCssWidth(wp.station, w)}px`;
+      wp.baseScale = computePanelScale(wp.station, w, h);
+    }
   }
-  window.addEventListener('resize', handleResize);
+  addEventListener('resize', handleResize);
 
-  // ---- Pre-allocated Scratch Objects (Zero Per-Frame GC Allocations) ----
-  const curvePos = new THREE.Vector3();
-  const curveLook = new THREE.Vector3();
+  // ---- Main Render Loop (60 FPS Adaptive DPR + Synced WebGL & CSS3D) ----
+  const camPos = new THREE.Vector3();
+  const camLook = new THREE.Vector3();
   const lookDir = new THREE.Vector3();
   const rightVec = new THREE.Vector3();
-  const targetCam = new THREE.Vector3();
-  const targetLook = new THREE.Vector3();
-  const currentLook = new THREE.Vector3(...WAYPOINTS[0].look);
-  camera.position.set(...WAYPOINTS[0].pos);
   const upVec = new THREE.Vector3(0, 1, 0);
-
   const clock = new THREE.Clock();
-  let prevNow = performance.now();
-  let frameCounter = 0;
-  let slowFrameCounter = 0;
-  let fastFrameCounter = 0;
-  let avgFrameMs = 16.67;
-  let dprCooldownFrames = 0;
-  let lastRecoveryFrame = -1000;
-  let dprOscillations = 0;
 
-  const frame = () => {
-    const now = performance.now();
-    const dtMs = now - prevNow;
-    prevNow = now;
-    const dt = Math.min(Math.max(dtMs * 0.001, 0.001), 0.05);
-    frameCounter++;
+  let frameCount = 0;
+  let slowFrames = 0;
+  let fastFrames = 0;
 
-    // Self-healing Adaptive DPR monitor (skips initial warmup frames & tab-switch spikes)
-    if (frameCounter > 15 && dtMs < 150) {
-      avgFrameMs = avgFrameMs * 0.9 + dtMs * 0.1;
-
-      if (dprCooldownFrames > 0) {
-        dprCooldownFrames--;
+  function updateWorldPanels(smoothStation) {
+    if (exploreMode) {
+      for (const wp of worldPanels) {
+        wp.obj.visible = false;
+        wp.wrapper.style.opacity = '0';
+        wp.wrapper.classList.remove('is-active');
       }
-
-      if (dtMs > 23 && currentDpr > 1.05) {
-        slowFrameCounter++;
-        fastFrameCounter = 0;
-        if (slowFrameCounter > 24 && dprCooldownFrames === 0) {
-          currentDpr = Math.max(1.0, +(currentDpr - 0.25).toFixed(2));
-          renderer.setPixelRatio(currentDpr);
-          slowFrameCounter = 0;
-          if (frameCounter - lastRecoveryFrame < 360) {
-            dprOscillations = Math.min(dprOscillations + 1, 4);
-          } else {
-            dprOscillations = 0;
-          }
-          dprCooldownFrames = 180 * Math.pow(2, dprOscillations);
-        }
-      } else {
-        if (dtMs <= 21 && slowFrameCounter > 0) {
-          slowFrameCounter = Math.max(0, slowFrameCounter - 1);
-        }
-        if (currentDpr < maxDpr && dprCooldownFrames === 0) {
-          if (avgFrameMs <= 18.2 && dtMs <= 20.5) {
-            fastFrameCounter++;
-            if (fastFrameCounter >= 90) {
-              const stepped = +(currentDpr + 0.25).toFixed(2);
-              currentDpr = maxDpr - stepped < 0.15 ? maxDpr : Math.min(maxDpr, stepped);
-              renderer.setPixelRatio(currentDpr);
-              fastFrameCounter = 0;
-              lastRecoveryFrame = frameCounter;
-              dprCooldownFrames = 60;
-            }
-          } else if (dtMs > 21) {
-            fastFrameCounter = Math.max(0, fastFrameCounter - 4);
-          }
-        }
-      }
+      return;
     }
 
+    for (const wp of worldPanels) {
+      const delta = smoothStation - wp.idx; // <0 approaching, 0 at building, >0 passing behind camera
+      const absD = Math.abs(delta);
+
+      if (absD > 0.92) {
+        wp.obj.visible = false;
+        wp.wrapper.classList.remove('is-active');
+        continue;
+      }
+
+      wp.obj.visible = true;
+
+      // Smooth fade-in as camera arrives at the building; fade-out as panel rushes past camera
+      let alpha;
+      if (delta < 0) {
+        // Approaching: pops up smoothly from -0.82 -> -0.12
+        alpha = THREE.MathUtils.smoothstep(delta, -0.82, -0.12);
+      } else {
+        // Scrolling past: panel comes towards camera and glides past cleanly
+        alpha = 1.0 - THREE.MathUtils.smoothstep(delta, 0.12, 0.44);
+      }
+
+      // Subtle rise + pop-in scale as you approach each building
+      const arriveT = THREE.MathUtils.smoothstep(delta, -0.85, 0.0);
+      const scaleMul = delta < 0 ? 0.84 + 0.16 * arriveT : 1.0 + Math.min(delta, 0.5) * 0.06;
+      const yLift = delta < 0 ? (1.0 - arriveT) * (-1.4 * CSS_UNIT) : 0;
+
+      wp.obj.position.y = wp.baseY + yLift;
+      wp.obj.scale.setScalar(wp.baseScale * scaleMul);
+      wp.wrapper.style.opacity = alpha.toFixed(3);
+
+      const isInteractive = absD < 0.35 && alpha > 0.65;
+      wp.wrapper.classList.toggle('is-active', isInteractive);
+    }
+  }
+
+  function frame() {
+    const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.getElapsedTime();
     sharedGhibliUniforms.uTime.value = t;
+    frameCount++;
 
-    const dampCursor = 1 - Math.exp(-5.0 * dt);
-    const dampHit = 1 - Math.exp(-15.0 * dt);
-    const dampSpline = 1 - Math.exp(-4.5 * dt);
-    const dampCam = 1 - Math.exp(-6.0 * dt);
-    const dampOrbit = 1 - Math.exp(-5.5 * dt);
-
-    // Update interactive cursor world raycast onto meadow plane
-    sharedGhibliUniforms.uCursorStrength.value = THREE.MathUtils.lerp(
-      sharedGhibliUniforms.uCursorStrength.value,
-      targetCursorStrength,
-      dampCursor
-    );
-    if (sharedGhibliUniforms.uCursorStrength.value > 0.02) {
-      raycaster.setFromCamera(ndc, camera);
-      if (raycaster.ray.intersectPlane(groundPlane, rayHit)) {
-        sharedGhibliUniforms.uCursorWorld.value.lerp(rayHit, dampHit);
+    // Adaptive DPR (compatible with 60Hz vsync displays)
+    if (frameCount > 18) {
+      const dtMs = dt * 1000;
+      if (dtMs > 24 && currentDpr > 0.9) {
+        slowFrames++;
+        fastFrames = 0;
+        if (slowFrames >= 24) {
+          currentDpr = Math.max(0.85, currentDpr - 0.15);
+          renderer.setPixelRatio(currentDpr);
+          slowFrames = 0;
+        }
+      } else if (dtMs <= 18.5 && currentDpr < maxDpr) {
+        fastFrames++;
+        slowFrames = 0;
+        if (fastFrames >= 75) {
+          currentDpr = Math.min(maxDpr, currentDpr + 0.1);
+          renderer.setPixelRatio(currentDpr);
+          fastFrames = 0;
+        }
+      } else {
+        slowFrames = Math.max(0, slowFrames - 1);
       }
     }
-    gustImpulse = Math.max(0, gustImpulse * Math.exp(-3.6 * dt));
-    sharedGhibliUniforms.uGustPulse.value = gustImpulse;
 
-    // Smooth time-independent spline progression (uniform waypoint parameterization)
-    smoothScrollT = THREE.MathUtils.lerp(smoothScrollT, targetScrollT, dampSpline);
-    posCurve.getPoint(smoothScrollT, curvePos);
-    lookCurve.getPoint(smoothScrollT, curveLook);
+    // Time-independent exponential smoothing along the 11-station castle rail
+    const damp = 1 - Math.exp(-5.2 * dt);
+    smoothScrollT += (targetScrollT - smoothScrollT) * damp;
+    const smoothStation = smoothScrollT * (STATIONS.length - 1);
 
-    orbitYaw = THREE.MathUtils.lerp(orbitYaw, targetOrbitYaw, dampOrbit);
-    orbitPitch = THREE.MathUtils.lerp(orbitPitch, targetOrbitPitch, dampOrbit);
+    posCurve.getPoint(smoothScrollT, camPos);
+    lookCurve.getPoint(smoothScrollT, camLook);
 
-    lookDir.subVectors(curveLook, curvePos).normalize();
-    rightVec.crossVectors(lookDir, upVec).normalize();
+    // Subtle organic breathing + mouse 3D parallax (moves both buildings & world-space UI together!)
+    const parallaxScale = exploreMode ? 0.0 : 0.75;
+    camPos.x += mouse.x * parallaxScale;
+    camPos.y += Math.sin(t * 0.55) * 0.08 - mouse.y * (parallaxScale * 0.4);
+    camera.position.copy(camPos);
 
-    const parallaxX = exploreMode ? 0 : mouse.x * 1.1;
-    const parallaxY = exploreMode ? 0 : -mouse.y * 0.45;
-
-    targetCam
-      .copy(curvePos)
-      .addScaledVector(rightVec, parallaxX)
-      .addScaledVector(upVec, parallaxY + Math.sin(t * 0.5) * 0.04);
-
-    targetLook.copy(curveLook);
     if (exploreMode) {
-      lookDir.subVectors(curveLook, curvePos);
-      // Pitch around horizontal rightVec BEFORE yaw around world upVec to prevent 90°/180° gimbal roll!
+      lookDir.subVectors(camLook, camPos).normalize();
+      rightVec.crossVectors(lookDir, upVec).normalize();
       lookDir.applyAxisAngle(rightVec, orbitPitch);
       lookDir.applyAxisAngle(upVec, orbitYaw);
-      targetLook.copy(targetCam).add(lookDir);
+      camera.lookAt(camPos.x + lookDir.x * 16, camPos.y + lookDir.y * 16, camPos.z + lookDir.z * 16);
     } else {
-      targetLook.addScaledVector(rightVec, mouse.x * 0.55).addScaledVector(upVec, -mouse.y * 0.25);
+      camera.lookAt(camLook.x + mouse.x * 0.35, camLook.y - mouse.y * 0.25, camLook.z);
     }
 
-    camera.position.lerp(targetCam, dampCam);
-    currentLook.lerp(targetLook, dampCam);
-    camera.lookAt(currentLook);
+    updateWorldPanels(smoothStation);
 
     renderer.render(scene, camera);
+    if (cssRenderer) {
+      cssCamera.position.copy(camera.position).multiplyScalar(CSS_UNIT);
+      cssCamera.quaternion.copy(camera.quaternion);
+      cssCamera.fov = camera.fov;
+      cssCamera.aspect = camera.aspect;
+      cssCamera.updateProjectionMatrix();
+      cssRenderer.render(cssScene, cssCamera);
+    }
     requestAnimationFrame(frame);
   }
   frame();
+
+  // Expose lightweight debug/verification handle
+  window.__GENESIS_3D__ = {
+    stations: STATIONS,
+    scrollToStation,
+    setExploreMode,
+    getState: () => ({
+      activeStationIdx,
+      activeId: STATIONS[activeStationIdx]?.id,
+      targetScrollT,
+      smoothScrollT,
+      currentDpr,
+      exploreMode,
+      panelCount: worldPanels.length,
+    }),
+  };
 }

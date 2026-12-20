@@ -1,30 +1,23 @@
 :root {
   --cyan: #31d8ff;
   --ink: #0b1b3a;
-  --glass: rgba(11, 22, 48, 0.56);
+  --glass: rgba(11, 22, 46, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.24);
 }
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-}
-
+* { box-sizing: border-box; margin: 0; }
 html {
   scroll-behavior: smooth;
   overflow-x: clip;
+  background: #67aee6;
 }
-
 body {
   font-family: 'Rajdhani', sans-serif;
   color: #fff;
-  background: linear-gradient(180deg, #4f9fe8 0%, #8cd0f8 52%, #5ea856 100%);
+  background: #67aee6;
   overflow-x: clip;
 }
 
-html.no-webgl #scene {
-  display: none;
-}
-
+/* ---- WebGL & World-Space CSS3D Layers ---- */
 #scene {
   position: fixed;
   inset: 0;
@@ -32,58 +25,139 @@ html.no-webgl #scene {
   height: 100%;
   z-index: 0;
   display: block;
-  touch-action: pan-y;
 }
 
-html.explore-3d #scene {
-  cursor: grab;
-  touch-action: none;
+#css3d-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
 }
 
-html.explore-3d #scene:active {
-  cursor: grabbing;
+#scroll-track {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  pointer-events: none;
 }
 
+.station-spacer {
+  height: 100vh;
+  width: 100%;
+  pointer-events: none;
+}
+
+#world-source {
+  position: relative;
+  z-index: 2;
+}
+
+/* ---- World-Space 3D Panels anchored to Shogunate buildings ---- */
+.world-panel {
+  position: relative;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity, transform;
+  transform-origin: center center;
+  transition: opacity 0.24s ease;
+  backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.world-panel.is-active {
+  pointer-events: auto;
+}
+
+.world-panel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(8, 20, 44, 0.86);
+  border: 1px solid rgba(49, 216, 255, 0.55);
+  color: var(--cyan);
+  font: 700 0.78rem 'Orbitron', sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 24px rgba(5, 14, 34, 0.45);
+}
+
+.world-panel-badge::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan);
+}
+
+.world-panel-scroll {
+  max-height: 740px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-radius: 28px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(49, 216, 255, 0.5) rgba(8, 18, 38, 0.35);
+}
+
+.world-panel-scroll::-webkit-scrollbar {
+  width: 7px;
+}
+.world-panel-scroll::-webkit-scrollbar-track {
+  background: rgba(8, 18, 38, 0.35);
+  border-radius: 999px;
+}
+.world-panel-scroll::-webkit-scrollbar-thumb {
+  background: rgba(49, 216, 255, 0.55);
+  border-radius: 999px;
+}
+
+/* Hero sits cleanly in 3D right at the Crimson Torii Entrance */
+.world-panel.is-hero .world-panel-scroll {
+  max-height: none;
+  overflow: visible;
+  border-radius: 0;
+}
+
+.world-panel .panel,
+.world-panel .v1-section.panel,
+.world-panel .srj-section.panel,
+.world-panel #dashboard,
+.world-panel #organizers {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  background: rgba(10, 22, 46, 0.82) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 24px 64px rgba(4, 12, 30, 0.55), 0 0 0 1px rgba(49, 216, 255, 0.14);
+}
+
+/* ---- Loader ---- */
 #loader {
   position: fixed;
   inset: 0;
   z-index: 80;
   display: grid;
   place-items: center;
-  background: #0b1b3a;
-  font: 800 1.2rem 'Orbitron', sans-serif;
-  letter-spacing: 0.3em;
+  background: radial-gradient(circle at 50% 42%, #133663 0%, #09172e 100%);
+  font: 800 1.15rem 'Orbitron', sans-serif;
+  letter-spacing: 0.28em;
   color: var(--cyan);
   transition: opacity 0.65s ease;
 }
-
 #loader.done {
   opacity: 0;
   pointer-events: none;
 }
 
-main,
-.nav,
-footer {
-  position: relative;
-  z-index: 2;
-}
-
-main,
-footer,
-.waypoint-rail {
-  transition: opacity 0.26s ease, transform 0.26s ease;
-}
-
-html.explore-3d main,
-html.explore-3d footer,
-html.explore-3d .waypoint-rail {
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(12px);
-}
-
-/* ---- Top Navigation Bar ---- */
+/* ---- Top Navigation ---- */
 .nav {
   position: fixed;
   top: 0;
@@ -93,296 +167,299 @@ html.explore-3d .waypoint-rail {
   justify-content: space-between;
   align-items: center;
   gap: 14px;
-  padding: 13px 3vw;
-  background: linear-gradient(180deg, rgba(8, 19, 44, 0.82) 0%, rgba(8, 19, 44, 0.38) 70%, transparent 100%);
-  z-index: 25;
+  padding: 13px 2.8vw;
+  background: linear-gradient(rgba(7, 17, 36, 0.82), rgba(7, 17, 36, 0.28) 76%, transparent);
+  z-index: 30;
 }
-
 .brand {
   font: 800 1.08rem 'Orbitron', sans-serif;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   color: #fff;
   text-decoration: none;
   text-shadow: 0 0 14px var(--cyan);
   white-space: nowrap;
 }
-
-.brand b {
-  color: var(--cyan);
-}
+.brand b { color: var(--cyan); }
 
 .nav-links {
   display: flex;
-  align-items: center;
   gap: 20px;
+  align-items: center;
 }
-
 .nav-links a {
-  position: relative;
-  color: rgba(244, 249, 255, 0.92);
+  color: rgba(255, 255, 255, 0.92);
   text-decoration: none;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  font-size: 0.92rem;
-  text-shadow: 0 1px 8px rgba(7, 17, 40, 0.85);
-  transition: color 0.18s ease;
+  font-size: 0.9rem;
+  text-shadow: 0 1px 6px rgba(9, 20, 46, 0.95);
+  transition: color 0.2s ease;
 }
-
-.nav-links a::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -4px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--cyan);
-  transform: scaleX(0);
-  transition: transform 0.2s ease;
-}
-
 .nav-links a:hover,
-.nav-links a.is-active {
+.nav-links a.is-current {
   color: var(--cyan);
-}
-
-.nav-links a.is-active::after,
-.nav-links a:hover::after {
-  transform: scaleX(1);
+  text-shadow: 0 0 12px rgba(49, 216, 255, 0.75);
 }
 
 .nav-actions {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
 }
-
 .nav-pill {
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(11, 27, 58, 0.52);
-  color: #f4faff;
-  text-decoration: none;
   font: 700 0.78rem 'Rajdhani', sans-serif;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(10, 22, 48, 0.68);
+  color: #fff;
+  text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
-  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+  transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.15s;
 }
-
 .nav-pill:hover,
-.nav-pill.is-active {
+.nav-pill.is-current {
   border-color: var(--cyan);
   color: var(--cyan);
-  background: rgba(16, 40, 82, 0.78);
+  background: rgba(14, 34, 68, 0.88);
 }
-
 .nav-pill.is-explore {
-  border-color: rgba(49, 216, 255, 0.65);
-  background: rgba(49, 216, 255, 0.18);
-  color: #fff;
+  border-color: rgba(49, 216, 255, 0.7);
+  color: var(--cyan);
+  background: rgba(11, 36, 66, 0.75);
 }
-
 .nav-pill.is-explore[aria-pressed='true'] {
   background: var(--cyan);
-  color: var(--ink);
-  box-shadow: 0 0 18px rgba(49, 216, 255, 0.55);
+  color: #071931;
 }
-
-.is-menu-btn {
+.nav-pill.is-menu-btn {
   display: none;
 }
 
 .mobile-nav-drawer {
   position: fixed;
   top: 58px;
-  left: 3vw;
-  right: 3vw;
+  left: 12px;
+  right: 12px;
   z-index: 35;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   padding: 14px;
-  border-radius: 20px;
-  background: rgba(8, 19, 44, 0.94);
-  border: 1px solid rgba(49, 216, 255, 0.42);
-  box-shadow: 0 18px 46px rgba(6, 14, 34, 0.65);
+  border-radius: 18px;
+  background: rgba(8, 20, 44, 0.94);
+  border: 1px solid rgba(49, 216, 255, 0.4);
+  box-shadow: 0 18px 42px rgba(4, 12, 28, 0.65);
 }
-
-.mobile-nav-drawer[hidden] {
-  display: none;
-}
-
+.mobile-nav-drawer[hidden] { display: none; }
 .mobile-nav-drawer a {
-  padding: 9px 12px;
-  border-radius: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #f4faff;
+  color: #fff;
   text-decoration: none;
   font: 700 0.88rem 'Rajdhani', sans-serif;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
-
-.mobile-nav-drawer a.is-active {
+.mobile-nav-drawer a.is-current,
+.mobile-nav-drawer a:hover {
   border-color: var(--cyan);
   color: var(--cyan);
-  background: rgba(49, 216, 255, 0.15);
+  background: rgba(49, 216, 255, 0.14);
 }
 
-/* ---- Awwwards Right-Edge 3D Camera Waypoint Rail ---- */
+/* ---- Right-side 3D Waypoint Rail ---- */
 .waypoint-rail {
   position: fixed;
   right: 18px;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 20;
+  z-index: 25;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 9px;
-}
-
-.wp-item {
-  display: inline-flex;
-  align-items: center;
   gap: 10px;
-  padding: 4px 8px 4px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.88);
-  font: 700 0.72rem 'Orbitron', sans-serif;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
+  align-items: flex-end;
 }
-
-.wp-label {
+.wp-dot {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: none;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  color: #fff;
+}
+.wp-dot span {
+  font: 700 0.72rem 'Orbitron', sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   opacity: 0;
   transform: translateX(6px);
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(8, 19, 44, 0.82);
+  background: rgba(8, 20, 46, 0.85);
   border: 1px solid rgba(49, 216, 255, 0.35);
-  white-space: nowrap;
+  transition: opacity 0.2s, transform 0.2s;
   pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
 }
-
-.wp-item:hover .wp-label,
-.wp-item:focus-visible .wp-label {
+.wp-dot:hover span,
+.wp-dot.is-active span {
   opacity: 1;
   transform: translateX(0);
 }
-
-.wp-dot {
+.wp-dot i {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.45);
-  border: 1.5px solid rgba(11, 27, 58, 0.65);
-  box-shadow: 0 0 8px rgba(11, 27, 58, 0.5);
-  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1.5px solid rgba(11, 27, 58, 0.75);
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
 }
-
-.wp-item.is-active .wp-dot,
-.wp-item:hover .wp-dot {
+.wp-dot.is-active i {
   background: var(--cyan);
   transform: scale(1.38);
   box-shadow: 0 0 12px var(--cyan);
 }
 
-/* ---- Explore 3D HUD ---- */
+/* ---- Bottom Floating 3D Station HUD ---- */
+.station-hud {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(8, 20, 44, 0.84);
+  border: 1px solid rgba(49, 216, 255, 0.42);
+  box-shadow: 0 12px 34px rgba(4, 12, 30, 0.55);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.station-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 210px;
+  text-align: center;
+}
+#station-label {
+  font: 700 0.82rem 'Orbitron', sans-serif;
+  letter-spacing: 0.1em;
+  color: var(--cyan);
+  text-transform: uppercase;
+}
+#station-hint {
+  font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.8);
+  letter-spacing: 0.04em;
+}
+.station-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.8rem;
+  display: grid;
+  place-items: center;
+  transition: background 0.18s, border-color 0.18s, color 0.18s;
+}
+.station-btn:hover:not(:disabled) {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: rgba(49, 216, 255, 0.18);
+}
+.station-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* ---- Explore 3D Free-Look Mode ---- */
+html.explore-mode #css3d-layer,
+html.explore-mode .station-hud,
+html.explore-mode .site-footer {
+  opacity: 0;
+  pointer-events: none;
+}
+html.explore-mode #scene {
+  cursor: grab;
+}
+html.explore-mode #scene:active {
+  cursor: grabbing;
+}
+
 .explore-hud {
   position: fixed;
-  left: 50%;
   bottom: 24px;
+  left: 50%;
   transform: translateX(-50%);
-  z-index: 30;
+  z-index: 35;
   display: flex;
   align-items: center;
   gap: 14px;
-  flex-wrap: wrap;
-  justify-content: center;
   padding: 12px 18px;
   border-radius: 999px;
-  background: rgba(8, 18, 42, 0.78);
-  border: 1.5px solid rgba(49, 216, 255, 0.5);
-  box-shadow: 0 16px 40px rgba(6, 15, 36, 0.55);
+  background: rgba(8, 22, 48, 0.88);
+  border: 1px solid rgba(49, 216, 255, 0.55);
+  box-shadow: 0 14px 40px rgba(4, 12, 30, 0.55);
 }
-
-.explore-hud[hidden] {
-  display: none;
-}
-
-.explore-chip {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0 6px;
-}
-
+.explore-hud[hidden] { display: none; }
+.explore-controls { display: flex; align-items: center; gap: 8px; }
+.explore-chip { display: flex; flex-direction: column; gap: 2px; padding: 0 8px; }
 .explore-chip strong {
-  font: 800 0.84rem 'Orbitron', sans-serif;
+  font: 700 0.85rem 'Orbitron', sans-serif;
   letter-spacing: 0.1em;
   color: var(--cyan);
 }
-
 .explore-chip span {
-  font-size: 0.86rem;
-  color: rgba(235, 246, 255, 0.88);
+  font-size: 0.84rem;
+  color: rgba(255, 255, 255, 0.9);
 }
 
-.explore-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-/* ---- Hero Section ---- */
+/* ---- Hero Card inside 3D Torii Entrance ---- */
 .hero {
-  min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  padding: 9vh 4vw 28px;
   text-align: center;
 }
-
 .hero-backdrop-scrim {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 18px 28px 22px;
+  padding: 28px 34px 26px;
   border-radius: 32px;
-  background: radial-gradient(ellipse at center, rgba(10, 24, 56, 0.36) 0%, rgba(10, 24, 56, 0) 74%);
+  background: radial-gradient(ellipse at center, rgba(7, 20, 44, 0.78) 0%, rgba(7, 20, 44, 0.52) 64%, rgba(7, 20, 44, 0.24) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 24px 64px rgba(5, 14, 34, 0.55), 0 0 28px rgba(49, 216, 255, 0.18);
 }
-
 .logo {
-  width: min(36vw, 450px);
-  filter: drop-shadow(0 8px 26px rgba(11, 42, 106, 0.7)) drop-shadow(0 0 20px rgba(49, 216, 255, 0.45));
+  width: min(76%, 540px);
+  filter: drop-shadow(0 8px 26px rgba(10, 32, 80, 0.85)) drop-shadow(0 0 24px rgba(49, 216, 255, 0.65));
   animation: float 6s ease-in-out infinite;
 }
-
 .tag {
-  margin-top: 6px;
-  font: 700 clamp(1rem, 1.9vw, 1.42rem) 'Rajdhani', sans-serif;
-  letter-spacing: 0.28em;
+  margin-top: 8px;
+  font: 700 1.38rem 'Rajdhani', sans-serif;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
-  text-shadow: 0 2px 12px rgba(7, 18, 42, 0.9);
+  text-shadow: 0 2px 12px rgba(7, 20, 48, 0.96);
 }
-
 .cta {
   margin-top: 22px;
   display: flex;
@@ -390,136 +467,115 @@ html.explore-3d .waypoint-rail {
   flex-wrap: wrap;
   justify-content: center;
 }
-
 .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font: 700 0.98rem 'Rajdhani', sans-serif;
+  font: 700 0.95rem 'Rajdhani', sans-serif;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  padding: 12px 26px;
+  padding: 12px 24px;
   border-radius: 999px;
   border: 2px solid #fff;
   color: var(--ink);
   background: #fff;
   cursor: pointer;
   text-decoration: none;
-  box-shadow: 0 6px 0 rgba(11, 27, 58, 0.42);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  box-shadow: 0 5px 0 rgba(9, 24, 52, 0.55);
+  transition: transform 0.15s, box-shadow 0.15s, background 0.15s, color 0.15s;
 }
-
 .btn:hover:not(:disabled) {
   transform: translateY(2px);
-  box-shadow: 0 3px 0 rgba(11, 27, 58, 0.42);
+  box-shadow: 0 3px 0 rgba(9, 24, 52, 0.55);
 }
-
-.btn:disabled {
-  opacity: 0.85;
-  cursor: not-allowed;
-  background: #dff6ff;
-}
-
 .btn.ghost {
-  background: rgba(11, 27, 58, 0.45);
+  background: rgba(9, 22, 48, 0.55);
   color: #fff;
-  text-shadow: 0 1px 6px var(--ink);
+  text-shadow: 0 1px 6px rgba(8, 20, 44, 0.95);
 }
-
 .btn.ghost.is-cyan {
   border-color: var(--cyan);
-  color: #e8fbff;
-  background: rgba(14, 42, 84, 0.56);
+  color: #dff9ff;
+  background: rgba(8, 42, 68, 0.65);
 }
-
 .scroll {
-  display: inline-block;
-  padding: 8px 18px;
-  border-radius: 999px;
-  background: rgba(10, 22, 48, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  margin-top: 20px;
   color: #fff;
   text-decoration: none;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.26em;
   text-transform: uppercase;
   font-size: 0.78rem;
   font-weight: 700;
-  text-shadow: 0 1px 6px var(--ink);
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(8, 22, 46, 0.68);
+  border: 1px solid rgba(49, 216, 255, 0.4);
   animation: float 2.4s ease-in-out infinite;
-  transition: opacity 0.22s ease;
 }
 
-html.is-scrolled .hero .scroll {
-  opacity: 0;
+/* ---- Subtle Footer ---- */
+.site-footer {
+  position: fixed;
+  bottom: 4px;
+  left: 16px;
+  z-index: 18;
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.75);
+  text-shadow: 0 1px 6px rgba(5, 14, 34, 0.95);
   pointer-events: none;
 }
 
-/* Give generous 3D vista spacing between scrollable sections */
-main > section,
-main > #srj-mount,
-main > #portals-mount {
-  scroll-margin-top: 84px;
+/* ---- No-WebGL Graceful Fallback ---- */
+html.no-webgl body {
+  background: linear-gradient(180deg, #3c86d1 0%, #6eb5e6 35%, #234366 100%);
 }
-
-.v1-section,
-.srj-section,
-#dashboard,
-#organizers {
-  margin-bottom: 18vh !important;
-  overflow-x: clip;
+html.no-webgl #scene,
+html.no-webgl #css3d-layer,
+html.no-webgl #scroll-track,
+html.no-webgl .station-hud,
+html.no-webgl .waypoint-rail {
+  display: none !important;
 }
-
-/* Crisp glass panels without heavy 18px full-screen compositor blur stalls */
-html body main .v1-section.panel,
-html body main .srj-section.panel,
-html body main #dashboard,
-html body main #organizers {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  background-color: rgba(10, 21, 46, 0.72);
+html.no-webgl #world-source {
+  padding: 88px 4vw 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  align-items: center;
 }
-
-footer {
+html.no-webgl .site-footer {
+  position: relative;
   text-align: center;
-  padding: 26px 4vw 34px;
-  font-size: 0.82rem;
-  opacity: 0.95;
-  background: linear-gradient(transparent, rgba(8, 18, 42, 0.78));
-  text-shadow: 0 1px 8px var(--ink);
+  padding: 20px;
 }
 
 @keyframes float {
-  50% {
-    transform: translateY(-7px);
-  }
+  50% { transform: translateY(-6px); }
 }
 
 @media (max-width: 1120px) {
-  .nav-links {
-    display: none;
-  }
-  .is-menu-btn {
-    display: inline-flex;
-  }
+  .nav-links { display: none; }
+  .nav-actions .nav-pill:not(.is-explore):not(.is-menu-btn) { display: none; }
+  .nav-pill.is-menu-btn { display: inline-flex; align-items: center; }
+  .site-footer { display: none; }
 }
 
 @media (max-width: 760px) {
-  .nav {
-    padding: 10px 3.5vw;
+  .waypoint-rail { display: none; }
+  .station-hud {
+    bottom: 12px;
+    padding: 6px 10px;
+    max-width: 94vw;
   }
-  .nav-actions .nav-pill:not(.is-explore):not(.is-menu-btn) {
-    display: none;
-  }
-  .waypoint-rail {
-    display: none;
-  }
+  .station-meta { min-width: 160px; }
+  #station-hint { display: none; }
   .explore-hud {
-    width: calc(100vw - 24px);
-    border-radius: 22px;
-    bottom: 14px;
-    padding: 10px 14px;
+    flex-direction: column;
+    border-radius: 20px;
+    width: 92vw;
+    text-align: center;
+    padding: 12px 14px;
+    bottom: 12px;
   }
-  .logo {
-    width: 78vw;
+  .explore-controls {
+    flex-wrap: wrap;
+    justify-content: center;
   }
 }
