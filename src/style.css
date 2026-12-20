@@ -446,6 +446,12 @@ html.explore-3d .waypoint-rail {
   font-weight: 700;
   text-shadow: 0 1px 6px var(--ink);
   animation: float 2.4s ease-in-out infinite;
+  transition: opacity 0.22s ease;
+}
+
+html.is-scrolled .hero .scroll {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Give generous 3D vista spacing between scrollable sections */

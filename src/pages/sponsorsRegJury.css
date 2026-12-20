@@ -70,11 +70,21 @@
 
 .srj-section.srj-reveal-pending {
   opacity: 0;
-  transform: translateY(22px);
+}
+
+.srj-section.srj-reveal-pending > * {
+  transform: translateY(18px);
+}
+
+.srj-section > * {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .srj-section.is-visible {
   opacity: 1;
+}
+
+.srj-section.is-visible > * {
   transform: translateY(0);
 }
 

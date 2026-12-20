@@ -179,6 +179,11 @@ let targetScrollT = getNormalizedScrollT();
 let smoothScrollT = targetScrollT;
 let currentDpr = 1;
 
+function syncScrolledClass() {
+  document.documentElement.classList.toggle('is-scrolled', window.scrollY > 24);
+}
+syncScrolledClass();
+
 function scrollToSectionId(id) {
   const target = document.getElementById(id);
   if (!target) return;
@@ -222,6 +227,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener(
   'scroll',
   () => {
+    syncScrolledClass();
     if (!exploreMode) {
       targetScrollT = getNormalizedScrollT();
     }
