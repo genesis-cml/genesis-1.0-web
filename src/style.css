@@ -543,19 +543,21 @@ html.explore-mode #scene:active { cursor: grabbing; }
   align-items: center;
   padding: 16px 16px 18px;
   border-radius: 5px 5px 16px 16px;
-  /* Translucent Washi shrine Noren hanging cleanly between the two crimson Torii pillars */
-  background: linear-gradient(175deg, rgba(252, 248, 238, 0.88) 0%, rgba(245, 236, 218, 0.82) 100%);
-  border: 1.5px solid rgba(184, 52, 40, 0.45);
+  /* Thick handmade Japanese Khadi/Washi shrine Noren hanging cleanly between the two crimson Torii pillars */
+  background:
+    linear-gradient(175deg, rgba(244, 238, 224, 0.72) 0%, rgba(235, 226, 208, 0.68) 100%),
+    url('/textures/washi_khadi_cream.webp') center / 420px repeat;
+  border: 1.5px solid rgba(138, 42, 30, 0.48);
   border-top: 5px solid #8c2319;
   box-shadow:
-    inset 0 0 0 4px rgba(250, 244, 232, 0.48),
-    inset 0 0 0 5px rgba(180, 132, 54, 0.36),
-    0 20px 44px rgba(22, 14, 10, 0.34);
+    inset 0 0 0 4px rgba(250, 244, 232, 0.42),
+    inset 0 0 0 5px rgba(180, 132, 54, 0.42),
+    0 22px 46px rgba(22, 14, 10, 0.36);
   overflow: hidden;
 }
-.hero-editorial > *:not(.dot-ribbon-canvas) {
+.hero-editorial > *:not(.dot-ribbon-canvas):not(.washi-botanical) {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 .hero-kicker {
   display: inline-flex;
@@ -692,34 +694,85 @@ html.explore-mode #scene:active { cursor: grabbing; }
   margin: 0 !important;
   padding: 36px 40px !important;
   border-radius: 18px !important;
-  background: linear-gradient(165deg, rgba(252, 248, 238, 0.94) 0%, rgba(245, 236, 218, 0.92) 100%) !important;
+  background:
+    linear-gradient(168deg, rgba(244, 238, 224, 0.52) 0%, rgba(232, 222, 202, 0.56) 100%),
+    url('/textures/washi_khadi_cream.webp') center / 520px repeat !important;
   color: var(--sumi) !important;
-  border: 1px solid rgba(38, 28, 20, 0.18) !important;
+  border: 1.5px solid rgba(74, 56, 38, 0.28) !important;
   box-shadow:
-    inset 0 0 0 6px rgba(250, 244, 232, 0.55),
-    inset 0 0 0 7px rgba(180, 132, 54, 0.28),
-    0 28px 68px rgba(20, 14, 10, 0.34) !important;
+    inset 0 0 36px rgba(140, 114, 82, 0.16),
+    inset 0 0 0 6px rgba(250, 244, 232, 0.46),
+    inset 0 0 0 7px rgba(180, 132, 54, 0.34),
+    0 28px 68px rgba(20, 14, 10, 0.36) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   font-family: var(--font-sans) !important;
   overflow: hidden;
 }
 
-/* Interactive flowing parting-dot halftone canvas mounted inside every 3D panel */
+/* 5 Handmade Japanese Khadi / Washi Paper Varieties across stations */
+.world-panel .washi-var-0 {
+  background:
+    linear-gradient(165deg, rgba(244, 238, 226, 0.42) 0%, rgba(232, 223, 206, 0.46) 100%),
+    url('/textures/washi_khadi_cream.webp') center / 520px repeat !important;
+}
+.world-panel .washi-var-1 {
+  background:
+    linear-gradient(165deg, rgba(238, 232, 214, 0.46) 0%, rgba(224, 216, 194, 0.50) 100%),
+    url('/textures/washi_khadi_tea.webp') center / 500px repeat !important;
+  border-top: 3px solid rgba(63, 106, 82, 0.55) !important;
+}
+.world-panel .washi-var-2 {
+  background:
+    linear-gradient(165deg, rgba(246, 236, 228, 0.44) 0%, rgba(236, 220, 208, 0.48) 100%),
+    url('/textures/washi_khadi_sakura.webp') center / 510px repeat !important;
+  border-top: 3px solid rgba(184, 52, 40, 0.55) !important;
+}
+.world-panel .washi-var-3 {
+  background:
+    linear-gradient(165deg, rgba(236, 229, 212, 0.45) 0%, rgba(220, 211, 190, 0.50) 100%),
+    url('/textures/washi_khadi_tea.webp') top left / 480px repeat !important;
+  border-top: 3px solid rgba(180, 132, 54, 0.62) !important;
+}
+.world-panel .washi-var-4 {
+  background:
+    linear-gradient(165deg, rgba(246, 239, 234, 0.44) 0%, rgba(235, 222, 216, 0.48) 100%),
+    url('/textures/washi_khadi_sakura.webp') bottom right / 520px repeat !important;
+  border-top: 3px solid rgba(184, 52, 40, 0.46) !important;
+}
+
+/* Delicate hand-painted Sumi-e botanical corner art on each Washi page */
+.washi-botanical {
+  position: absolute;
+  width: 240px;
+  height: auto;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.72;
+}
+.washi-botanical.is-tr { top: -4px; right: -4px; }
+.washi-botanical.is-br { bottom: -4px; right: -4px; }
+.washi-botanical.is-bl { bottom: -4px; left: -4px; }
+.world-panel.is-hero .washi-botanical {
+  width: 155px;
+  opacity: 0.62;
+}
+
+/* Interactive flowing parting-dot halftone canvas mounted inside desktop 3D panels */
 .dot-ribbon-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 0;
+  z-index: 1;
   border-radius: inherit;
 }
-.world-panel .panel > *:not(.dot-ribbon-canvas),
-.world-panel #dashboard > *:not(.dot-ribbon-canvas),
-.world-panel #organizers > *:not(.dot-ribbon-canvas) {
+.world-panel .panel > *:not(.dot-ribbon-canvas):not(.washi-botanical),
+.world-panel #dashboard > *:not(.dot-ribbon-canvas):not(.washi-botanical),
+.world-panel #organizers > *:not(.dot-ribbon-canvas):not(.washi-botanical) {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 
 /* Typography overhaul across all modules */
@@ -1040,7 +1093,7 @@ html.no-webgl .site-footer {
 }
 
 /* =========================================================================
-   MOBILE-FIRST ZERO-JANK NATIVE SHEET MODE (Skips CSS3D matrix3d on Phones)
+   MOBILE 3D WORLD-SPACE TUNING (Real Fixed 3D Panels + Clean Touch Controls)
    ========================================================================= */
 html.is-mobile .nav {
   padding: 0 12px;
@@ -1068,76 +1121,17 @@ html.is-mobile .station-btn {
   height: 42px;
   font-size: 1rem;
 }
-
-/* Native GPU-composited Washi sheets (100% crisp, buttery native touch scrolling) */
-html.is-mobile #css3d-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 12;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 64px 12px 76px;
-}
-html.is-mobile .world-panel {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  width: min(92vw, 460px) !important;
-  max-height: calc(100dvh - 144px);
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translate3d(-50%, calc(-50% + 20px), 0) scale(0.97);
-  transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s;
-  will-change: opacity, transform;
-}
-html.is-mobile .world-panel.is-mobile-visible {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translate3d(-50%, -50%, 0) scale(1);
-}
-html.is-mobile .world-panel.is-hero {
-  width: min(74vw, 300px) !important;
-  max-height: none;
-  top: 47.5%;
-}
-html.is-mobile .hero-kicker {
-  white-space: nowrap;
-  font-size: 0.56rem;
-  letter-spacing: 0.11em;
-  padding: 4px 10px;
-  margin-bottom: 6px;
-}
-html.is-mobile .torii-cord {
-  height: 12px;
-}
-html.is-mobile .world-panel-badge {
-  align-self: flex-start;
-  margin-bottom: 8px;
-  font-size: 0.68rem;
-  padding: 5px 12px;
-}
 html.is-mobile .world-panel-scroll {
-  max-height: calc(100dvh - 186px);
-  overflow-y: auto;
-  overflow-x: hidden;
+  max-height: 540px;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  border-radius: 16px;
 }
-html.is-mobile .world-panel.is-hero .world-panel-scroll {
-  max-height: none;
-  overflow: visible;
+html.is-mobile .washi-botanical {
+  width: 150px;
 }
 
-/* Single-column touch-friendly layout inside mobile Washi sheets */
+/* Single-column touch-friendly layout inside mobile 3D Washi panels */
 html.is-mobile .v1-domains-grid,
 html.is-mobile .v1-prizes-grid,
 html.is-mobile .v1-bounties-grid,
@@ -1153,6 +1147,16 @@ html.is-mobile .world-panel h2,
 html.is-mobile .world-panel .srj-title,
 html.is-mobile .world-panel .pq-title {
   font-size: 1.45rem !important;
+}
+html.is-mobile .hero-kicker {
+  white-space: nowrap;
+  font-size: 0.56rem;
+  letter-spacing: 0.11em;
+  padding: 4px 10px;
+  margin-bottom: 6px;
+}
+html.is-mobile .torii-cord {
+  height: 12px;
 }
 html.is-mobile .hero-editorial {
   padding: 12px 12px 13px;

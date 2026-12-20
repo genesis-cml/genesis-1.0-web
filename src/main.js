@@ -17,6 +17,7 @@ import {
 } from './scene/shogunateScene.js';
 import { soundEngine } from './utils/soundEngine.js';
 import { DotFieldManager } from './utils/dotFieldUi.js';
+import { decorateWashiPaper } from './utils/washiBotanicals.js';
 
 const dotFields = new DotFieldManager();
 
@@ -176,6 +177,11 @@ const isMobileDevice =
   /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 document.documentElement.classList.toggle('is-mobile', isMobileDevice);
 
+// Disable audio completely on phones to prevent touch-audio bugs
+if (isMobileDevice) {
+  soundEngine.setEnabled(false);
+}
+
 const canvas = document.getElementById('scene');
 const css3dContainer = document.getElementById('css3d-layer');
 const loaderEl = document.getElementById('loader');
@@ -214,7 +220,10 @@ let cssRenderer = null;
 const worldPanels = [];
 
 function getPanelCssWidth(station, w) {
-  return w <= 760 ? Math.max(320, Math.min(Math.round(w * 0.94), 420)) : station.width;
+  if (w <= 760) {
+    return station.id === 'hero' ? 340 : 390;
+  }
+  return station.width;
 }
 
 function computePanelScale(station, w, h) {
@@ -225,23 +234,24 @@ function computePanelScale(station, w, h) {
   const visH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
   const visW = visH * aspect;
 
-  // Responsive fill: Hero hangs strictly inside the two Crimson Torii pillars (~20.5% width); other stations ~62%
+  // Responsive fill: fixed in 3D space on BOTH desktop & mobile with generous castle vista visible around each panel
   const isMobile = w <= 760;
   const cssW = getPanelCssWidth(station, w);
-  const desktopFill = station.id === 'hero' ? Math.min(visW * 0.205, visH * 0.36) : Math.min(visW * 0.62, visH * 1.04);
-  const targetCssW = isMobile ? visW * 0.92 : desktopFill;
+  const desktopFill = station.id === 'hero' ? Math.min(visW * 0.205, visH * 0.36) : Math.min(visW * 0.56, visH * 0.96);
+  const mobileFill = station.id === 'hero' ? Math.min(visW * 0.62, visH * 0.44) : Math.min(visW * 0.78, visH * 0.62);
+  const targetCssW = isMobile ? mobileFill : desktopFill;
   return targetCssW / cssW;
 }
 
 if (renderer && css3dContainer) {
-  if (!isMobileDevice) {
-    cssRenderer = new CSS3DRenderer();
-    cssRenderer.setSize(initSize.w, initSize.h);
-    cssRenderer.domElement.style.position = 'absolute';
-    cssRenderer.domElement.style.inset = '0';
-    cssRenderer.domElement.style.pointerEvents = 'none';
-    css3dContainer.appendChild(cssRenderer.domElement);
-  }
+  // Always use real world-space CSS3DRenderer on BOTH Desktop and Mobile so panels stay
+  // physically bolted to their 3D landmarks while only the camera travels between them!
+  cssRenderer = new CSS3DRenderer();
+  cssRenderer.setSize(initSize.w, initSize.h);
+  cssRenderer.domElement.style.position = 'absolute';
+  cssRenderer.domElement.style.inset = '0';
+  cssRenderer.domElement.style.pointerEvents = 'none';
+  css3dContainer.appendChild(cssRenderer.domElement);
 
   const worldSource = document.getElementById('world-source');
 
@@ -255,9 +265,7 @@ if (renderer && css3dContainer) {
     const wrapper = document.createElement('div');
     wrapper.className = `world-panel${station.id === 'hero' ? ' is-hero' : ''}`;
     wrapper.dataset.stationId = station.id;
-    if (!isMobileDevice) {
-      wrapper.style.width = `${getPanelCssWidth(station, initSize.w)}px`;
-    }
+    wrapper.style.width = `${getPanelCssWidth(station, initSize.w)}px`;
 
     if (station.id !== 'hero') {
       const badge = document.createElement('div');
@@ -271,57 +279,48 @@ if (renderer && css3dContainer) {
     scrollBox.appendChild(secEl);
     wrapper.appendChild(scrollBox);
 
-    // Mount interactive flowing parting-dot halftone canvas inside every panel
-    const dotHost =
+    // Apply thick Japanese Khadi/Washi handmade paper texture + unique botanical variety per page
+    const paperHost =
       station.id === 'hero'
         ? secEl.querySelector('.hero-editorial')
         : secEl.matches('.panel, #dashboard, #organizers')
           ? secEl
           : secEl.querySelector('.panel, #dashboard, #organizers');
-    if (dotHost) {
-      dotFields.attach(station.id, dotHost, {
-        variant: station.id === 'hero' ? 'hero' : 'panel',
-        isMobile: isMobileDevice,
-      });
+    if (paperHost) {
+      decorateWashiPaper(paperHost, idx);
+      // Desktop only: mount interactive parting-dot halftone canvas (disabled on phones to avoid touch bugs)
+      if (!isMobileDevice) {
+        dotFields.attach(station.id, paperHost, {
+          variant: station.id === 'hero' ? 'hero' : 'panel',
+          isMobile: false,
+        });
+      }
     }
 
-    if (isMobileDevice) {
-      css3dContainer.appendChild(wrapper);
-      worldPanels.push({
-        idx,
-        station,
-        wrapper,
-        scrollBox,
-        obj: null,
-        baseY: 0,
-        baseScale: 1,
-      });
-    } else {
-      const obj = new CSS3DObject(wrapper);
-      obj.position.set(
-        station.panelPos[0] * CSS_UNIT,
-        station.panelPos[1] * CSS_UNIT,
-        station.panelPos[2] * CSS_UNIT
-      );
-      obj.lookAt(
-        station.panelLook[0] * CSS_UNIT,
-        station.panelLook[1] * CSS_UNIT,
-        station.panelLook[2] * CSS_UNIT
-      );
-      const baseScale = computePanelScale(station, initSize.w, initSize.h);
-      obj.scale.setScalar(baseScale);
-      cssScene.add(obj);
+    const obj = new CSS3DObject(wrapper);
+    obj.position.set(
+      station.panelPos[0] * CSS_UNIT,
+      station.panelPos[1] * CSS_UNIT,
+      station.panelPos[2] * CSS_UNIT
+    );
+    obj.lookAt(
+      station.panelLook[0] * CSS_UNIT,
+      station.panelLook[1] * CSS_UNIT,
+      station.panelLook[2] * CSS_UNIT
+    );
+    const baseScale = computePanelScale(station, initSize.w, initSize.h);
+    obj.scale.setScalar(baseScale);
+    cssScene.add(obj);
 
-      worldPanels.push({
-        idx,
-        station,
-        wrapper,
-        scrollBox,
-        obj,
-        baseY: station.panelPos[1] * CSS_UNIT,
-        baseScale,
-      });
-    }
+    worldPanels.push({
+      idx,
+      station,
+      wrapper,
+      scrollBox,
+      obj,
+      baseY: station.panelPos[1] * CSS_UNIT,
+      baseScale,
+    });
   });
 
   if (worldSource) {
@@ -457,7 +456,7 @@ addEventListener(
   { passive: false }
 );
 
-// Touch swipe 1-gesture = 1-page on mobile + gentle dot-field ripple
+// Touch swipe 1-gesture = 1-page on mobile (zero cursor/dot interaction on phones)
 let touchStartX = 0;
 let touchStartY = 0;
 let touchStartScrollTop = 0;
@@ -472,18 +471,6 @@ addEventListener(
     touchStartY = t.clientY;
     touchScrollBox = e.target?.closest?.('.world-panel-scroll') || null;
     touchStartScrollTop = touchScrollBox ? touchScrollBox.scrollTop : 0;
-  },
-  { passive: true }
-);
-
-addEventListener(
-  'touchmove',
-  (e) => {
-    const t = e.touches[0];
-    if (!t) return;
-    if (!exploreMode) {
-      dotFields.onPointerMove(t.clientX, t.clientY);
-    }
   },
   { passive: true }
 );
@@ -510,32 +497,36 @@ addEventListener(
   { passive: true }
 );
 
-// Sound toggle + unlock badge + global UI hover/click Japanese koto audio
-soundEngine.onUnlock(() => {
-  if (soundToggleBtn) {
+// Sound toggle + global UI hover/click Japanese koto audio (Desktop ONLY — disabled on phones)
+if (isMobileDevice) {
+  if (soundToggleBtn) soundToggleBtn.style.display = 'none';
+} else {
+  soundEngine.onUnlock(() => {
+    if (soundToggleBtn) {
+      soundToggleBtn.classList.remove('is-locked');
+      soundToggleBtn.textContent = soundEngine.enabled ? 'SFX · KOTO' : 'SFX · OFF';
+    }
+  });
+
+  soundToggleBtn?.addEventListener('click', () => {
+    const on = soundEngine.toggle();
     soundToggleBtn.classList.remove('is-locked');
-    soundToggleBtn.textContent = soundEngine.enabled ? 'SFX · KOTO' : 'SFX · OFF';
-  }
-});
+    soundToggleBtn.setAttribute('aria-pressed', String(on));
+    soundToggleBtn.textContent = on ? 'SFX · KOTO' : 'SFX · OFF';
+  });
 
-soundToggleBtn?.addEventListener('click', () => {
-  const on = soundEngine.toggle();
-  soundToggleBtn.classList.remove('is-locked');
-  soundToggleBtn.setAttribute('aria-pressed', String(on));
-  soundToggleBtn.textContent = on ? 'SFX · KOTO' : 'SFX · OFF';
-});
+  document.addEventListener('pointerover', (e) => {
+    if (e.target?.closest?.('a, button, .v1-domain-card, .v1-prize-card, .v1-bounty-card, .pq-team-btn')) {
+      soundEngine.playHover();
+    }
+  });
 
-document.addEventListener('pointerover', (e) => {
-  if (e.target?.closest?.('a, button, .v1-domain-card, .v1-prize-card, .v1-bounty-card, .pq-team-btn')) {
-    soundEngine.playHover();
-  }
-});
-
-document.addEventListener('click', (e) => {
-  if (e.target?.closest?.('a, button')) {
-    soundEngine.playClick();
-  }
-});
+  document.addEventListener('click', (e) => {
+    if (e.target?.closest?.('a, button')) {
+      soundEngine.playClick();
+    }
+  });
+}
 
 function scrollToSectionId(id) {
   const idx = STATIONS.findIndex((s) => s.id === id);
@@ -737,10 +728,12 @@ if (renderer) {
   // ---- Pointer Parallax + Explore 3D Free-Look ----
   const mouse = { x: 0, y: 0 };
   addEventListener('pointermove', (e) => {
-    mouse.x = (e.clientX / innerWidth - 0.5) * 2;
-    mouse.y = (e.clientY / innerHeight - 0.5) * 2;
-    soundEngine.playMoveTick(e.clientX, e.clientY);
-    dotFields.onPointerMove(e.clientX, e.clientY);
+    if (!isMobileDevice) {
+      mouse.x = (e.clientX / innerWidth - 0.5) * 2;
+      mouse.y = (e.clientY / innerHeight - 0.5) * 2;
+      soundEngine.playMoveTick(e.clientX, e.clientY);
+      dotFields.onPointerMove(e.clientX, e.clientY);
+    }
     if (exploreMode && isDragging) {
       orbitYaw = dragBaseYaw - (e.clientX - dragStartX) * 0.0055;
       orbitPitch = THREE.MathUtils.clamp(dragBasePitch - (e.clientY - dragStartY) * 0.004, -0.58, 0.72);
@@ -767,17 +760,19 @@ if (renderer) {
     cssRenderer?.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    if (!isMobileDevice) {
-      for (const wp of worldPanels) {
-        wp.wrapper.style.width = `${getPanelCssWidth(wp.station, w)}px`;
-        wp.baseScale = computePanelScale(wp.station, w, h);
+    for (const wp of worldPanels) {
+      wp.wrapper.style.width = `${getPanelCssWidth(wp.station, w)}px`;
+      wp.baseScale = computePanelScale(wp.station, w, h);
+      if (wp.obj) {
+        wp.obj.position.y = wp.baseY;
+        wp.obj.scale.setScalar(wp.baseScale);
       }
     }
-    dotFields.onResize();
+    if (!isMobileDevice) dotFields.onResize();
   }
   addEventListener('resize', handleResize);
 
-  // ---- Main Render Loop (60 FPS Adaptive DPR + Synced WebGL & CSS3D / Mobile Native Sheet) ----
+  // ---- Main Render Loop (60 FPS Adaptive DPR + Fixed World-Space 3D Panels on PC & Mobile) ----
   const camPos = new THREE.Vector3();
   const camLook = new THREE.Vector3();
   const lookDir = new THREE.Vector3();
@@ -789,19 +784,13 @@ if (renderer) {
   let slowFrames = 0;
   let fastFrames = 0;
 
+  // Panels stay 100% FIXED at their 3D landmarks (position & scale NEVER move!).
+  // Current AND upcoming panels ahead along the castle path remain physically visible in 3D space
+  // so you watch the camera glide directly up to the next page already sitting at its spot.
   function updateWorldPanels(smoothStation) {
-    if (isMobileDevice) {
-      for (const wp of worldPanels) {
-        const isCurrent = !exploreMode && wp.idx === activeStationIdx;
-        wp.wrapper.classList.toggle('is-mobile-visible', isCurrent);
-        wp.wrapper.classList.toggle('is-active', isCurrent);
-      }
-      return;
-    }
-
     if (exploreMode) {
       for (const wp of worldPanels) {
-        wp.obj.visible = false;
+        if (wp.obj) wp.obj.visible = false;
         wp.wrapper.style.opacity = '0';
         wp.wrapper.classList.remove('is-active');
       }
@@ -809,37 +798,35 @@ if (renderer) {
     }
 
     for (const wp of worldPanels) {
-      const delta = smoothStation - wp.idx; // <0 approaching, 0 at building, >0 passing behind camera
-      const absD = Math.abs(delta);
+      const delta = smoothStation - wp.idx; // <0 ahead of camera, 0 at landmark, >0 passed behind camera
 
-      if (absD > 0.92) {
-        wp.obj.visible = false;
+      // Keep current station AND up to 3 upcoming stations ahead visibly standing in the 3D world!
+      // Only hide once well behind the camera (delta > 0.42) or too far downrange (delta < -3.2).
+      if (delta > 0.42 || delta < -3.2) {
+        if (wp.obj) wp.obj.visible = false;
         wp.wrapper.classList.remove('is-active');
         continue;
       }
 
-      wp.obj.visible = true;
-
-      // Smooth fade-in as camera arrives at the building; fade-out as panel rushes past camera
-      let alpha;
-      if (delta < 0) {
-        // Approaching: pops up smoothly from -0.82 -> -0.12
-        alpha = THREE.MathUtils.smoothstep(delta, -0.82, -0.12);
-      } else {
-        // Scrolling past: panel comes towards camera and glides past cleanly
-        alpha = 1.0 - THREE.MathUtils.smoothstep(delta, 0.12, 0.44);
+      if (wp.obj) {
+        wp.obj.visible = true;
+        // Strictly anchored to its exact 3D spot — zero vertical floating or artificial zoom!
+        wp.obj.position.y = wp.baseY;
+        wp.obj.scale.setScalar(wp.baseScale);
       }
 
-      // Subtle rise + pop-in scale as you approach each building
-      const arriveT = THREE.MathUtils.smoothstep(delta, -0.85, 0.0);
-      const scaleMul = delta < 0 ? 0.84 + 0.16 * arriveT : 1.0 + Math.min(delta, 0.5) * 0.06;
-      const yLift = delta < 0 ? (1.0 - arriveT) * (-1.4 * CSS_UNIT) : 0;
+      let alpha;
+      if (delta < 0) {
+        // Upcoming pages are ALREADY physically visible sitting further down the castle path
+        alpha = THREE.MathUtils.smoothstep(delta, -3.2, -1.35) * 0.78 + 0.22 * THREE.MathUtils.smoothstep(delta, -1.1, -0.08);
+      } else {
+        // Smoothly fades only as the camera passes right through/past the panel
+        alpha = 1.0 - THREE.MathUtils.smoothstep(delta, 0.14, 0.42);
+      }
 
-      wp.obj.position.y = wp.baseY + yLift;
-      wp.obj.scale.setScalar(wp.baseScale * scaleMul);
       wp.wrapper.style.opacity = alpha.toFixed(3);
 
-      const isInteractive = absD < 0.35 && alpha > 0.65;
+      const isInteractive = Math.abs(delta) < 0.35 && alpha > 0.72;
       wp.wrapper.classList.toggle('is-active', isInteractive);
     }
   }
@@ -905,7 +892,7 @@ if (renderer) {
     }
 
     updateWorldPanels(smoothStation);
-    if (!exploreMode) {
+    if (!exploreMode && !isMobileDevice) {
       dotFields.tick(t);
     }
 
