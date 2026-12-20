@@ -12,6 +12,7 @@ class DotFieldInstance {
   constructor(hostEl, options = {}) {
     this.hostEl = hostEl;
     this.variant = options.variant || 'panel'; // 'panel' | 'hero'
+    this.isMobile = !!options.isMobile;
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'dot-ribbon-canvas';
     this.canvas.setAttribute('aria-hidden', 'true');
@@ -22,34 +23,36 @@ class DotFieldInstance {
 
     this.width = 0;
     this.height = 0;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    this.dpr = this.isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
 
     this.pointer = { x: -9999, y: -9999, active: false, strength: 0 };
     this.dots = [];
     this.crosshairs = [];
     this.lastRebuildKey = '';
+    this.needsStaticDraw = true;
 
     this._rebuildGeometry();
   }
 
   _rebuildGeometry() {
     const rect = this.hostEl.getBoundingClientRect();
-    const w = Math.max(240, Math.round(this.hostEl.clientWidth || rect.width || 600));
-    const h = Math.max(180, Math.round(this.hostEl.clientHeight || rect.height || 420));
+    const w = Math.max(220, Math.round(this.hostEl.clientWidth || rect.width || 360));
+    const h = Math.max(160, Math.round(this.hostEl.clientHeight || rect.height || 320));
     const key = `${w}x${h}`;
     if (key === this.lastRebuildKey && this.dots.length > 0) return;
     this.lastRebuildKey = key;
+    this.needsStaticDraw = true;
 
     this.width = w;
     this.height = h;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    this.dpr = this.isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
 
     // Build flowing ribbon of parallel halftone dot streams matching the reference aesthetic
     const isHero = this.variant === 'hero';
-    const cols = isHero ? 42 : 62;
-    const rows = isHero ? 13 : 16;
+    const cols = this.isMobile ? (isHero ? 26 : 32) : (isHero ? 42 : 62);
+    const rows = this.isMobile ? (isHero ? 9 : 10) : (isHero ? 13 : 16);
     const dots = [];
 
     for (let c = 0; c < cols; c++) {
@@ -130,6 +133,12 @@ class DotFieldInstance {
   render(timeSec) {
     if (!this.ctx) return;
     this._rebuildGeometry();
+
+    // On mobile, skip redrawing completely when idle (0 CPU/frame unless touched or resized)
+    if (this.isMobile && !this.needsStaticDraw && !this.pointer.active && this.pointer.strength < 0.015) {
+      return;
+    }
+    this.needsStaticDraw = false;
 
     const ctx = this.ctx;
     const w = this.width;
@@ -260,6 +269,8 @@ export class DotFieldManager {
       const prev = this.instances.get(this.activeStationId);
       prev?.clearPointer();
       this.activeStationId = stationId;
+      const next = this.instances.get(stationId);
+      if (next) next.needsStaticDraw = true;
     }
   }
 

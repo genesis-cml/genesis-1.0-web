@@ -18,7 +18,7 @@ import {
  *
  * Optionally attaches a 50%-thinned distance LOD (>55m) for dense tiny foliage blades.
  */
-function splitMeshForFrustumCulling(mesh, gridX, gridZ, { withFoliageLod = false } = {}) {
+function splitMeshForFrustumCulling(mesh, gridX, gridZ, { withFoliageLod = false, lodDist = 55 } = {}) {
   const geo = mesh.geometry;
   const pos = geo.attributes.position;
   if (!pos || !geo.index) return null;
@@ -99,7 +99,7 @@ function splitMeshForFrustumCulling(mesh, gridX, gridZ, { withFoliageLod = false
 
       const lod = new THREE.LOD();
       lod.addLevel(chunkMesh, 0);
-      lod.addLevel(lodMesh, 55);
+      lod.addLevel(lodMesh, lodDist);
       group.add(lod);
     } else {
       group.add(chunkMesh);
@@ -116,7 +116,7 @@ function splitMeshForFrustumCulling(mesh, gridX, gridZ, { withFoliageLod = false
  * backlit sakura foliage, animated stylized moat water, and spatial chunking
  * for accurate behind-camera & side-cone frustum culling.
  */
-export function styleShogunateCastle(gltfScene, sunDir) {
+export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {}) {
   let waterNormalTex = null;
   const meshesToSplit = [];
 
@@ -127,7 +127,7 @@ export function styleShogunateCastle(gltfScene, sunDir) {
     const map = srcMat.map || null;
     if (map) {
       map.colorSpace = THREE.SRGBColorSpace;
-      map.anisotropy = 4;
+      map.anisotropy = isMobile ? 1 : 4;
     }
 
     // Ensure accurate bounding sphere for Three.js frustum culling (behind camera & left/right sides)
@@ -186,7 +186,7 @@ export function styleShogunateCastle(gltfScene, sunDir) {
         windStrength: 0.38,
       });
       o.castShadow = false;
-      o.receiveShadow = true;
+      o.receiveShadow = !isMobile;
       meshesToSplit.push({ mesh: o, gx: 2, gz: 2, withFoliageLod: true });
       return;
     }
@@ -207,7 +207,7 @@ export function styleShogunateCastle(gltfScene, sunDir) {
         windStrength: 0.36,
       });
       o.castShadow = false;
-      o.receiveShadow = true;
+      o.receiveShadow = !isMobile;
       meshesToSplit.push({ mesh: o, gx: 3, gz: 2, withFoliageLod: true });
       return;
     }
@@ -300,10 +300,11 @@ export function styleShogunateCastle(gltfScene, sunDir) {
   });
 
   // Perform spatial splitting after traversal so parent hierarchies stay clean
+  const lodDist = isMobile ? 28 : 55;
   for (const { mesh, gx, gz, withFoliageLod } of meshesToSplit) {
     const parent = mesh.parent;
     if (!parent) continue;
-    const chunkGroup = splitMeshForFrustumCulling(mesh, gx, gz, { withFoliageLod });
+    const chunkGroup = splitMeshForFrustumCulling(mesh, gx, gz, { withFoliageLod, lodDist });
     if (chunkGroup) {
       parent.add(chunkGroup);
       parent.remove(mesh);
@@ -316,7 +317,7 @@ export function styleShogunateCastle(gltfScene, sunDir) {
 /**
  * 3 layered Ghibli distant mountain ridge rings surrounding the Shogunate ocean horizon.
  */
-export function buildHorizonMountains() {
+export function buildHorizonMountains({ isMobile = false } = {}) {
   const group = new THREE.Group();
   const rings = [
     { radius: 175, baseH: -5, peakH: 38, baseCol: 0x5c8fb8, peakCol: 0x8bbde0, seed: 1.2 },
@@ -325,7 +326,7 @@ export function buildHorizonMountains() {
   ];
 
   for (const ring of rings) {
-    const segs = 120;
+    const segs = isMobile ? 48 : 120;
     const positions = [];
     const normals = [];
     const uvs = [];
@@ -394,8 +395,8 @@ export function buildSunbeams() {
 /**
  * 100% GPU-animated S-cupped drifting sakura petals across the entire Shogunate Castle island.
  */
-export function buildShogunatePetals(count = 360) {
-  const baseGeo = new THREE.PlaneGeometry(0.46, 0.34, 4, 4);
+export function buildShogunatePetals(count = 360, { isMobile = false } = {}) {
+  const baseGeo = new THREE.PlaneGeometry(0.46, 0.34, isMobile ? 2 : 4, isMobile ? 2 : 4);
   const pos = baseGeo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
@@ -447,11 +448,11 @@ export function buildShogunatePetals(count = 360) {
 /**
  * Drifting painterly clouds & soaring Ghibli swallows high above the Shogunate Castle.
  */
-export function buildSkyLife() {
+export function buildSkyLife({ isMobile = false } = {}) {
   const group = new THREE.Group();
 
   // Clouds
-  const cloudCount = 16;
+  const cloudCount = isMobile ? 8 : 16;
   const cPlane = new THREE.PlaneGeometry(1, 1);
   const cGeo = new THREE.InstancedBufferGeometry();
   cGeo.index = cPlane.index;
@@ -476,7 +477,7 @@ export function buildSkyLife() {
   group.add(clouds);
 
   // Birds
-  const birdCount = 14;
+  const birdCount = isMobile ? 7 : 14;
   const bBase = new THREE.BufferGeometry();
   bBase.setAttribute(
     'position',

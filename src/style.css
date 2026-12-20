@@ -27,15 +27,18 @@
 html {
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background: #8ec5eb;
 }
 body {
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   font-family: var(--font-sans);
   color: var(--sumi);
   background: #8ec5eb;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 html.no-webgl,
 html.no-webgl body {
@@ -52,6 +55,7 @@ html.no-webgl body {
   height: 100%;
   z-index: 0;
   display: block;
+  touch-action: none;
 }
 
 #css3d-layer {
@@ -1012,7 +1016,7 @@ html.no-webgl .site-footer {
 @media (max-width: 760px) {
   .waypoint-rail { display: none; }
   .station-hud {
-    bottom: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
     padding: 6px 10px;
     max-width: 94vw;
   }
@@ -1024,13 +1028,155 @@ html.no-webgl .site-footer {
     width: 92vw;
     text-align: center;
     padding: 12px 14px;
-    bottom: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
   }
   .world-panel .panel,
   .world-panel .v1-section.panel,
   .world-panel .srj-section.panel,
   .world-panel #dashboard,
   .world-panel #organizers {
-    padding: 22px 18px !important;
+    padding: 20px 16px !important;
   }
+}
+
+/* =========================================================================
+   MOBILE-FIRST ZERO-JANK NATIVE SHEET MODE (Skips CSS3D matrix3d on Phones)
+   ========================================================================= */
+html.is-mobile .nav {
+  padding: 0 12px;
+  height: 54px;
+}
+html.is-mobile .brand-text {
+  font-size: 0.86rem;
+  letter-spacing: 0.14em;
+}
+html.is-mobile .nav-actions {
+  gap: 6px;
+}
+html.is-mobile .nav-explore {
+  padding: 7px 11px;
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  min-height: 36px;
+}
+html.is-mobile .waypoint-rail,
+html.is-mobile .site-footer {
+  display: none !important;
+}
+html.is-mobile .station-btn {
+  width: 42px;
+  height: 42px;
+  font-size: 1rem;
+}
+
+/* Native GPU-composited Washi sheets (100% crisp, buttery native touch scrolling) */
+html.is-mobile #css3d-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 12px 76px;
+}
+html.is-mobile .world-panel {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: min(92vw, 460px) !important;
+  max-height: calc(100dvh - 144px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(-50%, calc(-50% + 20px), 0) scale(0.97);
+  transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s;
+  will-change: opacity, transform;
+}
+html.is-mobile .world-panel.is-mobile-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(-50%, -50%, 0) scale(1);
+}
+html.is-mobile .world-panel.is-hero {
+  width: min(74vw, 300px) !important;
+  max-height: none;
+  top: 47.5%;
+}
+html.is-mobile .hero-kicker {
+  white-space: nowrap;
+  font-size: 0.56rem;
+  letter-spacing: 0.11em;
+  padding: 4px 10px;
+  margin-bottom: 6px;
+}
+html.is-mobile .torii-cord {
+  height: 12px;
+}
+html.is-mobile .world-panel-badge {
+  align-self: flex-start;
+  margin-bottom: 8px;
+  font-size: 0.68rem;
+  padding: 5px 12px;
+}
+html.is-mobile .world-panel-scroll {
+  max-height: calc(100dvh - 186px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  border-radius: 16px;
+}
+html.is-mobile .world-panel.is-hero .world-panel-scroll {
+  max-height: none;
+  overflow: visible;
+}
+
+/* Single-column touch-friendly layout inside mobile Washi sheets */
+html.is-mobile .v1-domains-grid,
+html.is-mobile .v1-prizes-grid,
+html.is-mobile .v1-bounties-grid,
+html.is-mobile .srj-tiers-grid,
+html.is-mobile .srj-jury-grid,
+html.is-mobile .pq-stats-grid,
+html.is-mobile .pq-grid,
+html.is-mobile .pq-two-col {
+  grid-template-columns: 1fr !important;
+  gap: 12px !important;
+}
+html.is-mobile .world-panel h2,
+html.is-mobile .world-panel .srj-title,
+html.is-mobile .world-panel .pq-title {
+  font-size: 1.45rem !important;
+}
+html.is-mobile .hero-editorial {
+  padding: 12px 12px 13px;
+}
+html.is-mobile .logo {
+  width: min(78%, 200px);
+}
+html.is-mobile .world-panel.is-hero .tag {
+  font-size: 0.92rem;
+  padding: 4px 11px;
+  margin-top: 7px;
+}
+html.is-mobile .world-panel.is-hero .cta {
+  margin-top: 9px;
+  gap: 6px;
+}
+html.is-mobile .world-panel.is-hero .btn-vermilion,
+html.is-mobile .world-panel.is-hero .btn-washi {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 0.62rem;
+}
+html.is-mobile .scroll {
+  margin-top: 9px;
+  font-size: 0.58rem;
+  padding: 5px 11px;
 }
