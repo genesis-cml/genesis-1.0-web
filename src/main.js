@@ -39,110 +39,110 @@ function mountPages() {
 }
 mountPages();
 
-// ---- 11 World-Space Stations inside the Japanese Shogunate Castle Map ----
-// Each station anchors its UI panel directly in 3D space beside its landmark building.
-// As you scroll, the current panel comes towards you and glides past while the camera
-// flies through the Torii gate, courtyards, pavilions, pagodas, staircase, and up to
-// the huge elevated Shogunate Castle summit.
+// ---- 11 Ceremonial Human-Scale Stations through the Shogunate Castle ----
+// Smooth, non-zigzag forward & upward pilgrimage at human eye-level (y ≈ 2.0m in lower grounds,
+// climbing the grand stone staircase to y ≈ 13m on the upper terrace, then rising to the
+// monumental 36m Shogunate Castle summit). Wide 56° cinematic lens + upward gaze makes
+// the Torii gate, pavilions, trees, and castle loom massive instead of miniature.
 const STATIONS = [
   {
     id: 'hero',
-    label: '01 · Crimson Torii Entrance',
-    camPos: [0, 8.2, 95],
-    camLook: [0, 9.2, 65],
-    panelPos: [0, 8.9, 80.5],
-    panelLook: [0, 8.2, 95],
-    width: 860,
+    label: '01 · The Crimson Torii',
+    camPos: [0, 2.0, 91],
+    camLook: [0, 6.2, 60],
+    panelPos: [0, 4.4, 79.5],
+    panelLook: [0, 2.0, 91],
+    width: 820,
   },
   {
     id: 'domains',
-    label: '02 · West Timber Hall',
-    camPos: [-5.5, 5.4, 65],
-    camLook: [-18.5, 5.2, 52],
-    panelPos: [-14.2, 5.3, 56.2],
-    panelLook: [-5.5, 5.4, 65],
-    width: 1020,
-  },
-  {
-    id: 'prizes',
-    label: '03 · East Shrine Courtyard',
-    camPos: [6.0, 5.4, 60],
-    camLook: [19.5, 5.2, 48],
-    panelPos: [14.6, 5.4, 52.0],
-    panelLook: [6.0, 5.4, 60],
-    width: 1020,
-  },
-  {
-    id: 'guidelines',
-    label: '04 · West Sakura Pavilion',
-    camPos: [-4.5, 5.6, 49],
-    camLook: [-21.0, 5.5, 36],
-    panelPos: [-15.2, 5.6, 40.5],
-    panelLook: [-4.5, 5.6, 49],
-    width: 1020,
-  },
-  {
-    id: 'timeline',
-    label: '05 · Three-Pavilion Plaza',
-    camPos: [2.5, 6.2, 48],
-    camLook: [4.5, 6.6, 30],
-    panelPos: [3.8, 6.4, 36.2],
-    panelLook: [2.5, 6.2, 48],
-    width: 960,
-  },
-  {
-    id: 'faq',
-    label: '06 · East Blossom Garden',
-    camPos: [12.5, 6.5, 45],
-    camLook: [24.0, 6.6, 30],
-    panelPos: [20.2, 6.6, 35.2],
-    panelLook: [12.5, 6.5, 45],
-    width: 960,
-  },
-  {
-    id: 'sponsors',
-    label: '07 · West 5-Story Pagoda',
-    camPos: [-16.0, 12.2, 34],
-    camLook: [-28.0, 13.0, 14],
-    panelPos: [-22.6, 12.6, 23.0],
-    panelLook: [-16.0, 12.2, 34],
-    width: 1040,
-  },
-  {
-    id: 'registration',
-    label: '08 · Grand Castle Staircase',
-    camPos: [-4.5, 9.6, 36],
-    camLook: [-2.5, 11.4, 18],
-    panelPos: [-3.2, 10.6, 24.4],
-    panelLook: [-4.5, 9.6, 36],
-    width: 960,
-  },
-  {
-    id: 'jury',
-    label: '09 · East Elevated Keep',
-    camPos: [10.5, 16.5, 32],
-    camLook: [16.5, 17.4, 12],
-    panelPos: [14.2, 17.0, 20.6],
-    panelLook: [10.5, 16.5, 32],
+    label: '02 · Outer Courtyard',
+    camPos: [-1.4, 2.0, 65],
+    camLook: [-6.5, 4.4, 46],
+    panelPos: [-4.6, 3.6, 54.0],
+    panelLook: [-1.4, 2.0, 65],
     width: 980,
   },
   {
+    id: 'prizes',
+    label: '03 · Inner Stone Avenue',
+    camPos: [1.4, 2.0, 56],
+    camLook: [6.2, 4.2, 38],
+    panelPos: [4.5, 3.5, 45.2],
+    panelLook: [1.4, 2.0, 56],
+    width: 980,
+  },
+  {
+    id: 'guidelines',
+    label: '04 · Pavilion Square',
+    camPos: [0.2, 2.1, 47],
+    camLook: [-1.5, 4.8, 26],
+    panelPos: [-0.8, 3.8, 36.2],
+    panelLook: [0.2, 2.1, 47],
+    width: 980,
+  },
+  {
+    id: 'timeline',
+    label: '05 · Sakura Crossing',
+    camPos: [-2.4, 2.3, 39],
+    camLook: [-5.5, 5.8, 19],
+    panelPos: [-4.2, 4.3, 28.4],
+    panelLook: [-2.4, 2.3, 39],
+    width: 940,
+  },
+  {
+    id: 'faq',
+    label: '06 · Foot of the Grand Steps',
+    camPos: [-3.8, 3.4, 33],
+    camLook: [-3.2, 8.2, 14],
+    panelPos: [-3.4, 6.2, 22.8],
+    panelLook: [-3.8, 3.4, 33],
+    width: 940,
+  },
+  {
+    id: 'sponsors',
+    label: '07 · Ascending the Bastion',
+    camPos: [-3.4, 7.6, 26.5],
+    camLook: [-2.0, 12.6, 8],
+    panelPos: [-2.6, 10.4, 16.5],
+    panelLook: [-3.4, 7.6, 26.5],
+    width: 1000,
+  },
+  {
+    id: 'registration',
+    label: '08 · Upper Castle Gate',
+    camPos: [-1.2, 12.6, 21.5],
+    camLook: [3.0, 15.8, 5],
+    panelPos: [1.2, 14.5, 11.8],
+    panelLook: [-1.2, 12.6, 21.5],
+    width: 940,
+  },
+  {
+    id: 'jury',
+    label: '09 · East Keep Terrace',
+    camPos: [3.2, 13.0, 17.5],
+    camLook: [7.5, 16.4, 2],
+    panelPos: [5.6, 15.0, 8.2],
+    panelLook: [3.2, 13.0, 17.5],
+    width: 960,
+  },
+  {
     id: 'dashboard',
-    label: '10 · Upper Sakura Terrace',
-    camPos: [5.5, 16.8, 22],
-    camLook: [-5.0, 17.5, 4],
-    panelPos: [-1.2, 17.2, 11.2],
-    panelLook: [5.5, 16.8, 22],
-    width: 1060,
+    label: '10 · Upper Sakura Court',
+    camPos: [2.2, 13.4, 13.5],
+    camLook: [-3.5, 20.5, -6],
+    panelPos: [-0.8, 17.0, 3.8],
+    panelLook: [2.2, 13.4, 13.5],
+    width: 1020,
   },
   {
     id: 'organizers',
-    label: '11 · Shogunate Castle Summit',
-    camPos: [10.5, 27.5, 25],
-    camLook: [-4.5, 26.8, -4],
-    panelPos: [2.2, 27.0, 12.8],
-    panelLook: [10.5, 27.5, 25],
-    width: 1060,
+    label: '11 · The Shogunate Summit',
+    camPos: [5.5, 22.5, 20.5],
+    camLook: [-3.5, 25.5, -5],
+    panelPos: [0.8, 24.4, 9.2],
+    panelLook: [5.5, 22.5, 20.5],
+    width: 1020,
   },
 ];
 
@@ -190,7 +190,7 @@ try {
 }
 
 const initSize = getSize();
-const camera = new THREE.PerspectiveCamera(46, initSize.w / initSize.h, 0.2, 520);
+const camera = new THREE.PerspectiveCamera(56, initSize.w / initSize.h, 0.2, 520);
 camera.position.set(...STATIONS[0].camPos);
 
 // ---- Build World-Space CSS3DRenderer & 3D Panels ----
@@ -198,7 +198,7 @@ camera.position.set(...STATIONS[0].camPos);
 // render at crisp ~1.0–1.3 native browser scale with zero sub-pixel matrix3d collapse.
 const CSS_UNIT = 100;
 const cssScene = new THREE.Scene();
-const cssCamera = new THREE.PerspectiveCamera(46, initSize.w / initSize.h, 1, 52000);
+const cssCamera = new THREE.PerspectiveCamera(56, initSize.w / initSize.h, 1, 52000);
 let cssRenderer = null;
 const worldPanels = [];
 
@@ -214,10 +214,10 @@ function computePanelScale(station, w, h) {
   const visH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
   const visW = visH * aspect;
 
-  // Responsive fill: ~70% width on desktop (leaves 3D buildings framing it), ~92% on mobile
+  // Responsive fill: ~62% width on desktop (keeps monumental architecture visible around it), ~92% on mobile
   const isMobile = w <= 760;
   const cssW = getPanelCssWidth(station, w);
-  const targetCssW = isMobile ? visW * 0.92 : Math.min(visW * 0.70, visH * 1.15);
+  const targetCssW = isMobile ? visW * 0.92 : Math.min(visW * 0.62, visH * 1.04);
   return targetCssW / cssW;
 }
 
@@ -643,18 +643,18 @@ if (renderer) {
       }
     }
 
-    // Time-independent exponential smoothing along the 11-station castle rail
-    const damp = 1 - Math.exp(-5.2 * dt);
+    // Time-independent silky cinema damping along the 11-station ceremonial castle path
+    const damp = 1 - Math.exp(-4.0 * dt);
     smoothScrollT += (targetScrollT - smoothScrollT) * damp;
     const smoothStation = smoothScrollT * (STATIONS.length - 1);
 
     posCurve.getPoint(smoothScrollT, camPos);
     lookCurve.getPoint(smoothScrollT, camLook);
 
-    // Subtle organic breathing + mouse 3D parallax (moves both buildings & world-space UI together!)
-    const parallaxScale = exploreMode ? 0.0 : 0.75;
+    // Subtle human-scale breathing + gentle mouse 3D parallax (moves buildings & world UI in lockstep)
+    const parallaxScale = exploreMode ? 0.0 : 0.42;
     camPos.x += mouse.x * parallaxScale;
-    camPos.y += Math.sin(t * 0.55) * 0.08 - mouse.y * (parallaxScale * 0.4);
+    camPos.y += Math.sin(t * 0.5) * 0.05 - mouse.y * (parallaxScale * 0.3);
     camera.position.copy(camPos);
 
     if (exploreMode) {

@@ -3,19 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Genesis 1.0 — Shogunate 3D Hackathon</title>
+  <title>Genesis 1.0 — Shogunate Hackathon</title>
   <link rel="icon" type="image/png" href="/genesis-logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
   <canvas id="scene"></canvas>
   <div id="css3d-layer" aria-live="polite"></div>
-  <div id="loader"><span>Entering Genesis Shogunate…</span></div>
+  <div id="loader">
+    <div class="loader-seal">創</div>
+    <span>GENESIS 1.0</span>
+    <small>Entering the Shogunate Grounds…</small>
+  </div>
 
   <header class="nav">
-    <a class="brand" href="#hero" data-nav-section="hero">GENESIS <b>1.0</b></a>
+    <a class="brand" href="#hero" data-nav-section="hero">
+      <span class="brand-seal">創</span>
+      <span class="brand-text">GENESIS <em>1.0</em></span>
+    </a>
 
     <nav class="nav-links" aria-label="Primary navigation">
       <a href="#domains" data-nav-section="domains">Domains</a>
@@ -27,14 +35,14 @@
     </nav>
 
     <div class="nav-actions">
-      <a class="nav-pill" href="#registration" data-nav-section="registration">Register</a>
-      <a class="nav-pill" href="#jury" data-nav-section="jury">Jury</a>
-      <a class="nav-pill" href="#dashboard" data-nav-section="dashboard">Team Portal</a>
-      <a class="nav-pill" href="#organizers" data-nav-section="organizers">Organizers</a>
-      <button id="explore-toggle" type="button" class="nav-pill is-explore" aria-pressed="false">
+      <a class="nav-link-sub" href="#registration" data-nav-section="registration">Register</a>
+      <a class="nav-link-sub" href="#jury" data-nav-section="jury">Jury</a>
+      <a class="nav-link-sub" href="#dashboard" data-nav-section="dashboard">Portal</a>
+      <a class="nav-link-sub" href="#organizers" data-nav-section="organizers">Ops</a>
+      <button id="explore-toggle" type="button" class="nav-explore" aria-pressed="false">
         Explore 3D
       </button>
-      <button id="mobile-menu-toggle" type="button" class="nav-pill is-menu-btn" aria-expanded="false" aria-controls="mobile-nav-drawer">
+      <button id="mobile-menu-toggle" type="button" class="nav-explore is-menu-btn" aria-expanded="false" aria-controls="mobile-nav-drawer">
         Menu
       </button>
     </div>
@@ -53,44 +61,46 @@
     </div>
   </header>
 
-  <aside id="waypoint-rail" class="waypoint-rail" aria-label="3D Shogunate Castle Waypoints"></aside>
+  <aside id="waypoint-rail" class="waypoint-rail" aria-label="Shogunate Chapters"></aside>
 
   <div id="station-hud" class="station-hud">
-    <button id="station-prev" type="button" class="station-btn" aria-label="Previous 3D Building">◀</button>
+    <button id="station-prev" type="button" class="station-btn" aria-label="Previous Chapter">←</button>
     <div class="station-meta">
-      <span id="station-label">01 · Crimson Torii Entrance</span>
-      <small id="station-hint">Scroll to fly through the castle · Drag in Explore 3D</small>
+      <span id="station-label">01 · The Crimson Torii</span>
+      <small id="station-hint">Scroll to walk the grounds</small>
     </div>
-    <button id="station-next" type="button" class="station-btn" aria-label="Next 3D Building">▶</button>
+    <button id="station-next" type="button" class="station-btn" aria-label="Next Chapter">→</button>
   </div>
 
   <div id="explore-hud" class="explore-hud" hidden>
     <div class="explore-chip">
-      <strong id="explore-zone-label">01 · Crimson Torii Entrance</strong>
-      <span>Drag to look 360° · Scroll or tap Prev/Next to fly between castle landmarks</span>
+      <strong id="explore-zone-label">01 · The Crimson Torii</strong>
+      <span>Drag to look around · Scroll or step Prev / Next to walk the castle</span>
     </div>
     <div class="explore-controls">
-      <button id="explore-prev" type="button" class="nav-pill" aria-label="Previous 3D Landmark">◀ Prev</button>
-      <button id="explore-next" type="button" class="nav-pill" aria-label="Next 3D Landmark">Next ▶</button>
-      <button id="explore-exit" type="button" class="btn">Back to Content</button>
+      <button id="explore-prev" type="button" class="station-btn" aria-label="Previous Landmark">←</button>
+      <button id="explore-next" type="button" class="station-btn" aria-label="Next Landmark">→</button>
+      <button id="explore-exit" type="button" class="btn-vermilion is-sm">Return</button>
     </div>
   </div>
 
-  <!-- Virtual scroll track drives the 3D camera journey through the 11 castle landmarks -->
   <div id="scroll-track" aria-hidden="true"></div>
 
-  <!-- Source mount container: sections are initialized here then anchored into 3D world space -->
   <main id="world-source">
     <section id="hero" class="hero" data-cam-section="hero">
-      <div class="hero-backdrop-scrim">
-        <img class="logo" src="/genesis-logo.png" alt="Genesis 1.0" />
-        <p class="tag">Where ideas begin to build the future</p>
-        <div class="cta">
-          <a class="btn" href="#registration" data-nav-section="registration">Registration · Coming Soon</a>
-          <a class="btn ghost" href="#sponsors" data-nav-section="sponsors">Partner With Us</a>
-          <button id="hero-explore-btn" type="button" class="btn ghost is-cyan">Explore 3D Castle</button>
+      <div class="hero-editorial">
+        <div class="hero-kicker">
+          <span class="hanko-dot">創世</span>
+          <span>NATIONAL HACKATHON · EDITION I</span>
         </div>
-        <a class="scroll" href="#domains" data-nav-section="domains">scroll to enter the shogunate ↓</a>
+        <img class="logo" src="/genesis-logo.png" alt="Genesis 1.0" />
+        <p class="tag">Where ideas awaken &amp; build the future</p>
+        <div class="cta">
+          <a class="btn-vermilion" href="#registration" data-nav-section="registration">Registration · Coming Soon</a>
+          <a class="btn-washi" href="#sponsors" data-nav-section="sponsors">Partner With Us</a>
+          <button id="hero-explore-btn" type="button" class="btn-washi is-subtle">Walk the Grounds</button>
+        </div>
+        <a class="scroll" href="#domains" data-nav-section="domains">Scroll to enter the gate ↓</a>
       </div>
     </section>
 
@@ -105,7 +115,7 @@
   </main>
 
   <footer class="site-footer">
-    Genesis 1.0 · Japanese Shogunate Castle 3D Environment · Stylized Ghibli Toon WebGL + World-Space 3D UI
+    GENESIS 1.0 · SHOGUNATE EDITION
   </footer>
 
   <script type="module" src="/src/main.js"></script>
