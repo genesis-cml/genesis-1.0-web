@@ -227,6 +227,21 @@ body {
   border-color: var(--vermilion);
   color: var(--washi);
 }
+.nav-explore.is-sound {
+  border-color: rgba(184, 52, 40, 0.45);
+  color: var(--vermilion);
+}
+.nav-explore.is-sound[aria-pressed='true'] {
+  background: var(--vermilion);
+  border-color: var(--vermilion);
+  color: var(--washi);
+}
+.nav-explore.is-sound[aria-pressed='false'] {
+  opacity: 0.65;
+  background: rgba(250, 244, 232, 0.84);
+  color: var(--sumi-muted);
+  border-color: var(--sumi-line);
+}
 .nav-explore.is-menu-btn {
   display: none;
 }
@@ -465,7 +480,7 @@ html.explore-mode #scene:active { cursor: grabbing; }
   background: rgba(250, 244, 232, 0.74);
 }
 
-/* ---- Hero Floating Editorial Composition (No Heavy Slop Box!) ---- */
+/* ---- Hero Blended Directly Inside the Crimson Torii Gate Arch ---- */
 .hero {
   display: flex;
   flex-direction: column;
@@ -473,10 +488,31 @@ html.explore-mode #scene:active { cursor: grabbing; }
   text-align: center;
 }
 .hero-editorial {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 20px 28px;
+  padding: 18px 20px 18px;
+  border-radius: 18px;
+  /* Blends directly into the Crimson Torii arch with zero opaque rectangle over the pillars */
+  background: radial-gradient(ellipse at 50% 58%, rgba(250, 244, 232, 0.42) 0%, rgba(250, 244, 232, 0.08) 62%, transparent 100%);
+  overflow: visible;
+}
+.hero-editorial::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgba(184, 52, 40, 0.78) 1.6px, transparent 1.6px);
+  background-size: 16px 16px;
+  -webkit-mask-image: radial-gradient(circle 140px at var(--dot-x, 50%) var(--dot-y, 50%), #000 0%, transparent 100%);
+  mask-image: radial-gradient(circle 140px at var(--dot-x, 50%) var(--dot-y, 50%), #000 0%, transparent 100%);
+  opacity: var(--dot-active, 0);
+  transition: opacity 0.25s ease;
+}
+.hero-editorial > * {
+  position: relative;
+  z-index: 1;
 }
 .hero-kicker {
   display: inline-flex;
@@ -601,12 +637,15 @@ html.explore-mode #scene:active { cursor: grabbing; }
 .world-panel .srj-section.panel,
 .world-panel #dashboard,
 .world-panel #organizers {
+  position: relative !important;
   width: 100% !important;
   max-width: 100% !important;
   margin: 0 !important;
   padding: 36px 40px !important;
   border-radius: 18px !important;
-  background: linear-gradient(165deg, rgba(252, 248, 238, 0.94) 0%, rgba(245, 236, 218, 0.92) 100%) !important;
+  background:
+    radial-gradient(circle, rgba(29, 24, 21, 0.12) 1.1px, transparent 1.1px) 0 0 / 18px 18px,
+    linear-gradient(165deg, rgba(252, 248, 238, 0.94) 0%, rgba(245, 236, 218, 0.92) 100%) !important;
   color: var(--sumi) !important;
   border: 1px solid rgba(38, 28, 20, 0.18) !important;
   box-shadow:
@@ -616,6 +655,30 @@ html.explore-mode #scene:active { cursor: grabbing; }
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   font-family: var(--font-sans) !important;
+  overflow: hidden;
+}
+
+/* Reactive dotted hover field on every 3D UI panel */
+.world-panel .panel::after,
+.world-panel #dashboard::after,
+.world-panel #organizers::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: radial-gradient(circle, rgba(184, 52, 40, 0.72) 1.8px, transparent 1.8px);
+  background-size: 18px 18px;
+  -webkit-mask-image: radial-gradient(circle 165px at var(--dot-x, -999px) var(--dot-y, -999px), #000 0%, rgba(0, 0, 0, 0.35) 55%, transparent 100%);
+  mask-image: radial-gradient(circle 165px at var(--dot-x, -999px) var(--dot-y, -999px), #000 0%, rgba(0, 0, 0, 0.35) 55%, transparent 100%);
+  opacity: var(--dot-active, 0);
+  transition: opacity 0.24s ease;
+}
+.world-panel .panel > *,
+.world-panel #dashboard > *,
+.world-panel #organizers > * {
+  position: relative;
+  z-index: 1;
 }
 
 /* Typography overhaul across all modules */

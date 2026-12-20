@@ -14,6 +14,7 @@ import {
   buildShogunatePetals,
   buildSkyLife,
 } from './scene/shogunateScene.js';
+import { soundEngine } from './utils/soundEngine.js';
 
 // ---- Mount Modular Pages under src/pages/ safely via Vite glob ----
 const pageModules = import.meta.glob('./pages/*.js', { eager: true });
@@ -48,11 +49,11 @@ const STATIONS = [
   {
     id: 'hero',
     label: '01 · The Crimson Torii',
-    camPos: [0, 2.0, 91],
-    camLook: [0, 6.2, 60],
-    panelPos: [0, 4.4, 79.5],
-    panelLook: [0, 2.0, 91],
-    width: 820,
+    camPos: [0, 2.2, 87.5],
+    camLook: [0, 5.1, 64],
+    panelPos: [0, 4.15, 74.2],
+    panelLook: [0, 2.2, 87.5],
+    width: 680,
   },
   {
     id: 'domains',
@@ -214,10 +215,11 @@ function computePanelScale(station, w, h) {
   const visH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
   const visW = visH * aspect;
 
-  // Responsive fill: ~62% width on desktop (keeps monumental architecture visible around it), ~92% on mobile
+  // Responsive fill: Hero fits cleanly inside the Torii pillars (~48% width); other stations ~62% width
   const isMobile = w <= 760;
   const cssW = getPanelCssWidth(station, w);
-  const targetCssW = isMobile ? visW * 0.92 : Math.min(visW * 0.62, visH * 1.04);
+  const desktopFill = station.id === 'hero' ? Math.min(visW * 0.48, visH * 0.78) : Math.min(visW * 0.62, visH * 1.04);
+  const targetCssW = isMobile ? visW * 0.92 : desktopFill;
   return targetCssW / cssW;
 }
 
@@ -290,6 +292,7 @@ if (renderer && css3dContainer) {
 const waypointRail = document.getElementById('waypoint-rail');
 const navLinks = [...document.querySelectorAll('[data-nav-section]')];
 const exploreToggleBtn = document.getElementById('explore-toggle');
+const soundToggleBtn = document.getElementById('sound-toggle');
 const heroExploreBtn = document.getElementById('hero-explore-btn');
 const exploreExitBtn = document.getElementById('explore-exit');
 const explorePrevBtn = document.getElementById('explore-prev');
@@ -325,11 +328,117 @@ mobileMenuToggle?.addEventListener('click', () => {
   mobileMenuToggle.setAttribute('aria-expanded', String(willOpen));
 });
 
+let targetScrollT = 0;
+let smoothScrollT = 0;
+let scrollLockUntil = 0;
+const SCROLL_STEP_COOLDOWN_MS = 740;
+
 function scrollToStation(idx, smooth = true) {
   const clamped = Math.max(0, Math.min(STATIONS.length - 1, idx));
+  const dir = Math.sign(clamped - activeStationIdx);
+  setActiveStationUi(clamped);
+  targetScrollT = clamped / (STATIONS.length - 1);
+  if (dir !== 0) soundEngine.playStep(dir);
+
+  // Sync window scroll position quietly for native scrollbar indicator
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-  const targetY = (clamped / (STATIONS.length - 1)) * maxScroll;
-  window.scrollTo({ top: targetY, behavior: smooth ? 'smooth' : 'auto' });
+  const targetY = targetScrollT * maxScroll;
+  window.scrollTo({ top: targetY, behavior: smooth ? 'auto' : 'auto' });
+}
+
+function stepStation(delta) {
+  const now = performance.now();
+  if (now < scrollLockUntil) return false;
+  const next = Math.max(0, Math.min(STATIONS.length - 1, activeStationIdx + delta));
+  if (next === activeStationIdx) return false;
+  scrollLockUntil = now + SCROLL_STEP_COOLDOWN_MS;
+  scrollToStation(next, true);
+  return true;
+}
+
+// Strict 1-scroll = 1-page wheel handler (swallows long trackpad/wheel inertia)
+addEventListener(
+  'wheel',
+  (e) => {
+    if (Math.abs(e.deltaY) < 6) return;
+    // Allow internal scrolling inside a tall 3D panel before advancing to next station
+    const scrollBox = e.target?.closest?.('.world-panel-scroll');
+    if (scrollBox && scrollBox.scrollHeight > scrollBox.clientHeight + 2) {
+      const atTop = scrollBox.scrollTop <= 1;
+      const atBottom = scrollBox.scrollTop + scrollBox.clientHeight >= scrollBox.scrollHeight - 2;
+      if ((e.deltaY < 0 && !atTop) || (e.deltaY > 0 && !atBottom)) {
+        return; // let panel scroll naturally
+      }
+    }
+    e.preventDefault();
+    stepStation(e.deltaY > 0 ? 1 : -1);
+  },
+  { passive: false }
+);
+
+// Touch swipe 1-gesture = 1-page on mobile
+let touchStartY = 0;
+addEventListener(
+  'touchstart',
+  (e) => {
+    touchStartY = e.touches[0]?.clientY ?? 0;
+  },
+  { passive: true }
+);
+addEventListener(
+  'touchend',
+  (e) => {
+    const endY = e.changedTouches[0]?.clientY ?? touchStartY;
+    const dy = touchStartY - endY;
+    if (Math.abs(dy) < 42) return;
+    const scrollBox = e.target?.closest?.('.world-panel-scroll');
+    if (scrollBox && scrollBox.scrollHeight > scrollBox.clientHeight + 2) {
+      const atTop = scrollBox.scrollTop <= 1;
+      const atBottom = scrollBox.scrollTop + scrollBox.clientHeight >= scrollBox.scrollHeight - 2;
+      if ((dy < 0 && !atTop) || (dy > 0 && !atBottom)) return;
+    }
+    stepStation(dy > 0 ? 1 : -1);
+  },
+  { passive: true }
+);
+
+// Sound toggle + global UI hover/click audio + dotted-UI cursor tracking
+soundToggleBtn?.addEventListener('click', () => {
+  const on = soundEngine.toggle();
+  soundToggleBtn.setAttribute('aria-pressed', String(on));
+  soundToggleBtn.textContent = on ? 'SFX · ON' : 'SFX · OFF';
+});
+
+document.addEventListener('pointerover', (e) => {
+  if (e.target?.closest?.('a, button, .v1-domain-card, .v1-prize-card, .v1-bounty-card, .pq-team-btn')) {
+    soundEngine.playHover();
+  }
+});
+
+document.addEventListener('click', (e) => {
+  if (e.target?.closest?.('a, button')) {
+    soundEngine.playClick();
+  }
+});
+
+// Reactive dotted matrix cursor tracking on every 3D panel
+function updateDotMatrixPointer(e) {
+  const target = e.target?.closest?.('.world-panel .panel, .world-panel #dashboard, .world-panel #organizers, .hero-editorial');
+  document.querySelectorAll('.has-dot-hover').forEach((el) => {
+    if (el !== target) {
+      el.classList.remove('has-dot-hover');
+      el.style.setProperty('--dot-active', '0');
+    }
+  });
+  if (!target) return;
+  const rect = target.getBoundingClientRect();
+  if (rect.width < 1 || rect.height < 1) return;
+  const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+  const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+  target.classList.add('has-dot-hover');
+  target.style.setProperty('--dot-x', `${xPct.toFixed(2)}%`);
+  target.style.setProperty('--dot-y', `${yPct.toFixed(2)}%`);
+  target.style.setProperty('--dot-active', '1');
 }
 
 function scrollToSectionId(id) {
@@ -413,20 +522,34 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (exploreMode) setExploreMode(false);
     closeMobileMenu();
+  } else if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+    if (!e.target?.matches?.('input, textarea, select')) {
+      e.preventDefault();
+      stepStation(1);
+    }
+  } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+    if (!e.target?.matches?.('input, textarea, select')) {
+      e.preventDefault();
+      stepStation(-1);
+    }
   }
 });
 
-// ---- Scroll Progress ----
-let targetScrollT = 0;
-let smoothScrollT = 0;
-
-function updateScrollTarget() {
-  const maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-  targetScrollT = THREE.MathUtils.clamp(window.scrollY / maxScroll, 0, 1);
-  const nearest = Math.round(targetScrollT * (STATIONS.length - 1));
-  if (nearest !== activeStationIdx) setActiveStationUi(nearest);
-}
-addEventListener('scroll', updateScrollTarget, { passive: true });
+// Keep scrollbar drag synced only when user drags the native scrollbar outside step lock
+addEventListener(
+  'scroll',
+  () => {
+    if (performance.now() < scrollLockUntil) return;
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    const ratio = THREE.MathUtils.clamp(window.scrollY / maxScroll, 0, 1);
+    const nearest = Math.round(ratio * (STATIONS.length - 1));
+    if (nearest !== activeStationIdx) {
+      setActiveStationUi(nearest);
+      targetScrollT = nearest / (STATIONS.length - 1);
+    }
+  },
+  { passive: true }
+);
 setActiveStationUi(0);
 
 if (renderer) {
@@ -522,6 +645,8 @@ if (renderer) {
   addEventListener('pointermove', (e) => {
     mouse.x = (e.clientX / innerWidth - 0.5) * 2;
     mouse.y = (e.clientY / innerHeight - 0.5) * 2;
+    soundEngine.playMoveTick(e.clientX, e.clientY);
+    updateDotMatrixPointer(e);
     if (exploreMode && isDragging) {
       orbitYaw = dragBaseYaw - (e.clientX - dragStartX) * 0.0055;
       orbitPitch = THREE.MathUtils.clamp(dragBasePitch - (e.clientY - dragStartY) * 0.004, -0.58, 0.72);
