@@ -13,48 +13,64 @@
   <div id="loader"><span>Loading Genesis…</span></div>
 
   <header class="nav">
-    <span class="brand">GENESIS <b>1.0</b></span>
-    <nav>
-      <a href="#prizes">Prizes</a>
-      <a href="#domains">Domains</a>
-      <a href="#guidelines">Guidelines</a>
-      <a href="#timeline">Timeline</a>
-      <a href="#sponsors">Sponsors</a>
-      <a href="#faq">FAQ</a>
+    <a class="brand" href="#hero" data-nav-section="hero">GENESIS <b>1.0</b></a>
+
+    <nav class="nav-links" aria-label="Primary navigation">
+      <a href="#domains" data-nav-section="domains">Domains</a>
+      <a href="#prizes" data-nav-section="prizes">Prizes</a>
+      <a href="#guidelines" data-nav-section="guidelines">Guidelines</a>
+      <a href="#timeline" data-nav-section="timeline">Timeline</a>
+      <a href="#sponsors" data-nav-section="sponsors">Sponsors</a>
+      <a href="#faq" data-nav-section="faq">FAQ</a>
     </nav>
+
+    <div class="nav-actions">
+      <a class="nav-pill" href="#registration" data-nav-section="registration">Register</a>
+      <a class="nav-pill" href="#jury" data-nav-section="jury">Jury</a>
+      <a class="nav-pill" href="#dashboard" data-nav-section="dashboard">Team Portal</a>
+      <a class="nav-pill" href="#organizers" data-nav-section="organizers">Organizers</a>
+      <button id="explore-toggle" type="button" class="nav-pill is-explore" aria-pressed="false">
+        Explore 3D
+      </button>
+    </div>
   </header>
 
+  <aside id="waypoint-rail" class="waypoint-rail" aria-label="3D Shrine Camera Waypoints"></aside>
+
+  <div id="explore-hud" class="explore-hud" hidden>
+    <div class="explore-chip">
+      <strong>Interactive 3D Shrine Mode</strong>
+      <span>Drag to look 360° · Scroll to glide along path · Click shrine/pond for sakura breeze</span>
+    </div>
+    <button id="explore-exit" type="button" class="btn">Back to Content</button>
+  </div>
+
   <main>
-    <section class="hero">
-      <img class="logo" src="/genesis-logo.png" alt="Genesis 1.0" />
-      <p class="tag">Where ideas begin to build the future</p>
-      <div class="cta">
-        <button class="btn" disabled>Registration · Coming Soon</button>
-        <a class="btn ghost" href="#sponsors">Partner With Us</a>
+    <section id="hero" class="hero" data-cam-section="hero">
+      <div class="hero-backdrop-scrim">
+        <img class="logo" src="/genesis-logo.png" alt="Genesis 1.0" />
+        <p class="tag">Where ideas begin to build the future</p>
+        <div class="cta">
+          <a class="btn" href="#registration" data-nav-section="registration">Registration · Coming Soon</a>
+          <a class="btn ghost" href="#sponsors" data-nav-section="sponsors">Partner With Us</a>
+          <button id="hero-explore-btn" type="button" class="btn ghost is-cyan">Explore 3D Valley</button>
+        </div>
       </div>
-      <div class="scroll">scroll ↓</div>
+      <a class="scroll" href="#domains" data-nav-section="domains">scroll to enter the shrine ↓</a>
     </section>
 
-    <section id="prizes" class="panel">
-      <h2>₹60K Prize Pool</h2>
-      <div class="prizes">
-        <div class="p gold"><span>1st</span><b>₹25K</b></div>
-        <div class="p"><span>2nd</span><b>₹15K</b></div>
-        <div class="p"><span>3rd</span><b>₹10K</b></div>
-        <div class="p small"><span>Best Social Impact</span><b>₹5K</b></div>
-        <div class="p small"><span>Best UI/UX · Open Innovation</span><b>₹5K</b></div>
-      </div>
-    </section>
+    <section id="domains"></section>
+    <section id="prizes"></section>
+    <section id="guidelines"></section>
+    <section id="timeline"></section>
+    <section id="faq"></section>
 
-    <section id="domains" class="panel slim"><h2>Domains</h2><p>Announcing soon.</p></section>
-    <section id="guidelines" class="panel slim"><h2>Guidelines</h2><p>Coming soon.</p></section>
-    <section id="timeline" class="panel slim"><h2>Timeline</h2><p>Coming soon.</p></section>
-    <section id="sponsors" class="panel slim"><h2>Sponsors</h2><p>Want to back Genesis?</p><button class="btn">Partner With Us</button></section>
-    <section id="faq" class="panel slim"><h2>FAQ</h2><p>Coming soon.</p></section>
+    <div id="srj-mount"></div>
+    <div id="portals-mount"></div>
   </main>
 
   <footer>
-    “Sakura tree” by TatianaDevos (CC-BY-NC-ND 4.0) · “Japanese Shrine – Torii” via Sketchfab · Cartoon &amp; Stylized HDRI Sky
+    Genesis 1.0 · “Sakura tree” by TatianaDevos (CC-BY-NC-ND 4.0) · “Japanese Shrine – Torii” via Sketchfab · Cartoon &amp; Stylized HDRI Sky
   </footer>
 
   <script type="module" src="/src/main.js"></script>
