@@ -10,13 +10,115 @@ import {
 } from '../shaders/ghibliMaterials.js';
 
 /**
+ * Splits a huge map-spanning indexed mesh into tight X/Z spatial chunks sharing the
+ * same vertex attributes (zero extra vertex RAM). Each chunk gets an exact tight
+ * bounding sphere + frustumCulled = true so Three.js automatically culls everything
+ * BEHIND the camera and outside the LEFT/RIGHT view cone — while NEVER clipping the
+ * majestic front vista!
+ *
+ * Optionally attaches a 50%-thinned distance LOD (>55m) for dense tiny foliage blades.
+ */
+function splitMeshForFrustumCulling(mesh, gridX, gridZ, { withFoliageLod = false } = {}) {
+  const geo = mesh.geometry;
+  const pos = geo.attributes.position;
+  if (!pos || !geo.index) return null;
+
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  if (!bb) return null;
+
+  const sizeX = Math.max(0.001, bb.max.x - bb.min.x);
+  const sizeZ = Math.max(0.001, bb.max.z - bb.min.z);
+  const idxArr = geo.index.array;
+  const buckets = Array.from({ length: gridX * gridZ }, () => []);
+
+  for (let i = 0; i < idxArr.length; i += 3) {
+    const a = idxArr[i];
+    const b = idxArr[i + 1];
+    const c = idxArr[i + 2];
+    const cx = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3;
+    const cz = (pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3;
+    const gx = Math.min(gridX - 1, Math.max(0, Math.floor(((cx - bb.min.x) / sizeX) * gridX)));
+    const gz = Math.min(gridZ - 1, Math.max(0, Math.floor(((cz - bb.min.z) / sizeZ) * gridZ)));
+    buckets[gz * gridX + gx].push(a, b, c);
+  }
+
+  const group = new THREE.Group();
+  group.name = `${mesh.name}_chunks`;
+  group.position.copy(mesh.position);
+  group.rotation.copy(mesh.rotation);
+  group.scale.copy(mesh.scale);
+
+  const IndexArrayCtor = pos.count > 65535 ? Uint32Array : Uint16Array;
+
+  for (let cell = 0; cell < buckets.length; cell++) {
+    const triList = buckets[cell];
+    if (triList.length === 0) continue;
+
+    // Build tight chunk geometry sharing the original attribute buffers
+    const chunkGeo = new THREE.BufferGeometry();
+    for (const [attrName, attr] of Object.entries(geo.attributes)) {
+      chunkGeo.setAttribute(attrName, attr);
+    }
+    chunkGeo.setIndex(new THREE.BufferAttribute(new IndexArrayCtor(triList), 1));
+
+    // Compute exact tight bounding box & sphere over ONLY the vertices referenced by this chunk
+    const cBox = new THREE.Box3();
+    const tmpV = new THREE.Vector3();
+    for (let i = 0; i < triList.length; i++) {
+      tmpV.fromBufferAttribute(pos, triList[i]);
+      cBox.expandByPoint(tmpV);
+    }
+    chunkGeo.boundingBox = cBox;
+    chunkGeo.boundingSphere = cBox.getBoundingSphere(new THREE.Sphere());
+
+    const chunkMesh = new THREE.Mesh(chunkGeo, mesh.material);
+    chunkMesh.name = `${mesh.name}_c${cell}`;
+    chunkMesh.castShadow = mesh.castShadow;
+    chunkMesh.receiveShadow = mesh.receiveShadow;
+    chunkMesh.frustumCulled = true;
+
+    if (withFoliageLod && triList.length >= 180) {
+      // Lightweight 50% blade-stride LOD beyond 55m (never hides foliage, just halves distant micro-blade tris)
+      const lodList = [];
+      for (let i = 0; i < triList.length; i += 6) {
+        lodList.push(triList[i], triList[i + 1], triList[i + 2]);
+      }
+      const lodGeo = new THREE.BufferGeometry();
+      for (const [attrName, attr] of Object.entries(geo.attributes)) {
+        lodGeo.setAttribute(attrName, attr);
+      }
+      lodGeo.setIndex(new THREE.BufferAttribute(new IndexArrayCtor(lodList), 1));
+      lodGeo.boundingBox = cBox.clone();
+      lodGeo.boundingSphere = chunkGeo.boundingSphere.clone();
+
+      const lodMesh = new THREE.Mesh(lodGeo, mesh.material);
+      lodMesh.castShadow = false;
+      lodMesh.receiveShadow = mesh.receiveShadow;
+      lodMesh.frustumCulled = true;
+
+      const lod = new THREE.LOD();
+      lod.addLevel(chunkMesh, 0);
+      lod.addLevel(lodMesh, 55);
+      group.add(lod);
+    } else {
+      group.add(chunkMesh);
+    }
+  }
+
+  return group;
+}
+
+/**
  * Applies tailored Ghibli stylized toon materials to all 20 meshes of the
  * Japanese Shogunate Castle GLB map, preserving crisp textures while adding
  * warm/cool stepped toon lighting, brushstroke terminators, rim highlights,
- * backlit sakura foliage, and animated stylized moat water.
+ * backlit sakura foliage, animated stylized moat water, and spatial chunking
+ * for accurate behind-camera & side-cone frustum culling.
  */
 export function styleShogunateCastle(gltfScene, sunDir) {
   let waterNormalTex = null;
+  const meshesToSplit = [];
 
   gltfScene.traverse((o) => {
     if (!o.isMesh || !o.material) return;
@@ -28,6 +130,9 @@ export function styleShogunateCastle(gltfScene, sunDir) {
       map.anisotropy = 4;
     }
 
+    // Ensure accurate bounding sphere for Three.js frustum culling (behind camera & left/right sides)
+    o.frustumCulled = true;
+
     // mesh_11: surrounding moat / ocean water
     if (name === 'mesh_11') {
       waterNormalTex = srcMat.normalMap || null;
@@ -36,15 +141,16 @@ export function styleShogunateCastle(gltfScene, sunDir) {
       o.scale.set(3.0, 1.0, 3.0);
       o.receiveShadow = false;
       o.castShadow = false;
+      o.frustumCulled = false; // Horizon ocean spans entire view
       return;
     }
 
-    // mesh_01: Sakura tree foliage canopies
+    // mesh_01: Sakura tree foliage canopies (alphaTest cutout avoids transparent sorting overdraw)
     if (name === 'mesh_1') {
       o.material = createGhibliMaterial({
         map,
         color: 0xffe4ee,
-        alphaTest: 0.36,
+        alphaTest: 0.42,
         side: THREE.DoubleSide,
         warmTint: 0xfff0e6,
         shadowTint: 0x9b669e,
@@ -58,15 +164,16 @@ export function styleShogunateCastle(gltfScene, sunDir) {
       });
       o.castShadow = true;
       o.receiveShadow = false;
+      meshesToSplit.push({ mesh: o, gx: 3, gz: 2, withFoliageLod: false });
       return;
     }
 
-    // mesh_19: Courtyard ground foliage & grass tufts
+    // mesh_19: Courtyard ground foliage & grass tufts (cutout + spatial chunks + 55m LOD)
     if (name === 'mesh_19') {
       o.material = createGhibliMaterial({
         map,
         color: 0xdff2b2,
-        alphaTest: 0.32,
+        alphaTest: 0.38,
         side: THREE.DoubleSide,
         warmTint: 0xf7ffca,
         shadowTint: 0x56826c,
@@ -80,10 +187,11 @@ export function styleShogunateCastle(gltfScene, sunDir) {
       });
       o.castShadow = false;
       o.receiveShadow = true;
+      meshesToSplit.push({ mesh: o, gx: 2, gz: 2, withFoliageLod: true });
       return;
     }
 
-    // mesh_05: Golden rice stalks in front fields
+    // mesh_05: Golden rice stalks in front fields (28.7k tris -> split so culled once behind camera!)
     if (name === 'mesh_5') {
       o.material = createGhibliMaterial({
         color: 0xe6cf58,
@@ -100,6 +208,7 @@ export function styleShogunateCastle(gltfScene, sunDir) {
       });
       o.castShadow = false;
       o.receiveShadow = true;
+      meshesToSplit.push({ mesh: o, gx: 3, gz: 2, withFoliageLod: true });
       return;
     }
 
@@ -163,6 +272,10 @@ export function styleShogunateCastle(gltfScene, sunDir) {
       });
       o.castShadow = true;
       o.receiveShadow = true;
+      if (name === 'mesh_14') {
+        // Left & right wing roofs combined -> split left/right so off-angle side is frustum-culled
+        meshesToSplit.push({ mesh: o, gx: 2, gz: 1, withFoliageLod: false });
+      }
       return;
     }
 
@@ -180,7 +293,22 @@ export function styleShogunateCastle(gltfScene, sunDir) {
     });
     o.castShadow = true;
     o.receiveShadow = true;
+    if (name === 'mesh_0' || name === 'mesh_7') {
+      // Map-wide tree trunks & courtyard walls -> split into 2x2 spatial cells
+      meshesToSplit.push({ mesh: o, gx: 2, gz: 2, withFoliageLod: false });
+    }
   });
+
+  // Perform spatial splitting after traversal so parent hierarchies stay clean
+  for (const { mesh, gx, gz, withFoliageLod } of meshesToSplit) {
+    const parent = mesh.parent;
+    if (!parent) continue;
+    const chunkGroup = splitMeshForFrustumCulling(mesh, gx, gz, { withFoliageLod });
+    if (chunkGroup) {
+      parent.add(chunkGroup);
+      parent.remove(mesh);
+    }
+  }
 
   return gltfScene;
 }

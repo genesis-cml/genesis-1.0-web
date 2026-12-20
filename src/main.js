@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { CSS3DRenderer, CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
 import { LightProbeGenerator } from 'three/examples/jsm/lights/LightProbeGenerator.js';
 
@@ -589,6 +590,9 @@ if (renderer) {
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  // Static shadow baking: Shogunate buildings & sun are static, so bake once after load (0ms/frame shadow cost!)
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = false;
 
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
@@ -627,8 +631,9 @@ if (renderer) {
   scene.add(buildShogunatePetals(360));
   scene.add(buildSkyLife());
 
-  // ---- Load Ghibli Sky & Japanese Shogunate Castle GLB ----
+  // ---- Load Ghibli Sky & Meshopt-Compressed Japanese Shogunate Castle GLB ----
   const gltfLoader = new GLTFLoader();
+  gltfLoader.setMeshoptDecoder(MeshoptDecoder);
   const texLoader = new THREE.TextureLoader();
 
   const loadGLTF = (url) => new Promise((res, rej) => gltfLoader.load(url, res, undefined, rej));
@@ -656,9 +661,12 @@ if (renderer) {
 
       scene.add(sky);
 
-      // Style & add the Shogunate Castle map
+      // Style, spatially split for behind/side frustum culling, and add the Shogunate Castle map
       const castle = styleShogunateCastle(castleGltf.scene, sunDir);
       scene.add(castle);
+
+      // Bake the static 2048x2048 directional shadow map ONCE now that the castle is in the scene
+      renderer.shadowMap.needsUpdate = true;
 
       loaderEl?.classList.add('done');
     })
@@ -851,6 +859,11 @@ if (renderer) {
       currentDpr,
       exploreMode,
       panelCount: worldPanels.length,
+      drawCalls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+      geometries: renderer.info.memory.geometries,
+      textures: renderer.info.memory.textures,
+      shadowAutoUpdate: renderer.shadowMap.autoUpdate,
     }),
   };
 }
