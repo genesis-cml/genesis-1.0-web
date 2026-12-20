@@ -3,9 +3,9 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 
 export const sharedGhibliUniforms = {
   uTime: { value: 0 },
-  uFogColor: { value: new THREE.Color(0x9fd3f2) },
-  uFogNear: { value: 68.0 },
-  uFogFar: { value: 225.0 },
+  uFogColor: { value: new THREE.Color(0xb6e2fa) },
+  uFogNear: { value: 74.0 },
+  uFogFar: { value: 230.0 },
   uCursorWorld: { value: new THREE.Vector3(0, -100, 0) },
   uCursorStrength: { value: 0.0 },
   uGustPulse: { value: 0.0 },
@@ -49,16 +49,16 @@ export function createPainterlyGroundTextures(maxAnisotropy = 4) {
   const mCtx = meadowCanvas.getContext('2d');
   const rng = mulberry32(4109);
 
-  mCtx.fillStyle = '#5f9e46';
+  mCtx.fillStyle = '#62a447';
   mCtx.fillRect(0, 0, size, size);
 
   // Broad watercolor / gouache color patches
   const patchColors = [
-    'rgba(78, 138, 62, 0.28)',
-    'rgba(116, 174, 70, 0.26)',
-    'rgba(148, 198, 82, 0.22)',
-    'rgba(62, 114, 58, 0.24)',
-    'rgba(166, 206, 94, 0.16)',
+    'rgba(82, 146, 58, 0.30)',
+    'rgba(122, 182, 72, 0.28)',
+    'rgba(154, 206, 86, 0.24)',
+    'rgba(66, 122, 54, 0.22)',
+    'rgba(176, 214, 98, 0.18)',
   ];
   for (let i = 0; i < 240; i++) {
     const x = rng() * size;
@@ -217,9 +217,12 @@ export function createGhibliMaterial({
   windStrength = 0.0,
   emissiveGlow = 0x000000,
   emissiveIntensity = 0.0,
+  texFloor = 0.0,
   isFoliage = false,
   isGrass = false,
   isGround = false,
+  isStone = false,
+  stoneMoss = 0.35,
   meadowTex = null,
   pathTex = null,
   pondConfig = null,
@@ -244,14 +247,16 @@ export function createGhibliMaterial({
     uTerminator: { value: terminator },
     uSoftness: { value: softness },
     uTextureMix: { value: textureMix },
+    uTexFloor: { value: texFloor },
     uWindStrength: { value: windStrength },
+    uStoneMoss: { value: stoneMoss },
     uMeadowTex: { value: meadowTex },
     uPathTex: { value: pathTex },
     uPondPos: { value: pondConfig ? new THREE.Vector4(pondConfig.x, pondConfig.z, pondConfig.rx, pondConfig.rz) : new THREE.Vector4(4.2, 1.8, 8.6, 4.8) },
   };
 
   mat.customProgramCacheKey = () =>
-    `ghibli_${isFoliage ? 'fol' : isGrass ? 'grs' : isGround ? 'gnd' : 'std'}_${windStrength > 0 ? 'w' : 's'}_${textureMix < 0.99 ? 'tm' : 't1'}`;
+    `ghibli_${isFoliage ? 'fol' : isGrass ? 'grs' : isGround ? 'gnd' : isStone ? 'stn' : 'std'}_${windStrength > 0 ? 'w' : 's'}_${textureMix < 0.99 ? 'tm' : 't1'}_${texFloor > 0.01 ? 'tf' : 't0'}`;
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = sharedGhibliUniforms.uTime;
@@ -260,6 +265,7 @@ export function createGhibliMaterial({
     shader.uniforms.uFogFar = sharedGhibliUniforms.uFogFar;
     shader.uniforms.uCursorWorld = sharedGhibliUniforms.uCursorWorld;
     shader.uniforms.uCursorStrength = sharedGhibliUniforms.uCursorStrength;
+    shader.uniforms.uGustPulse = sharedGhibliUniforms.uGustPulse;
     Object.assign(shader.uniforms, localUniforms);
 
     // ---- Vertex Shader ----
@@ -268,11 +274,13 @@ export function createGhibliMaterial({
       /* glsl */ `
       #include <common>
       varying vec3 vWorldPos;
-      ${isGrass ? 'varying float vGrassHeight; varying float vGrassPatch;' : ''}
+      ${isGround || isStone ? 'varying vec3 vWorldNormal;' : ''}
+      ${isGrass ? 'varying float vGrassHeight; varying float vGrassPatch; varying vec2 vGrassWind;' : ''}
       uniform float uTime;
       uniform float uWindStrength;
       uniform vec3 uCursorWorld;
       uniform float uCursorStrength;
+      uniform float uGustPulse;
       ${isFoliage ? 'attribute vec3 aPuffCenter;' : ''}
       `
     );
@@ -286,32 +294,34 @@ export function createGhibliMaterial({
         #ifdef USE_INSTANCING
           windSeedPos = vec3(instanceMatrix[3].xyz);
         #endif
-        float bladeH = clamp(transformed.y * 1.35, 0.0, 1.35);
-        vGrassHeight = clamp(transformed.y / 0.85, 0.0, 1.0);
-        vGrassPatch = sin(windSeedPos.x * 0.17 + windSeedPos.z * 0.13) * 0.5 + 0.5;
+        float bladeH = clamp(transformed.y * 1.4, 0.0, 1.35);
+        vGrassHeight = clamp(transformed.y / 0.72, 0.0, 1.0);
+        vGrassPatch = sin(windSeedPos.x * 0.16 + windSeedPos.z * 0.14) * 0.5 + 0.5;
 
         // Distance height-collapse LOD so far blades sink smoothly into ground texture
         float camDist = length(cameraPosition.xz - windSeedPos.xz);
         float lodFade = 1.0 - smoothstep(34.0, 58.0, camDist);
         transformed.y *= lodFade;
-        transformed.xz *= mix(0.25, 1.0, lodFade);
+        transformed.xz *= mix(0.28, 1.0, lodFade);
 
-        // Coherent rolling Ghibli wind gusts across the valley
-        float wave1 = sin(uTime * 1.9 - windSeedPos.x * 0.22 - windSeedPos.z * 0.18);
-        float wave2 = sin(uTime * 3.2 + windSeedPos.x * 0.48 - windSeedPos.z * 0.34) * 0.42;
-        float gustStrength = (wave1 * 0.14 + wave2 * 0.07 + 0.05) * uWindStrength;
+        // Coherent rolling Ghibli wind gusts across the valley + click gust wave
+        float wave1 = sin(uTime * 1.85 - windSeedPos.x * 0.20 - windSeedPos.z * 0.17);
+        float wave2 = sin(uTime * 3.1 + windSeedPos.x * 0.45 - windSeedPos.z * 0.31) * 0.42;
+        float gustRipple = uGustPulse * (0.45 + 0.55 * sin(uTime * 6.5 - length(windSeedPos.xz) * 0.35));
+        float gustStrength = (wave1 * 0.15 + wave2 * 0.07 + 0.05 + gustRipple * 0.32) * uWindStrength;
         float bend = bladeH * bladeH * lodFade;
         transformed.x += gustStrength * bend;
         transformed.z += gustStrength * 0.55 * bend;
+        vGrassWind = vec2(gustStrength, gustRipple);
 
         // Interactive cursor breeze parting around pointer
         vec2 toCursor = windSeedPos.xz - uCursorWorld.xz;
         float cDist = length(toCursor);
-        float push = (1.0 - smoothstep(0.4, 3.6, cDist)) * uCursorStrength * bladeH * lodFade;
+        float push = (1.0 - smoothstep(0.4, 3.8, cDist)) * uCursorStrength * bladeH * lodFade;
         vec2 pushDir = cDist > 0.001 ? toCursor / cDist : vec2(1.0, 0.0);
-        transformed.x += pushDir.x * push * 0.65;
-        transformed.z += pushDir.y * push * 0.65;
-        transformed.y -= push * 0.18;
+        transformed.x += pushDir.x * push * 0.68;
+        transformed.z += pushDir.y * push * 0.68;
+        transformed.y -= push * 0.20;
         `
       );
     } else if (windStrength > 0) {
@@ -341,6 +351,17 @@ export function createGhibliMaterial({
       ghibliWorld = modelMatrix * ghibliWorld;
       vWorldPos = ghibliWorld.xyz;
       ${
+        isGround || isStone
+          ? /* glsl */ `
+        vec3 objN = normal;
+        #ifdef USE_INSTANCING
+          objN = mat3(instanceMatrix) * objN;
+        #endif
+        vWorldNormal = normalize(mat3(modelMatrix) * objN);
+        `
+          : ''
+      }
+      ${
         isFoliage
           ? /* glsl */ `
         vec3 radialWorldN = normalize(ghibliWorld.xyz - aPuffCenter);
@@ -349,8 +370,12 @@ export function createGhibliMaterial({
         `
           : isGrass
             ? /* glsl */ `
-        // Upward-biased Ghibli stylized normals prevent harsh black grazing triangles
-        vec3 grassWorldN = normalize(vec3(0.18 * sin(vWorldPos.x * 0.4), 0.92, 0.18 * cos(vWorldPos.z * 0.4)));
+        // Upward-biased Ghibli stylized normals tilted lightly by wind wave for billowy meadow sheen
+        vec3 grassWorldN = normalize(vec3(
+          0.16 * sin(vWorldPos.x * 0.35) + vGrassWind.x * 0.48,
+          0.92,
+          0.16 * cos(vWorldPos.z * 0.35) + vGrassWind.x * 0.25
+        ));
         vNormal = normalize((viewMatrix * vec4(grassWorldN, 0.0)).xyz);
         `
             : ''
@@ -364,7 +389,8 @@ export function createGhibliMaterial({
       /* glsl */ `
       #include <common>
       varying vec3 vWorldPos;
-      ${isGrass ? 'varying float vGrassHeight; varying float vGrassPatch;' : ''}
+      ${isGround || isStone ? 'varying vec3 vWorldNormal;' : ''}
+      ${isGrass ? 'varying float vGrassHeight; varying float vGrassPatch; varying vec2 vGrassWind;' : ''}
       uniform float uTime;
       uniform vec3 uWarmTint;
       uniform vec3 uShadowTint;
@@ -378,6 +404,8 @@ export function createGhibliMaterial({
       uniform float uTerminator;
       uniform float uSoftness;
       uniform float uTextureMix;
+      uniform float uTexFloor;
+      uniform float uStoneMoss;
       ${
         isGround
           ? /* glsl */ `
@@ -387,9 +415,24 @@ export function createGhibliMaterial({
       `
           : ''
       }
+      float ghibliHash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+      float ghibliValueNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = ghibliHash21(i);
+        float b = ghibliHash21(i + vec2(1.0, 0.0));
+        float c = ghibliHash21(i + vec2(0.0, 1.0));
+        float d = ghibliHash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
       // Subtle Ghibli drifting cloud shadow field across the valley
       float ghibliCloudShadow(vec2 xz, float t) {
-        vec2 p = xz * 0.042 + vec2(t * 0.032, t * 0.016);
+        vec2 p = xz * 0.040 + vec2(t * 0.030, t * 0.015);
         float c1 = sin(p.x * 1.4 + cos(p.y * 1.1)) * cos(p.y * 1.3 - sin(p.x * 0.8));
         float c2 = sin(p.x * 2.7 - p.y * 2.1 + t * 0.05) * 0.5;
         return smoothstep(-0.25, 0.55, c1 + c2);
@@ -402,62 +445,96 @@ export function createGhibliMaterial({
         '#include <map_fragment>',
         /* glsl */ `
         // Dual-octave rotated world-space sampling eliminates visible UV tiling
-        vec2 uvA = vWorldPos.xz * 0.145;
-        vec2 uvB = mat2(0.8, -0.6, 0.6, 0.8) * (vWorldPos.xz * 0.058);
+        vec2 uvA = vWorldPos.xz * 0.165;
+        vec2 uvB = mat2(0.8, -0.6, 0.6, 0.8) * (vWorldPos.xz * 0.055);
         vec3 mA = texture2D(uMeadowTex, uvA).rgb;
         vec3 mB = texture2D(uMeadowTex, uvB).rgb;
-        vec3 meadowPaint = mix(mA, mB, 0.42);
+        vec3 meadowPaint = mix(mA, mB, 0.45);
+
+        // Multi-scale procedural brushstroke noise so distant hillsides stay painterly (never flat plastic green!)
+        float macroBrush = ghibliValueNoise(vWorldPos.xz * 0.065);
+        float midBrush = ghibliValueNoise(vWorldPos.xz * 0.22 + vec2(4.2, 1.7));
+        float fineBrush = ghibliValueNoise(vWorldPos.xz * 0.85);
+        vec3 sunMeadow = vec3(0.56, 0.80, 0.33);
+        vec3 lushClover = vec3(0.32, 0.62, 0.28);
+        vec3 deepPineSage = vec3(0.22, 0.46, 0.32);
+
+        vec3 macroTint = mix(lushClover, sunMeadow, smoothstep(0.28, 0.76, macroBrush));
+        macroTint = mix(macroTint, deepPineSage, (1.0 - smoothstep(0.15, 0.65, midBrush)) * 0.45);
+        meadowPaint = mix(meadowPaint, macroTint, 0.36 + 0.18 * (1.0 - smoothstep(14.0, 48.0, length(vWorldPos.xz))));
+        meadowPaint *= 0.90 + 0.20 * fineBrush;
+
+        // Hillside slope & elevation tonal painting (warm olive/moss on slopes, golden meadow on flats)
+        float slope = 1.0 - clamp(vWorldNormal.y, 0.0, 1.0);
+        meadowPaint = mix(meadowPaint, vec3(0.27, 0.47, 0.31), smoothstep(0.06, 0.32, slope) * 0.55);
 
         // Winding stone temple pathway leading through the Torii gate
         float pathCurve = sin(vWorldPos.z * 0.13) * 1.25;
         float pathDist = abs(vWorldPos.x + pathCurve);
         float pathLen = (1.0 - smoothstep(14.0, 29.0, vWorldPos.z)) * (1.0 - smoothstep(-34.0, -48.0, vWorldPos.z));
-        float pathNoise = sin(vWorldPos.x * 1.9 + vWorldPos.z * 1.4) * 0.28;
-        float pathMask = (1.0 - smoothstep(1.35 + pathNoise, 3.65 + pathNoise, pathDist)) * pathLen;
+        float pathNoise = (ghibliValueNoise(vWorldPos.xz * 0.65) - 0.5) * 0.72;
+        float pathMask = (1.0 - smoothstep(1.25 + pathNoise, 3.55 + pathNoise, pathDist)) * pathLen;
 
-        vec3 pA = texture2D(uPathTex, vWorldPos.xz * 0.22).rgb;
-        vec3 pB = texture2D(uPathTex, mat2(0.7, 0.7, -0.7, 0.7) * (vWorldPos.xz * 0.09)).rgb;
-        vec3 pathPaint = mix(pA, pB, 0.4);
-
-        vec3 groundPaint = mix(meadowPaint, pathPaint, pathMask * 0.90);
+        vec3 pA = texture2D(uPathTex, vWorldPos.xz * 0.24).rgb;
+        vec3 pB = texture2D(uPathTex, mat2(0.7, 0.7, -0.7, 0.7) * (vWorldPos.xz * 0.095)).rgb;
+        vec3 pathPaint = mix(pA, pB, 0.42);
+        meadowPaint = mix(meadowPaint, pathPaint, pathMask * 0.92);
 
         // Soft mossy damp bank around pond shoreline
         float pd = length((vWorldPos.xz - uPondPos.xy) / uPondPos.zw);
-        float shoreRing = (1.0 - smoothstep(0.88, 1.24, pd)) * smoothstep(0.55, 0.92, pd);
-        groundPaint = mix(groundPaint, vec3(0.24, 0.46, 0.29), shoreRing * 0.42);
+        float shoreNoise = (ghibliValueNoise(vWorldPos.xz * 0.9) - 0.5) * 0.14;
+        float shoreRing = (1.0 - smoothstep(0.88, 1.26 + shoreNoise, pd)) * smoothstep(0.55, 0.92, pd);
+        meadowPaint = mix(meadowPaint, vec3(0.26, 0.49, 0.30), shoreRing * 0.46);
 
-        // Subtle fallen sakura blossom scatter near hero trees (z in -26..6, |x| in 6..26)
-        float petalZone = smoothstep(5.0, 14.0, abs(vWorldPos.x)) * (1.0 - smoothstep(18.0, 32.0, abs(vWorldPos.x)))
+        // Subtle fallen sakura blossom scatter near hero trees (z in -28..8, |x| in 5..28)
+        float petalZone = smoothstep(4.5, 13.0, abs(vWorldPos.x)) * (1.0 - smoothstep(18.0, 32.0, abs(vWorldPos.x)))
                         * (1.0 - smoothstep(-28.0, 12.0, vWorldPos.z));
-        float petalFlecks = smoothstep(0.74, 0.92, sin(vWorldPos.x * 3.7 + cos(vWorldPos.z * 4.3)) * cos(vWorldPos.z * 3.1));
-        groundPaint = mix(groundPaint, vec3(0.95, 0.72, 0.80), petalZone * petalFlecks * 0.48);
+        float petalFlecks = smoothstep(0.70, 0.90, ghibliValueNoise(vWorldPos.xz * 2.1));
+        meadowPaint = mix(meadowPaint, vec3(0.96, 0.74, 0.82), petalZone * petalFlecks * 0.52);
 
-        // Distant hillside transition (lush sage meadow -> deeper valley cedar green)
-        float hillMix = smoothstep(26.0, 82.0, length(vWorldPos.xz));
-        groundPaint = mix(groundPaint, vec3(0.28, 0.50, 0.37), hillMix * 0.62);
+        // Distant hillside transition keeps crisp brushstroke depth instead of flat green!
+        float hillMix = smoothstep(32.0, 105.0, length(vWorldPos.xz));
+        vec3 distantPainterly = mix(vec3(0.24, 0.48, 0.35), vec3(0.44, 0.69, 0.38), smoothstep(0.20, 0.82, macroBrush * 0.72 + midBrush * 0.28));
+        meadowPaint = mix(meadowPaint, distantPainterly, hillMix * 0.58);
 
-        diffuseColor.rgb = mix(diffuseColor.rgb * groundPaint * 1.18, groundPaint, 0.55);
+        diffuseColor.rgb = mix(diffuseColor.rgb * meadowPaint * 1.15, meadowPaint, 0.62);
         `
       );
     } else if (isGrass) {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <map_fragment>',
         /* glsl */ `
-        // Velvety painterly grass gradient harmonized directly with ground meadow texture
-        vec3 rootAO = mix(vec3(0.18, 0.38, 0.21), vec3(0.24, 0.46, 0.22), vGrassPatch);
-        vec3 lushMid = mix(vec3(0.36, 0.65, 0.28), vec3(0.46, 0.72, 0.31), vGrassPatch);
-        vec3 sunlitTip = mix(vec3(0.72, 0.87, 0.42), vec3(0.84, 0.92, 0.50), vGrassPatch);
-        vec3 bladeGrad = mix(rootAO, lushMid, smoothstep(0.0, 0.48, vGrassHeight));
-        bladeGrad = mix(bladeGrad, sunlitTip, smoothstep(0.42, 1.0, vGrassHeight));
-        diffuseColor.rgb = bladeGrad * mix(vec3(0.90, 0.95, 0.88), diffuseColor.rgb, 0.25);
+        // Ground-synchronized painterly root color so blades melt seamlessly into the meadow below!
+        float macroP = ghibliValueNoise(vWorldPos.xz * 0.065);
+        vec3 groundRoot = mix(vec3(0.33, 0.61, 0.27), vec3(0.46, 0.72, 0.32), smoothstep(0.25, 0.78, macroP));
+        vec3 lushMid = mix(vec3(0.42, 0.72, 0.30), vec3(0.54, 0.79, 0.34), vGrassPatch);
+        vec3 sunlitTip = mix(vec3(0.72, 0.88, 0.42), vec3(0.86, 0.94, 0.52), clamp(vGrassPatch + vGrassWind.x * 0.35, 0.0, 1.0));
+        vec3 bladeGrad = mix(groundRoot, lushMid, smoothstep(0.0, 0.42, vGrassHeight));
+        bladeGrad = mix(bladeGrad, sunlitTip, smoothstep(0.38, 1.0, vGrassHeight));
+        diffuseColor.rgb = bladeGrad * mix(vec3(0.92, 0.97, 0.90), diffuseColor.rgb, 0.22);
         `
       );
-    } else if (textureMix < 0.99) {
+    } else if (isStone) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        /* glsl */ `
+        // Procedural Ghibli painterly granite & mossy boulder shading
+        float grain = ghibliValueNoise(vWorldPos.xz * 3.4 + vWorldPos.y * 2.8);
+        float speck = ghibliValueNoise(vWorldPos.xz * 12.0 + vWorldPos.y * 9.0);
+        vec3 stoneVar = mix(vec3(0.82, 0.85, 0.88), vec3(1.06, 1.04, 0.98), grain * 0.7 + speck * 0.3);
+        diffuseColor.rgb *= stoneVar;
+
+        float topFacing = smoothstep(0.48, 0.90, vWorldNormal.y + (grain - 0.5) * 0.25);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.60, 0.34), topFacing * uStoneMoss);
+        `
+      );
+    } else if (textureMix < 0.99 || texFloor > 0.01) {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <map_fragment>',
         /* glsl */ `
         #ifdef USE_MAP
           vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+          sampledDiffuseColor.rgb = max(sampledDiffuseColor.rgb, vec3(uTexFloor));
           sampledDiffuseColor.rgb = mix(vec3(1.0), sampledDiffuseColor.rgb, uTextureMix);
           diffuseColor *= sampledDiffuseColor;
         #endif
@@ -571,7 +648,7 @@ export function createSkyDomeMaterial(skyTex, sunDirection) {
     uniforms: {
       tSky: { value: skyTex },
       uSunDir: { value: sunDirection.clone().normalize() },
-      uHorizonColor: { value: new THREE.Color(0x9ee0ff) },
+      uHorizonColor: { value: new THREE.Color(0xbce7fc) },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -593,19 +670,26 @@ export function createSkyDomeMaterial(skyTex, sunDirection) {
       varying vec3 vLocalDir;
       varying vec3 vWorldDir;
       void main() {
-        // Clamp v just above the painted horizon line so only luminous azure sky & cumulus clouds show
-        vec2 skyUv = vec2(vUv.x, max(vUv.y, 0.535));
-        vec3 sky = texture2D(tSky, skyUv).rgb;
+        // Clamp v just above the painted horizon line so only azure sky & cumulus clouds show
+        vec2 skyUv = vec2(vUv.x, max(vUv.y, 0.54));
+        vec3 rawSky = texture2D(tSky, skyUv).rgb;
 
+        // Lift harsh dark-cobalt sky blue into luminous pastel Studio Ghibli cerulean
         float elev = clamp(vLocalDir.y, -1.0, 1.0);
-        // Gentle horizon atmospheric gradient blending cleanly into sky-cyan
-        float horizonBlend = smoothstep(0.10, -0.05, elev);
-        vec3 col = mix(sky, uHorizonColor * 1.04, horizonBlend * 0.80);
+        float cloudMask = smoothstep(0.50, 0.86, max(rawSky.r, rawSky.g * 0.92));
+        vec3 ghibliAzure = mix(vec3(0.45, 0.77, 0.98), vec3(0.18, 0.50, 0.88), smoothstep(0.05, 0.55, elev));
+        vec3 softenedRaw = mix(rawSky, ghibliAzure, (1.0 - cloudMask) * 0.72);
+        vec3 cloudCream = mix(vec3(0.84, 0.93, 1.0), vec3(1.0, 0.99, 0.96), cloudMask);
+        vec3 sky = mix(softenedRaw, cloudCream, cloudMask * 0.55);
 
-        // Radiant daytime Ghibli solar glow
+        // Gentle cerulean-mist atmospheric gradient near horizon
+        float horizonBlend = smoothstep(0.14, -0.04, elev);
+        vec3 col = mix(sky, uHorizonColor, horizonBlend * 0.82);
+
+        // Soft daytime Ghibli solar halo
         float sunDot = max(dot(normalize(vWorldDir), uSunDir), 0.0);
-        col += vec3(1.0, 0.96, 0.82) * pow(sunDot, 14.0) * 0.34;
-        col += vec3(1.0, 0.99, 0.94) * pow(sunDot, 140.0) * 0.55;
+        col += vec3(1.0, 0.96, 0.84) * pow(sunDot, 12.0) * 0.26;
+        col += vec3(1.0, 0.99, 0.94) * pow(sunDot, 90.0) * 0.42;
 
         gl_FragColor = vec4(col, 1.0);
       }
@@ -614,9 +698,9 @@ export function createSkyDomeMaterial(skyTex, sunDirection) {
 }
 
 /**
- * Soft atmospheric gradient shader for layered distant Ghibli mountain ridges.
+ * Soft atmospheric gradient + directional slope shader for layered distant Ghibli mountain ridges.
  */
-export function createMountainMaterial(baseColorHex, peakColorHex, horizonColorHex = 0xa8dff8) {
+export function createMountainMaterial(baseColorHex, peakColorHex, horizonColorHex = 0xbbe8fc) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     fog: false,
@@ -624,11 +708,14 @@ export function createMountainMaterial(baseColorHex, peakColorHex, horizonColorH
       uBaseColor: { value: new THREE.Color(baseColorHex) },
       uPeakColor: { value: new THREE.Color(peakColorHex) },
       uHorizonColor: { value: new THREE.Color(horizonColorHex) },
+      uSunDir: sharedGhibliUniforms.uSunDir,
     },
     vertexShader: /* glsl */ `
       varying float vElev;
+      varying vec3 vWorldNormal;
       void main() {
-        vElev = clamp((position.y + 4.0) / 38.0, 0.0, 1.0);
+        vElev = clamp((position.y + 4.0) / 36.0, 0.0, 1.0);
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
@@ -636,12 +723,56 @@ export function createMountainMaterial(baseColorHex, peakColorHex, horizonColorH
       uniform vec3 uBaseColor;
       uniform vec3 uPeakColor;
       uniform vec3 uHorizonColor;
+      uniform vec3 uSunDir;
       varying float vElev;
+      varying vec3 vWorldNormal;
       void main() {
-        vec3 col = mix(uBaseColor, uPeakColor, smoothstep(0.15, 0.85, vElev));
+        float sunLit = smoothstep(-0.2, 0.8, dot(normalize(vWorldNormal), uSunDir));
+        vec3 col = mix(uBaseColor, uPeakColor, smoothstep(0.12, 0.86, vElev));
+        col *= mix(0.86, 1.12, sunLit);
         // Soft atmospheric mist near ridge foot so mountains melt seamlessly into valley horizon
-        col = mix(uHorizonColor, col, smoothstep(0.05, 0.42, vElev));
+        col = mix(uHorizonColor, col, smoothstep(0.04, 0.46, vElev));
         gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+}
+
+/**
+ * Lightweight additive Studio Ghibli golden sun shafts slanting through the sakura canopy.
+ */
+export function createSunbeamMaterial() {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: sharedGhibliUniforms.uTime,
+    },
+    vertexShader: /* glsl */ `
+      attribute float aSeed;
+      varying vec2 vUv;
+      varying float vSeed;
+      void main() {
+        vUv = uv;
+        vSeed = aSeed;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      varying vec2 vUv;
+      varying float vSeed;
+      void main() {
+        float edgeX = sin(vUv.x * 3.14159265);
+        edgeX = pow(max(edgeX, 0.0), 1.8);
+        float fadeY = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.12, vUv.y);
+        float shimmer = 0.78 + 0.22 * sin(uTime * 0.65 + vSeed * 5.0 + vUv.x * 3.0);
+        float alpha = edgeX * fadeY * shimmer * 0.085;
+        if (alpha < 0.004) discard;
+        vec3 beamCol = mix(vec3(1.0, 0.90, 0.68), vec3(1.0, 0.98, 0.88), vUv.y);
+        gl_FragColor = vec4(beamCol, alpha);
       }
     `,
   });
@@ -699,35 +830,35 @@ export function createSakuraPetalMaterial() {
         float scale = aParams.w;
 
         float t = uTime;
-        // Looping vertical fall across a 24m vertical cylinder
+        // Looping vertical fall across a 23m vertical volume
         float spanY = 23.0;
         float yWrap = mod(aOrigin.y - t * speed + phase * 3.7, spanY);
-        float worldY = yWrap - 0.5;
+        float worldY = yWrap + 0.25;
 
-        // Smooth fade at very top/bottom of loop so petals never pop
-        vFade = smoothstep(-0.5, 1.4, worldY) * smoothstep(22.5, 19.8, worldY);
+        // Smooth fade above ground level & top of loop so petals never clip through grass
+        vFade = smoothstep(0.35, 1.75, worldY) * smoothstep(23.0, 20.2, worldY);
 
-        // Helical wind flutter + gentle breeze drift
-        float driftT = t * (0.75 + speed * 0.25) + phase;
-        float gustX = sin(t * 0.35 + aOrigin.z * 0.08) * 1.4 + uGustPulse * 2.2;
+        // Aerodynamic helical glide + rocking breeze drift
+        float driftT = t * (0.85 + speed * 0.25) + phase;
+        float gustX = sin(t * 0.32 + aOrigin.z * 0.08) * 1.4 + uGustPulse * 2.4;
         vec3 center = vec3(
           aOrigin.x + sin(driftT) * swayAmp + gustX,
-          worldY,
-          aOrigin.z + cos(driftT * 0.82) * swayAmp * 0.85
+          worldY + sin(driftT * 2.0) * 0.14,
+          aOrigin.z + cos(driftT * 0.78) * swayAmp * 0.85
         );
 
         // Cursor breeze swirl when moving pointer nearby
         vec2 dc = center.xz - uCursorWorld.xz;
         float dLen = length(dc);
         float swirl = (1.0 - smoothstep(0.5, 5.0, dLen)) * uCursorStrength;
-        center.xz += normalize(dc + vec2(0.001)) * swirl * 1.4;
-        center.y += swirl * 0.65;
+        center.xz += normalize(dc + vec2(0.001)) * swirl * 1.35;
+        center.y += swirl * 0.6;
 
-        // Organic 3D tumbling orientation
+        // Gentle aerodynamic flutter/pitch rocking rather than stiff paper spinning
         vec3 angles = vec3(
-          t * aSpin.x + phase,
-          t * aSpin.y + phase * 1.7,
-          t * aSpin.z + sin(driftT * 1.4) * 0.65
+          0.45 * sin(driftT * 1.7 + phase) + t * aSpin.x * 0.45,
+          t * aSpin.y * 0.65 + phase * 1.7,
+          0.55 * cos(driftT * 1.4 + phase) + t * aSpin.z * 0.35
         );
         mat3 R = rotXYZ(angles);
 
@@ -746,22 +877,23 @@ export function createSakuraPetalMaterial() {
       varying float vFade;
 
       void main() {
-        // Soft petal heart-tip notch & rounded outline alpha edge
+        // Organic teardrop contour with delicate V-notch at tip (zero square edges)
         vec2 p = vUv * 2.0 - 1.0;
-        float tipNotch = smoothstep(0.45, 1.0, vUv.y) * exp(-abs(p.x) * 8.0) * 0.32;
-        float edgeDist = length(vec2(p.x * 1.05, p.y * 0.92)) + tipNotch;
-        float alpha = smoothstep(1.02, 0.72, edgeDist) * vFade * 0.94;
-        if (alpha < 0.03) discard;
+        float taper = mix(0.38, 1.0, smoothstep(0.0, 0.62, vUv.y));
+        float tipNotch = smoothstep(0.60, 1.0, vUv.y) * exp(-abs(p.x) * 9.0) * 0.36;
+        float edgeDist = length(vec2(p.x / taper, p.y * 0.94)) + tipNotch;
+        float alpha = smoothstep(1.0, 0.68, edgeDist) * vFade * 0.94;
+        if (alpha < 0.04) discard;
 
-        // Painterly sakura color gradient (rose base -> luminous blush -> ivory-pink rim)
-        vec3 roseBase = mix(vec3(0.92, 0.48, 0.66), vec3(0.98, 0.62, 0.78), vTint);
-        vec3 blushTip = mix(vec3(1.0, 0.85, 0.91), vec3(1.0, 0.94, 0.97), vTint);
-        vec3 col = mix(roseBase, blushTip, smoothstep(0.1, 0.88, vUv.y));
+        // Painterly sakura color gradient (warm rose heart-base -> luminous blush -> ivory-pink rim)
+        vec3 roseBase = mix(vec3(0.90, 0.46, 0.66), vec3(0.97, 0.60, 0.77), vTint);
+        vec3 blushTip = mix(vec3(1.0, 0.87, 0.93), vec3(1.0, 0.95, 0.98), vTint);
+        vec3 col = mix(roseBase, blushTip, smoothstep(0.08, 0.85, vUv.y));
 
-        // Soft Ghibli two-tone sunlight + translucent glow
+        // Soft Ghibli two-tone sunlight + translucent back-scatter glow
         vec3 n = normalize(vNormalWorld);
         float ndl = abs(dot(n, uSunDir)) * 0.55 + 0.45;
-        col *= mix(vec3(0.90, 0.82, 0.96), vec3(1.08, 1.02, 0.98), smoothstep(0.45, 0.82, ndl));
+        col *= mix(vec3(0.92, 0.84, 0.98), vec3(1.08, 1.03, 0.99), smoothstep(0.45, 0.82, ndl));
 
         gl_FragColor = vec4(col, alpha);
       }
@@ -998,8 +1130,8 @@ export function createPondReflector(geometry, sunDirection) {
 
   const pond = new Reflector(geometry, {
     clipBias: 0.003,
-    textureWidth: 384,
-    textureHeight: 384,
+    textureWidth: 320,
+    textureHeight: 320,
     multisample: 0,
     shader: pondShader,
   });

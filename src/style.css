@@ -11,13 +11,18 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
   font-family: 'Rajdhani', sans-serif;
   color: #fff;
-  background: #7ec4ef;
+  background: linear-gradient(180deg, #4f9fe8 0%, #8cd0f8 52%, #5ea856 100%);
   overflow-x: clip;
+}
+
+html.no-webgl #scene {
+  display: none;
 }
 
 #scene {
@@ -67,7 +72,7 @@ footer {
 main,
 footer,
 .waypoint-rail {
-  transition: opacity 0.45s ease, transform 0.45s ease;
+  transition: opacity 0.26s ease, transform 0.26s ease;
 }
 
 html.explore-3d main,
@@ -188,6 +193,49 @@ html.explore-3d .waypoint-rail {
   box-shadow: 0 0 18px rgba(49, 216, 255, 0.55);
 }
 
+.is-menu-btn {
+  display: none;
+}
+
+.mobile-nav-drawer {
+  position: fixed;
+  top: 58px;
+  left: 3vw;
+  right: 3vw;
+  z-index: 35;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 14px;
+  border-radius: 20px;
+  background: rgba(8, 19, 44, 0.94);
+  border: 1px solid rgba(49, 216, 255, 0.42);
+  box-shadow: 0 18px 46px rgba(6, 14, 34, 0.65);
+}
+
+.mobile-nav-drawer[hidden] {
+  display: none;
+}
+
+.mobile-nav-drawer a {
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f4faff;
+  text-decoration: none;
+  font: 700 0.88rem 'Rajdhani', sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.mobile-nav-drawer a.is-active {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: rgba(49, 216, 255, 0.15);
+}
+
 /* ---- Awwwards Right-Edge 3D Camera Waypoint Rail ---- */
 .waypoint-rail {
   position: fixed;
@@ -291,6 +339,14 @@ html.explore-3d .waypoint-rail {
 .explore-chip span {
   font-size: 0.86rem;
   color: rgba(235, 246, 255, 0.88);
+}
+
+.explore-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 /* ---- Hero Section ---- */
@@ -404,6 +460,17 @@ main > #portals-mount {
 #dashboard,
 #organizers {
   margin-bottom: 18vh !important;
+  overflow-x: clip;
+}
+
+/* Crisp glass panels without heavy 18px full-screen compositor blur stalls */
+html body main .v1-section.panel,
+html body main .srj-section.panel,
+html body main #dashboard,
+html body main #organizers {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background-color: rgba(10, 21, 46, 0.72);
 }
 
 footer {
@@ -425,21 +492,26 @@ footer {
   .nav-links {
     display: none;
   }
+  .is-menu-btn {
+    display: inline-flex;
+  }
 }
 
 @media (max-width: 760px) {
   .nav {
     padding: 10px 3.5vw;
   }
-  .nav-actions .nav-pill:not(.is-explore) {
+  .nav-actions .nav-pill:not(.is-explore):not(.is-menu-btn) {
     display: none;
   }
   .waypoint-rail {
-    right: 8px;
-    gap: 7px;
-  }
-  .wp-label {
     display: none;
+  }
+  .explore-hud {
+    width: calc(100vw - 24px);
+    border-radius: 22px;
+    bottom: 14px;
+    padding: 10px 14px;
   }
   .logo {
     width: 78vw;

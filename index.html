@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Genesis 1.0 — Hackathon</title>
+  <link rel="icon" type="image/png" href="/genesis-logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/style.css" />
@@ -32,6 +33,22 @@
       <button id="explore-toggle" type="button" class="nav-pill is-explore" aria-pressed="false">
         Explore 3D
       </button>
+      <button id="mobile-menu-toggle" type="button" class="nav-pill is-menu-btn" aria-expanded="false" aria-controls="mobile-nav-drawer">
+        Menu
+      </button>
+    </div>
+
+    <div id="mobile-nav-drawer" class="mobile-nav-drawer" hidden>
+      <a href="#domains" data-nav-section="domains">Domains</a>
+      <a href="#prizes" data-nav-section="prizes">Prizes</a>
+      <a href="#guidelines" data-nav-section="guidelines">Guidelines</a>
+      <a href="#timeline" data-nav-section="timeline">Timeline</a>
+      <a href="#sponsors" data-nav-section="sponsors">Sponsors</a>
+      <a href="#faq" data-nav-section="faq">FAQ</a>
+      <a href="#registration" data-nav-section="registration">Register</a>
+      <a href="#jury" data-nav-section="jury">Jury</a>
+      <a href="#dashboard" data-nav-section="dashboard">Team Portal</a>
+      <a href="#organizers" data-nav-section="organizers">Organizers</a>
     </div>
   </header>
 
@@ -39,10 +56,14 @@
 
   <div id="explore-hud" class="explore-hud" hidden>
     <div class="explore-chip">
-      <strong>Interactive 3D Shrine Mode</strong>
-      <span>Drag to look 360° · Scroll to glide along path · Click shrine/pond for sakura breeze</span>
+      <strong id="explore-zone-label">01 · Shrine Gate</strong>
+      <span>Drag to look 360° · Scroll or tap Prev/Next to fly path · Click shrine/pond for sakura breeze</span>
     </div>
-    <button id="explore-exit" type="button" class="btn">Back to Content</button>
+    <div class="explore-controls">
+      <button id="explore-prev" type="button" class="nav-pill" aria-label="Previous 3D Viewpoint">◀ Prev</button>
+      <button id="explore-next" type="button" class="nav-pill" aria-label="Next 3D Viewpoint">Next ▶</button>
+      <button id="explore-exit" type="button" class="btn">Back to Content</button>
+    </div>
   </div>
 
   <main>
