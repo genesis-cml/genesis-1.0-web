@@ -1541,9 +1541,12 @@ if (renderer) {
     if (introPhase === 'scanning') {
       scanElapsed = Math.max(0, (performance.now() - scanStartTs) / 1000);
       const sp = THREE.MathUtils.clamp(scanElapsed / SCAN_DURATION_SEC, 0, 1);
-      const easedScan = sp * sp * (3 - 2 * sp);
-      sharedGhibliUniforms.uScanRadius.value = easedScan * 122.0;
-      sharedGhibliUniforms.uScanProgress.value = easedScan;
+      const landEased = sp * sp * (3 - 2 * sp);
+      // Both start together at sp = 0, but sky reaches the horizon slightly faster (~80%) while land finishes smoothly right after!
+      const skyRaw = THREE.MathUtils.clamp(sp / 0.80, 0, 1);
+      const skyEased = skyRaw * skyRaw * (3 - 2 * skyRaw);
+      sharedGhibliUniforms.uScanRadius.value = landEased * 122.0;
+      sharedGhibliUniforms.uScanProgress.value = skyEased;
       // Shaders handle smooth synchronized reveal along the exact scan front — zero delay, zero pop!
       skyLifeGroup.visible = sp > 0.01;
       sunbeamsGroup.visible = activePreset.sunbeams && sp > 0.01;
