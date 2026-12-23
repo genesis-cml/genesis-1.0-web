@@ -11,12 +11,18 @@
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
+  <!-- Instant Pre-Rendered Opening Torii Poster & Ultra-Lite 2.5D Parallax Backdrop -->
+  <div id="poster-backdrop" class="poster-backdrop" aria-hidden="true">
+    <div id="poster-layer-torii" class="poster-layer is-torii"></div>
+    <div id="poster-layer-castle" class="poster-layer is-castle"></div>
+    <div class="poster-mist"></div>
+  </div>
   <canvas id="scene"></canvas>
   <div id="css3d-layer" aria-live="polite"></div>
   <div id="loader">
     <div class="loader-seal">創</div>
-    <span>GENESIS 1.0</span>
-    <small>Entering the Shogunate Grounds…</small>
+    <span>GENESIS 2.0</span>
+    <small id="loader-status">Preparing the Shogunate Grounds…</small>
   </div>
 
   <header class="nav">
@@ -39,6 +45,9 @@
       <a class="nav-link-sub" href="#jury" data-nav-section="jury">Jury</a>
       <a class="nav-link-sub" href="#dashboard" data-nav-section="dashboard">Portal</a>
       <a class="nav-link-sub" href="#organizers" data-nav-section="organizers">Ops</a>
+      <button id="quality-toggle" type="button" class="nav-explore is-quality" aria-expanded="false" aria-controls="quality-popover" title="Graphics Quality & Performance Profile">
+        GFX · AUTO
+      </button>
       <button id="sound-toggle" type="button" class="nav-explore is-sound is-locked" aria-pressed="true" title="Click to enable/toggle Japanese Koto string sounds">
         SFX · KOTO
       </button>
@@ -48,6 +57,35 @@
       <button id="mobile-menu-toggle" type="button" class="nav-explore is-menu-btn" aria-expanded="false" aria-controls="mobile-nav-drawer">
         Menu
       </button>
+    </div>
+
+    <div id="quality-popover" class="quality-popover" hidden role="dialog" aria-label="Graphics Quality Settings">
+      <div class="qp-head">
+        <strong>Graphics Quality</strong>
+        <span id="qp-telemetry">Auto · Detecting…</span>
+      </div>
+      <div class="qp-options" role="radiogroup" aria-label="Quality Profile">
+        <button type="button" class="qp-opt is-selected" data-quality-opt="auto">
+          <strong>Auto (Adaptive)</strong>
+          <small>Dynamically balances 60 FPS &amp; fidelity</small>
+        </button>
+        <button type="button" class="qp-opt" data-quality-opt="high">
+          <strong>High / Ultra</strong>
+          <small>Full bloom, grain, vignette, dust &amp; lanterns</small>
+        </button>
+        <button type="button" class="qp-opt" data-quality-opt="medium">
+          <strong>Medium</strong>
+          <small>Half-res bloom, fog, lanterns &amp; 220 petals</small>
+        </button>
+        <button type="button" class="qp-opt" data-quality-opt="low">
+          <strong>Low</strong>
+          <small>Baked lighting, reduced resolution, minimal FX</small>
+        </button>
+        <button type="button" class="qp-opt" data-quality-opt="ultra-lite">
+          <strong>Ultra Lite (2.5D)</strong>
+          <small>Pre-rendered parallax · zero WebGL overhead</small>
+        </button>
+      </div>
     </div>
 
     <div id="mobile-nav-drawer" class="mobile-nav-drawer" hidden>

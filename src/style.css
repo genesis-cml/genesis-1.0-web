@@ -47,6 +47,167 @@ html.no-webgl body {
   overflow-y: auto;
 }
 
+/* ---- Instant Pre-Rendered Opening Torii Poster & Ultra-Lite 2.5D Parallax ---- */
+.poster-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  background: #8ec5eb;
+}
+.poster-backdrop.is-hidden {
+  opacity: 0;
+}
+.poster-layer {
+  position: absolute;
+  inset: -4%;
+  background-size: cover;
+  background-position: center;
+  will-change: transform, opacity;
+  transition: opacity 0.75s ease;
+}
+.poster-layer.is-torii {
+  background-image: url('/textures/torii_poster.webp');
+  opacity: 1;
+}
+.poster-layer.is-castle {
+  background-image: url('/textures/castle_poster.webp');
+  opacity: 0;
+}
+.poster-backdrop.is-deep .poster-layer.is-castle {
+  opacity: 1;
+}
+.poster-mist {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 48%, transparent 45%, rgba(28, 22, 18, 0.24) 100%);
+}
+
+/* Ultra Lite (2.5D) mode: hides WebGL canvas, keeps 2.5D parallax backdrop + crisp centered Washi sheets */
+html.is-ultra-lite #scene {
+  opacity: 0;
+  pointer-events: none;
+}
+html.is-ultra-lite .poster-backdrop {
+  opacity: 1 !important;
+  z-index: 0;
+}
+html.is-ultra-lite #css3d-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+}
+html.is-ultra-lite #css3d-layer > div,
+html.is-ultra-lite #css3d-layer > div > div {
+  transform: none !important;
+  perspective: none !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+html.is-ultra-lite .world-panel {
+  position: fixed !important;
+  left: 50% !important;
+  top: 50% !important;
+  width: min(92vw, 820px) !important;
+  max-height: calc(100dvh - 150px);
+  transform: translate3d(-50%, -50%, 0) !important;
+  transition: opacity 0.35s ease;
+}
+html.is-ultra-lite .world-panel.is-hero {
+  width: min(86vw, 420px) !important;
+}
+html.is-ultra-lite .world-panel.is-prize-pot {
+  width: min(88vw, 480px) !important;
+}
+html.is-ultra-lite .world-panel-scroll {
+  max-height: calc(100dvh - 196px);
+  overflow-y: auto;
+}
+
+/* ---- Graphics Quality Selector Popover ---- */
+.quality-popover {
+  position: fixed;
+  top: 66px;
+  right: 20px;
+  z-index: 42;
+  width: 280px;
+  padding: 14px;
+  border-radius: 14px;
+  background:
+    linear-gradient(168deg, rgba(252, 248, 238, 0.94), rgba(242, 232, 212, 0.95)),
+    url('/textures/washi_real_3.webp') center / cover no-repeat;
+  border: 1.5px solid rgba(74, 56, 38, 0.28);
+  box-shadow: 0 22px 54px rgba(20, 14, 10, 0.32);
+}
+.quality-popover[hidden] { display: none; }
+.qp-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--sumi-line);
+}
+.qp-head strong {
+  font: 700 0.85rem var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sumi);
+}
+.qp-head span {
+  font: 600 0.7rem var(--font-sans);
+  color: var(--vermilion);
+}
+.qp-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.qp-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(38, 28, 20, 0.14);
+  background: rgba(255, 252, 244, 0.72);
+  color: var(--sumi);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.18s, background 0.18s;
+}
+.qp-opt strong {
+  font: 700 0.78rem var(--font-display);
+  color: var(--sumi);
+}
+.qp-opt small {
+  font: 500 0.68rem var(--font-sans);
+  color: var(--sumi-muted);
+}
+.qp-opt:hover {
+  border-color: var(--vermilion);
+  background: #fffdf8;
+}
+.qp-opt.is-selected {
+  border-color: var(--vermilion);
+  background: rgba(184, 52, 40, 0.1);
+}
+.qp-opt.is-selected strong {
+  color: var(--vermilion);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo, .scroll, .nav-explore.is-sound.is-locked {
+    animation: none !important;
+  }
+}
+
 /* ---- WebGL & World-Space CSS3D Layers ---- */
 #scene {
   position: fixed;

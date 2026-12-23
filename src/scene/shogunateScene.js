@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  sharedGhibliUniforms,
   createGhibliMaterial,
   createShogunateWaterMaterial,
   createMountainMaterial,
@@ -505,4 +506,212 @@ export function buildSkyLife({ isMobile = false } = {}) {
   group.add(birds);
 
   return group;
+}
+
+/**
+ * 14 GPU-instanced swaying Japanese Shrine Lanterns (Chōchin) with inexpensive
+ * additive radial glow halos placed along the Crimson Torii, footpath & diagonal stairs.
+ * Only 2 draw calls total; luminous highlights feed the half-res selective bloom pass!
+ */
+export function buildShrineLanterns() {
+  const group = new THREE.Group();
+  group.name = 'shrine_lanterns';
+
+  const placements = [
+    // Flanking the Crimson Torii Gate
+    [-4.3, 4.9, 74.1],
+    [4.3, 4.9, 74.1],
+    // Along the center stone road & crossroads
+    [-3.6, 3.1, 61.5],
+    [3.6, 3.1, 61.5],
+    [-4.2, 3.1, 49.0],
+    [4.2, 3.1, 49.0],
+    // West stone footpath leading to the grand stairs
+    [-13.5, 3.1, 47.0],
+    [-16.8, 3.1, 36.5],
+    // Ascending the real diagonal white stone staircase (Z = 23.0, Y = 0 -> 7.6)
+    [-12.2, 3.0, 24.4],
+    [-6.2, 6.5, 24.4],
+    [0.8, 10.4, 22.8],
+    // Upper terrace & Main Shogunate Keep approach
+    [1.6, 10.6, 14.5],
+    [-6.2, 10.6, 11.2],
+    [-8.6, 11.2, 4.2],
+  ];
+
+  // 1. Lantern body (warm glowing paper cylinder with dark top/bottom caps)
+  const bodyGeo = new THREE.CylinderGeometry(0.24, 0.22, 0.62, 10);
+  const bodyMat = new THREE.MeshBasicMaterial({
+    color: 0xffc972,
+  });
+  bodyMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = sharedGhibliUniforms.uTime;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying float vLanternY;')
+      .replace(
+        '#include <begin_vertex>',
+        /* glsl */ `
+        #include <begin_vertex>
+        vLanternY = uv.y;
+        vec3 instPos = vec3(instanceMatrix[3].xyz);
+        float sway = sin(uTime * 1.65 + instPos.x * 0.7 + instPos.z * 0.5) * 0.055 * (1.0 - uv.y);
+        transformed.x += sway;
+        `
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vLanternY;')
+      .replace(
+        '#include <color_fragment>',
+        /* glsl */ `
+        #include <color_fragment>
+        // Dark lacquer top & bottom caps + warm glowing vermilion-gold paper core
+        float isCap = step(0.86, vLanternY) + step(vLanternY, 0.14);
+        vec3 glowCore = mix(vec3(1.15, 0.42, 0.20), vec3(1.38, 0.96, 0.52), sin(vLanternY * 3.14159));
+        diffuseColor.rgb = mix(glowCore, vec3(0.16, 0.11, 0.09), clamp(isCap, 0.0, 1.0));
+        `
+      );
+  };
+
+  const bodies = new THREE.InstancedMesh(bodyGeo, bodyMat, placements.length);
+  const dummy = new THREE.Object3D();
+  placements.forEach(([x, y, z], i) => {
+    dummy.position.set(x, y, z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    bodies.setMatrixAt(i, dummy.matrix);
+  });
+  bodies.instanceMatrix.needsUpdate = true;
+  bodies.frustumCulled = false;
+  group.add(bodies);
+
+  // 2. Soft inexpensive radial glow sprites (billboarded in vertex shader, 1 draw call!)
+  const glowPlane = new THREE.PlaneGeometry(2.4, 2.4);
+  const glowGeo = new THREE.InstancedBufferGeometry();
+  glowGeo.index = glowPlane.index;
+  glowGeo.attributes.position = glowPlane.attributes.position;
+  glowGeo.attributes.uv = glowPlane.attributes.uv;
+  glowGeo.instanceCount = placements.length;
+
+  const centers = new Float32Array(placements.length * 3);
+  placements.forEach(([x, y, z], i) => {
+    centers[i * 3] = x;
+    centers[i * 3 + 1] = y;
+    centers[i * 3 + 2] = z;
+  });
+  glowGeo.setAttribute('aCenter', new THREE.InstancedBufferAttribute(centers, 3));
+
+  const glowMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: sharedGhibliUniforms.uTime,
+    },
+    vertexShader: /* glsl */ `
+      attribute vec3 aCenter;
+      uniform float uTime;
+      varying vec2 vUv;
+      varying float vPulse;
+      void main() {
+        vUv = uv;
+        vPulse = 0.88 + 0.12 * sin(uTime * 2.4 + aCenter.x * 1.3 + aCenter.z * 0.9);
+        vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+        vec3 up    = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+        vec3 wp = aCenter + (right * position.x + up * position.y) * vPulse;
+        gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec2 vUv;
+      varying float vPulse;
+      void main() {
+        float d = length(vUv - 0.5) * 2.0;
+        float glow = exp(-d * d * 4.2) * (1.0 - smoothstep(0.65, 1.0, d));
+        vec3 col = mix(vec3(1.0, 0.45, 0.16), vec3(1.0, 0.90, 0.58), glow);
+        gl_FragColor = vec4(col, glow * 0.42 * vPulse);
+      }
+    `,
+  });
+  const glows = new THREE.Mesh(glowGeo, glowMat);
+  glows.frustumCulled = false;
+  group.add(glows);
+
+  return group;
+}
+
+/**
+ * Lightweight GPU-animated sunlit golden pollen / dust motes (1 Points draw call).
+ */
+export function buildAmbientDustMotes(count = 160) {
+  const geo = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  const seeds = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    positions[i * 3] = (Math.random() - 0.5) * 64;
+    positions[i * 3 + 1] = 1.2 + Math.random() * 19;
+    positions[i * 3 + 2] = -6 + Math.random() * 88;
+    seeds[i * 3] = Math.random() * 6.283;
+    seeds[i * 3 + 1] = 0.5 + Math.random() * 1.2;
+    seeds[i * 3 + 2] = 0.6 + Math.random() * 1.0;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 3));
+
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: sharedGhibliUniforms.uTime,
+    },
+    vertexShader: /* glsl */ `
+      attribute vec3 aSeed;
+      uniform float uTime;
+      varying float vAlpha;
+      void main() {
+        vec3 p = position;
+        p.x += sin(uTime * 0.45 * aSeed.y + aSeed.x) * 1.4;
+        p.y += sin(uTime * 0.62 * aSeed.y + aSeed.x * 1.7) * 0.65;
+        p.z += cos(uTime * 0.38 * aSeed.y + aSeed.x) * 1.2;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = clamp((16.0 * aSeed.z) / max(2.0, -mv.z), 1.5, 6.5);
+        vAlpha = (0.35 + 0.45 * sin(uTime * 1.4 * aSeed.y + aSeed.x)) * smoothstep(95.0, 12.0, -mv.z);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying float vAlpha;
+      void main() {
+        float d = length(gl_PointCoord - 0.5) * 2.0;
+        if (d > 1.0) discard;
+        float soft = exp(-d * d * 3.4);
+        gl_FragColor = vec4(1.0, 0.94, 0.72, soft * vAlpha * 0.62);
+      }
+    `,
+  });
+
+  const pts = new THREE.Points(geo, mat);
+  pts.name = 'ambient_dust_motes';
+  pts.frustumCulled = false;
+  return pts;
+}
+
+/**
+ * Clean GPU resource disposal helper for lifecycle management (prevents VRAM leaks).
+ */
+export function disposeSceneObject(obj) {
+  if (!obj) return;
+  obj.traverse?.((node) => {
+    if (node.geometry) node.geometry.dispose();
+    const mats = Array.isArray(node.material) ? node.material : node.material ? [node.material] : [];
+    for (const m of mats) {
+      for (const val of Object.values(m)) {
+        if (val && typeof val === 'object' && val.isTexture) {
+          val.dispose();
+        }
+      }
+      m.dispose?.();
+    }
+  });
 }

@@ -14,8 +14,13 @@ import {
   buildSunbeams,
   buildShogunatePetals,
   buildSkyLife,
+  buildShrineLanterns,
+  buildAmbientDustMotes,
+  disposeSceneObject,
 } from './scene/shogunateScene.js';
 import { buildPrizePotExperience } from './scene/prizePotScene.js';
+import { CinematicPostPipeline } from './shaders/cinematicPost.js';
+import { QualityManager } from './utils/qualityManager.js';
 import { soundEngine } from './utils/soundEngine.js';
 import { DotFieldManager } from './utils/dotFieldUi.js';
 import { decorateWashiPaper } from './utils/washiBotanicals.js';
@@ -255,6 +260,10 @@ if (isMobileDevice) {
 const canvas = document.getElementById('scene');
 const css3dContainer = document.getElementById('css3d-layer');
 const loaderEl = document.getElementById('loader');
+const loaderStatusEl = document.getElementById('loader-status');
+const posterBackdrop = document.getElementById('poster-backdrop');
+const posterToriiLayer = document.getElementById('poster-layer-torii');
+const posterCastleLayer = document.getElementById('poster-layer-castle');
 
 const getSize = () => ({
   w: Math.max(1, canvas.clientWidth || document.documentElement.clientWidth || innerWidth),
@@ -270,10 +279,21 @@ try {
     powerPreference: 'high-performance',
   });
 } catch (err) {
-  console.warn('WebGL unavailable, using static HTML fallback:', err);
-  document.documentElement.classList.add('no-webgl');
+  console.warn('WebGL unavailable, falling back to Ultra Lite 2.5D parallax:', err);
   loaderEl?.classList.add('done');
 }
+
+// Adaptive 4-tier Quality Manager (auto GPU/network/FPS detection + manual override)
+const qualityManager = new QualityManager({
+  isMobile: isMobileDevice,
+  gl: renderer?.getContext?.() || null,
+});
+if (!renderer) {
+  qualityManager.forceFallbackUltraLite('no-webgl');
+}
+
+// Instant opening experience: show pre-rendered Torii poster immediately & dismiss blocking loader
+loaderEl?.classList.add('done');
 
 const initSize = getSize();
 const baseFov = isMobileDevice ? 66 : 56;
@@ -410,10 +430,14 @@ if (renderer && css3dContainer) {
   }
 }
 
-// ---- Navigation, Waypoint Rail & Top-Down Castle Overview Controls ----
+// ---- Navigation, Waypoint Rail, Quality Controls & Top-Down Castle Overview ----
 const waypointRail = document.getElementById('waypoint-rail');
 const navLinks = [...document.querySelectorAll('[data-nav-section]')];
 const exploreToggleBtn = document.getElementById('explore-toggle');
+const qualityToggleBtn = document.getElementById('quality-toggle');
+const qualityPopover = document.getElementById('quality-popover');
+const qualityTelemetryEl = document.getElementById('qp-telemetry');
+const qualityOptionBtns = [...document.querySelectorAll('[data-quality-opt]')];
 const soundToggleBtn = document.getElementById('sound-toggle');
 const heroExploreBtn = document.getElementById('hero-explore-btn');
 const overviewLayer = document.getElementById('overview-layer');
@@ -436,8 +460,59 @@ function closeMobileMenu() {
   mobileMenuToggle.setAttribute('aria-expanded', 'false');
 }
 
+function closeQualityPopover() {
+  if (!qualityPopover || !qualityToggleBtn) return;
+  qualityPopover.hidden = true;
+  qualityToggleBtn.setAttribute('aria-expanded', 'false');
+}
+
+qualityToggleBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!qualityPopover) return;
+  const willOpen = qualityPopover.hidden;
+  closeMobileMenu();
+  qualityPopover.hidden = !willOpen;
+  qualityToggleBtn.setAttribute('aria-expanded', String(willOpen));
+});
+
+document.addEventListener('click', (e) => {
+  if (qualityPopover && !qualityPopover.hidden && !e.target.closest('#quality-popover, #quality-toggle')) {
+    closeQualityPopover();
+  }
+});
+
+qualityOptionBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const mode = btn.getAttribute('data-quality-opt');
+    if (mode) qualityManager.setMode(mode);
+    closeQualityPopover();
+  });
+});
+
+function syncQualityUi(status) {
+  const shortLabel =
+    status.mode === 'auto'
+      ? `GFX · AUTO`
+      : status.tier === 'ultra-lite'
+        ? 'GFX · 2.5D'
+        : `GFX · ${status.tier.toUpperCase()}`;
+  if (qualityToggleBtn) qualityToggleBtn.textContent = shortLabel;
+  if (qualityTelemetryEl) {
+    qualityTelemetryEl.textContent =
+      status.tier === 'ultra-lite'
+        ? `${status.mode === 'auto' ? 'Auto' : 'Manual'} · Ultra Lite 2.5D`
+        : `${status.mode === 'auto' ? 'Auto' : 'Manual'} · ${status.preset.label} · ${status.fps} FPS (${status.avgMs}ms)`;
+  }
+  qualityOptionBtns.forEach((b) => {
+    b.classList.toggle('is-selected', b.getAttribute('data-quality-opt') === status.mode);
+  });
+  document.documentElement.classList.toggle('is-ultra-lite', status.tier === 'ultra-lite');
+}
+syncQualityUi(qualityManager.getStatus());
+
 mobileMenuToggle?.addEventListener('click', () => {
   if (!mobileNavDrawer) return;
+  closeQualityPopover();
   const willOpen = mobileNavDrawer.hidden;
   mobileNavDrawer.hidden = !willOpen;
   mobileMenuToggle.setAttribute('aria-expanded', String(willOpen));
@@ -726,24 +801,29 @@ addEventListener('keydown', (e) => {
 setActiveStationUi(0);
 
 if (renderer) {
-  const maxDpr = isMobileDevice ? 1.15 : Math.min(devicePixelRatio || 1, 1.5);
-  const minDpr = isMobileDevice ? 0.72 : 0.85;
-  let currentDpr = isMobileDevice ? 0.95 : Math.min(maxDpr, 1.25);
+  let activePreset = qualityManager.getPreset();
+  let maxDpr = Math.min(devicePixelRatio || 1, activePreset.dprMax);
+  let minDpr = activePreset.dprMin;
+  let currentDpr = Math.min(maxDpr, Math.max(minDpr, isMobileDevice ? 0.95 : 1.25));
   renderer.setPixelRatio(currentDpr);
   renderer.setSize(initSize.w, initSize.h, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.06;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   // Static shadow baking: Shogunate buildings & sun are static, so bake once after load (0ms/frame shadow cost!)
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = false;
 
+  // Lightweight Half-Res Selective Bloom + Vignette + Film Grain + Settled Peripheral DoF (3D only)
+  const postPipeline = new CinematicPostPipeline(renderer, initSize.w, initSize.h);
+  postPipeline.setSize(initSize.w, initSize.h, currentDpr);
+
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
-    document.documentElement.classList.add('no-webgl');
-    loaderEl?.classList.add('done');
+    qualityManager.forceFallbackUltraLite('webgl-context-lost');
+    posterBackdrop?.classList.remove('is-hidden');
   });
 
   const scene = new THREE.Scene();
@@ -760,7 +840,7 @@ if (renderer) {
   sun.target.position.set(0, 6, 22);
   scene.add(sun.target);
   sun.castShadow = true;
-  const shadowRes = isMobileDevice ? 1024 : 2048;
+  const shadowRes = isMobileDevice || activePreset.shadowSize <= 1024 ? 1024 : 2048;
   sun.shadow.mapSize.set(shadowRes, shadowRes);
   sun.shadow.camera.left = -64;
   sun.shadow.camera.right = 64;
@@ -772,16 +852,57 @@ if (renderer) {
   sun.shadow.normalBias = 0.04;
   scene.add(sun);
 
-  // ---- Atmosphere: Mountains, Sunbeams (Desktop), Drifting Petals, Clouds, Birds & Prize Pot ----
+  // ---- Atmosphere: Mountains, Sunbeams, Drifting Petals, Clouds, Birds, Shrine Lanterns, Dust & Prize Pot ----
   scene.add(buildHorizonMountains({ isMobile: isMobileDevice }));
-  if (!isMobileDevice) {
-    scene.add(buildSunbeams());
-  }
-  scene.add(buildShogunatePetals(isMobileDevice ? 95 : 360, { isMobile: isMobileDevice }));
+  const sunbeamsGroup = buildSunbeams();
+  sunbeamsGroup.visible = activePreset.sunbeams;
+  scene.add(sunbeamsGroup);
+
+  const maxPetals = isMobileDevice ? 160 : 360;
+  const petalsMesh = buildShogunatePetals(maxPetals, { isMobile: isMobileDevice });
+  petalsMesh.geometry.instanceCount = Math.min(maxPetals, activePreset.petals);
+  scene.add(petalsMesh);
+
   scene.add(buildSkyLife({ isMobile: isMobileDevice }));
+
+  const shrineLanterns = buildShrineLanterns();
+  shrineLanterns.visible = activePreset.lanternGlows;
+  scene.add(shrineLanterns);
+
+  const ambientDust = buildAmbientDustMotes(isMobileDevice ? 70 : 160);
+  ambientDust.visible = activePreset.ambientDust;
+  scene.add(ambientDust);
 
   const prizePot = buildPrizePotExperience({ isMobile: isMobileDevice });
   scene.add(prizePot.group);
+
+  let sceneLoaded = false;
+
+  function applyQualityStatus(status) {
+    syncQualityUi(status);
+    activePreset = status.preset;
+    maxDpr = Math.min(devicePixelRatio || 1, activePreset.dprMax);
+    minDpr = activePreset.dprMin;
+    currentDpr = Math.min(maxDpr, Math.max(minDpr, currentDpr));
+
+    if (status.tier === 'ultra-lite') {
+      posterBackdrop?.classList.remove('is-hidden');
+      return;
+    }
+
+    if (sceneLoaded) {
+      posterBackdrop?.classList.add('is-hidden');
+    }
+    const { w, h } = getSize();
+    renderer.setPixelRatio(currentDpr);
+    postPipeline.setSize(w, h, currentDpr);
+    sunbeamsGroup.visible = activePreset.sunbeams;
+    shrineLanterns.visible = activePreset.lanternGlows;
+    ambientDust.visible = activePreset.ambientDust;
+    petalsMesh.geometry.instanceCount = Math.min(maxPetals, activePreset.petals);
+  }
+  qualityManager.onChange(applyQualityStatus);
+  applyQualityStatus(qualityManager.getStatus());
 
   let lastDisplayedPool = -1;
   potReplayBtn?.addEventListener('click', () => {
@@ -798,8 +919,13 @@ if (renderer) {
   const loadGLTF = (url) => new Promise((res, rej) => gltfLoader.load(url, res, undefined, rej));
   const loadTex = (url) => new Promise((res, rej) => texLoader.load(url, res, undefined, rej));
 
+  const assetLoadStart = performance.now();
+  if (loaderStatusEl) loaderStatusEl.textContent = 'Streaming Shogunate Castle…';
+
   Promise.all([loadTex('/textures/sky_ghibli.webp'), loadGLTF('/models/shogunate/castle.glb')])
     .then(async ([skyTex, castleGltf]) => {
+      qualityManager.recordAssetTransfer(3550000, Math.max(1, performance.now() - assetLoadStart));
+
       skyTex.colorSpace = THREE.SRGBColorSpace;
       const sky = new THREE.Mesh(
         new THREE.SphereGeometry(340, 44, 24),
@@ -807,7 +933,7 @@ if (renderer) {
       );
       sky.rotation.y = 2.4;
 
-      // Bake spherical-harmonics LightProbe from sky dome
+      // Bake spherical-harmonics LightProbe from sky dome (zero per-frame GI cost!)
       const envScene = new THREE.Scene();
       envScene.add(sky);
       const cubeRT = new THREE.WebGLCubeRenderTarget(64, { type: THREE.HalfFloatType });
@@ -825,13 +951,26 @@ if (renderer) {
       castleRootRef = castle;
       scene.add(castle);
 
-      // Bake the static 2048x2048 directional shadow map ONCE now that the castle is in the scene
+      // Bake the static directional shadow map ONCE now that the castle is in the scene
       renderer.shadowMap.needsUpdate = true;
 
+      // Shader precompilation: eliminates first-scroll material compile stutters!
+      try {
+        renderer.compile(scene, camera);
+      } catch {
+        // ignore compile hint issues on legacy drivers
+      }
+
+      sceneLoaded = true;
+      // Seamlessly crossfade from pre-rendered Torii poster into live 3D (unless Ultra Lite 2.5D is active)
+      if (qualityManager.tier !== 'ultra-lite') {
+        posterBackdrop?.classList.add('is-hidden');
+      }
       loaderEl?.classList.add('done');
     })
     .catch((err) => {
-      console.error('Failed to load Shogunate Castle scene:', err);
+      console.error('Failed to load Shogunate Castle scene, switching to Ultra Lite 2.5D:', err);
+      qualityManager.forceFallbackUltraLite('asset-load-failed');
       loaderEl?.classList.add('done');
     });
 
@@ -849,6 +988,7 @@ if (renderer) {
   function handleResize() {
     const { w, h } = getSize();
     renderer.setSize(w, h, false);
+    postPipeline.setSize(w, h, currentDpr);
     cssRenderer?.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -863,6 +1003,11 @@ if (renderer) {
     if (!isMobileDevice) dotFields.onResize();
   }
   addEventListener('resize', handleResize);
+  addEventListener('beforeunload', () => {
+    postPipeline.dispose();
+    disposeSceneObject(scene);
+    renderer.dispose();
+  });
 
   // ---- Main Render Loop (2x Slower Cinematic Glide + Strictly 1 Visible Fixed 3D Page + Aerial Overview) ----
   const camPos = new THREE.Vector3();
@@ -966,6 +1111,9 @@ if (renderer) {
     }
   }
 
+  const prevCamPos = new THREE.Vector3(...STATIONS[0].camPos);
+  let lastHudSyncTs = 0;
+
   let rafId = 0;
   function frame() {
     if (document.hidden) {
@@ -974,27 +1122,71 @@ if (renderer) {
     }
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.getElapsedTime();
-    sharedGhibliUniforms.uTime.value = t;
+    const isReduced = qualityManager.reducedMotion;
+    sharedGhibliUniforms.uTime.value = isReduced ? t * 0.25 : t;
     frameCount++;
 
-    // Adaptive DPR (faster step-down on mobile GPUs to keep 60 FPS locked)
+    // Ultra Lite (2.5D Parallax) Mode: skip WebGL completely (0 GPU draw calls!)
+    if (qualityManager.tier === 'ultra-lite') {
+      const damp2d = 1 - Math.exp(-3.2 * dt);
+      smoothScrollT += (targetScrollT - smoothScrollT) * damp2d;
+      const smoothStation = smoothScrollT * (STATIONS.length - 1);
+      updateWorldPanels(smoothStation);
+
+      if (posterBackdrop) {
+        posterBackdrop.classList.toggle('is-deep', activeStationIdx >= 6);
+        const px = isReduced || isMobileDevice ? 0 : mouse.x * -14;
+        const py = isReduced || isMobileDevice ? 0 : mouse.y * -8;
+        const zoom = 1.04 + smoothScrollT * 0.08;
+        if (posterToriiLayer) {
+          posterToriiLayer.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) scale(${zoom.toFixed(3)})`;
+        }
+        if (posterCastleLayer) {
+          posterCastleLayer.style.transform = `translate3d(${(px * 0.7).toFixed(1)}px, ${(py * 0.7).toFixed(1)}px, 0) scale(${(zoom + 0.02).toFixed(3)})`;
+        }
+      }
+
+      // Ensure Prize Pot counter still works in Ultra Lite 2.5D mode!
+      if (potCounterEl && STATIONS[activeStationIdx]?.id === 'prize-pot') {
+        potCounterEl.textContent = '₹1,00,000';
+        potCounterEl.classList.add('is-jackpot');
+      }
+
+      rafId = requestAnimationFrame(frame);
+      return;
+    }
+
+    const dtMs = dt * 1000;
+    qualityManager.recordFrame(dtMs, dt);
+
+    // Update live telemetry in Quality Popover every 500ms while popover is open
+    const nowPerf = performance.now();
+    if (qualityPopover && !qualityPopover.hidden && nowPerf - lastHudSyncTs > 500) {
+      lastHudSyncTs = nowPerf;
+      syncQualityUi(qualityManager.getStatus());
+    }
+
+    // Dynamic render resolution (adjusts 3D DPR independently of crisp HTML UI)
     if (frameCount > 18) {
-      const dtMs = dt * 1000;
       const slowThreshold = isMobileDevice ? 22 : 24;
       if (dtMs > slowThreshold && currentDpr > minDpr) {
         slowFrames++;
         fastFrames = 0;
         if (slowFrames >= (isMobileDevice ? 16 : 24)) {
-          currentDpr = Math.max(minDpr, currentDpr - 0.12);
+          currentDpr = Math.max(minDpr, currentDpr - 0.10);
           renderer.setPixelRatio(currentDpr);
+          const { w, h } = getSize();
+          postPipeline.setSize(w, h, currentDpr);
           slowFrames = 0;
         }
-      } else if (dtMs <= 18.5 && currentDpr < maxDpr) {
+      } else if (dtMs <= 18.0 && currentDpr < maxDpr) {
         fastFrames++;
         slowFrames = 0;
         if (fastFrames >= 75) {
-          currentDpr = Math.min(maxDpr, currentDpr + 0.08);
+          currentDpr = Math.min(maxDpr, currentDpr + 0.06);
           renderer.setPixelRatio(currentDpr);
+          const { w, h } = getSize();
+          postPipeline.setSize(w, h, currentDpr);
           fastFrames = 0;
         }
       } else {
@@ -1003,7 +1195,7 @@ if (renderer) {
     }
 
     // 2x slower, unhurried cinematic glide along the exact IRL stone footpath & diagonal stairs
-    const damp = 1 - Math.exp(-1.95 * dt);
+    const damp = 1 - Math.exp((isReduced ? -4.5 : -1.95) * dt);
     smoothScrollT += (targetScrollT - smoothScrollT) * damp;
     const smoothStation = smoothScrollT * (STATIONS.length - 1);
 
@@ -1013,14 +1205,19 @@ if (renderer) {
 
     sampleFootpathPose(smoothStation, camPos, camLook);
 
-    // Subtle human-scale breathing + gentle mouse 3D parallax (desktop only)
-    const parallaxScale = exploreMode || isMobileDevice ? 0.0 : 0.36;
+    // Movement-based quality regression: detect rapid camera velocity and smoothly dial back heavy post-FX
+    const camSpeed = camPos.distanceTo(prevCamPos) / Math.max(0.004, dt);
+    prevCamPos.copy(camPos);
+    const motionReg = qualityManager.updateMotionRegression(camSpeed, dt);
+
+    // Subtle human-scale breathing + gentle mouse 3D parallax (desktop only, respects reduced-motion)
+    const parallaxScale = exploreMode || isMobileDevice || isReduced ? 0.0 : 0.36;
     camPos.x += mouse.x * parallaxScale;
-    camPos.y += Math.sin(t * 0.5) * 0.04 - mouse.y * (parallaxScale * 0.25);
+    camPos.y += (isReduced ? 0 : Math.sin(t * 0.5) * 0.04) - mouse.y * (parallaxScale * 0.25);
 
     if (overviewBlend > 0.002) {
       // Smooth aerial top-down Shogunate Castle overview with gentle orbital drift
-      const ovX = Math.sin(t * 0.14) * 10;
+      const ovX = isReduced ? 0 : Math.sin(t * 0.14) * 10;
       const ovTargetPos = overviewCamPos.clone();
       ovTargetPos.x += ovX;
       camPos.lerp(ovTargetPos, overviewBlend);
@@ -1032,7 +1229,7 @@ if (renderer) {
     prizePot.setActive(isPotStation);
     const potState = prizePot.update(dt, t);
 
-    if (potState.shakeAmp > 0.001 && !exploreMode) {
+    if (potState.shakeAmp > 0.001 && !exploreMode && !isReduced) {
       camPos.x += Math.sin(t * 47.0) * potState.shakeAmp;
       camPos.y += Math.cos(t * 53.0) * potState.shakeAmp * 0.75;
     }
@@ -1057,18 +1254,29 @@ if (renderer) {
 
     camera.position.copy(camPos);
     camera.lookAt(
-      camLook.x + mouse.x * (isMobileDevice || exploreMode ? 0 : 0.32),
-      camLook.y + potState.tiltBoost - mouse.y * (isMobileDevice || exploreMode ? 0 : 0.22),
+      camLook.x + mouse.x * (isMobileDevice || exploreMode || isReduced ? 0 : 0.32),
+      camLook.y + potState.tiltBoost - mouse.y * (isMobileDevice || exploreMode || isReduced ? 0 : 0.22),
       camLook.z
     );
 
     updateWorldPanels(smoothStation);
     updateOverviewCards();
-    if (!exploreMode && !isMobileDevice) {
+    if (!exploreMode && !isMobileDevice && !isReduced) {
       dotFields.tick(t);
     }
 
-    renderer.render(scene, camera);
+    // Render 3D scene: use half-res selective bloom & vignette pipeline on Medium/High, direct pass on Low
+    if (activePreset.postProcess) {
+      postPipeline.render(scene, camera, {
+        timeSec: t,
+        preset: activePreset,
+        motionRegression: motionReg,
+        reducedMotion: isReduced,
+      });
+    } else {
+      renderer.render(scene, camera);
+    }
+
     if (cssRenderer) {
       cssCamera.position.copy(camera.position).multiplyScalar(CSS_UNIT);
       cssCamera.quaternion.copy(camera.quaternion);
@@ -1093,6 +1301,8 @@ if (renderer) {
     stations: STATIONS,
     scrollToStation,
     setExploreMode,
+    setQualityMode: (mode) => qualityManager.setMode(mode),
+    getQualityStatus: () => qualityManager.getStatus(),
     sampleY: (x, z) => {
       if (!castleRootRef) return null;
       const rc = new THREE.Raycaster(new THREE.Vector3(x, 45, z), new THREE.Vector3(0, -1, 0), 0, 60);

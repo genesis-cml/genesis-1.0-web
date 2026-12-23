@@ -634,17 +634,26 @@ export function createGhibliMaterial({
       `
     );
 
-    // Crisp Studio Ghibli distant aerial perspective (blue-cerulean valley depth, zero muddy pink smoke)
+    // Layered Studio Ghibli atmospheric perspective: distance fog + height-based ground mist + warm sun scattering
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <fog_fragment>',
       /* glsl */ `
-      #ifdef USE_FOG
-        float aerial = smoothstep(uFogNear, uFogFar, vFogDepth);
-        float valleyGlow = smoothstep(14.0, -2.0, vWorldPos.y) * smoothstep(55.0, 165.0, vFogDepth) * 0.45;
-        float fogFactor = clamp(max(aerial * 0.85, valleyGlow), 0.0, 0.82);
-        vec3 aerialTint = mix(uFogColor, vec3(0.76, 0.90, 0.99), smoothstep(14.0, 0.0, vWorldPos.y) * 0.45);
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, aerialTint, fogFactor);
-      #endif
+      {
+        vec3 toFrag = vWorldPos - cameraPosition;
+        float fragDist = length(toFrag);
+        vec3 viewDirW = toFrag / max(0.001, fragDist);
+
+        // 1. Distance-based layered aerial perspective
+        float distFog = smoothstep(uFogNear, uFogFar, fragDist) * 0.72;
+        // 2. Height-based low valley / moat ground mist (subtle warm-cerulean haze below y = 6m)
+        float heightMist = exp(-max(0.0, vWorldPos.y + 0.5) * 0.24) * smoothstep(28.0, 125.0, fragDist) * 0.34;
+        float fogFactor = clamp(max(distFog, heightMist), 0.0, 0.78);
+
+        // 3. Subtle Mie-style forward sun-scattering warmth in the haze
+        float sunScatter = pow(max(0.0, dot(viewDirW, normalize(vec3(0.54, 0.68, 0.56)))), 5.0);
+        vec3 mistCol = mix(uFogColor, vec3(0.99, 0.94, 0.84), sunScatter * 0.38 + heightMist * 0.45);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, mistCol, fogFactor);
+      }
       `
     );
   };
