@@ -386,6 +386,9 @@ function buildLushMeadowGrass({ isMobile = false } = {}) {
       uFogColor: sharedGhibliUniforms.uFogColor,
       uFogNear: sharedGhibliUniforms.uFogNear,
       uFogFar: sharedGhibliUniforms.uFogFar,
+      uScanOrigin: sharedGhibliUniforms.uScanOrigin,
+      uScanRadius: sharedGhibliUniforms.uScanRadius,
+      uScanActive: sharedGhibliUniforms.uScanActive,
     },
     vertexShader: /* glsl */ `
       attribute vec4 aOffset;
@@ -421,10 +424,17 @@ function buildLushMeadowGrass({ isMobile = false } = {}) {
       uniform vec3 uFogColor;
       uniform float uFogNear;
       uniform float uFogFar;
+      uniform vec3 uScanOrigin;
+      uniform float uScanRadius;
+      uniform float uScanActive;
       varying float vH;
       varying float vTint;
       varying vec3 vWorldPos;
       void main() {
+        if (uScanActive > 0.5) {
+          float sd = length(vWorldPos - uScanOrigin);
+          if (sd > uScanRadius) discard;
+        }
         // Linear-space lush Studio Ghibli moss-emerald root -> rich sunlit meadow-green blade tips
         vec3 rootCol = vec3(0.032, 0.105, 0.034);
         vec3 midCol  = vec3(0.078, 0.215, 0.058);

@@ -10,6 +10,10 @@ export const sharedGhibliUniforms = {
   uCursorStrength: { value: 0.0 },
   uGustPulse: { value: 0.0 },
   uSunDir: { value: new THREE.Vector3(-0.68, 0.71, 0.14).normalize() },
+  // Assassin's Creed–style 3D World-Materialization Scan Wave
+  uScanOrigin: { value: new THREE.Vector3(0, 2.55, 83.2) },
+  uScanRadius: { value: -10.0 },
+  uScanActive: { value: 1.0 },
 };
 
 // Deterministic pseudo-random helper for painterly procedural textures
@@ -266,6 +270,9 @@ export function createGhibliMaterial({
     shader.uniforms.uCursorWorld = sharedGhibliUniforms.uCursorWorld;
     shader.uniforms.uCursorStrength = sharedGhibliUniforms.uCursorStrength;
     shader.uniforms.uGustPulse = sharedGhibliUniforms.uGustPulse;
+    shader.uniforms.uScanOrigin = sharedGhibliUniforms.uScanOrigin;
+    shader.uniforms.uScanRadius = sharedGhibliUniforms.uScanRadius;
+    shader.uniforms.uScanActive = sharedGhibliUniforms.uScanActive;
     Object.assign(shader.uniforms, localUniforms);
 
     // ---- Vertex Shader ----
@@ -405,6 +412,9 @@ export function createGhibliMaterial({
       ${isGround || isStone ? 'varying vec3 vWorldNormal;' : ''}
       ${isGrass ? 'varying float vGrassHeight; varying float vGrassPatch; varying vec2 vGrassWind;' : ''}
       uniform float uTime;
+      uniform vec3 uScanOrigin;
+      uniform float uScanRadius;
+      uniform float uScanActive;
       uniform vec3 uWarmTint;
       uniform vec3 uShadowTint;
       uniform vec3 uRimColor;
@@ -653,6 +663,26 @@ export function createGhibliMaterial({
         float sunScatter = pow(max(0.0, dot(viewDirW, normalize(vec3(0.54, 0.68, 0.56)))), 5.0);
         vec3 mistCol = mix(uFogColor, vec3(0.99, 0.94, 0.84), sunScatter * 0.38 + heightMist * 0.45);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, mistCol, fogFactor);
+
+        // 4. Assassin's Creed–style 3D X-Ray Scan Wave World Reveal (0 cost once uScanActive == 0)
+        if (uScanActive > 0.5) {
+          float scanDist = length(vWorldPos - uScanOrigin);
+          float edge = scanDist - uScanRadius;
+          if (edge > 5.5) discard;
+          if (edge > 0.0) {
+            // Leading translucent white x-ray wireframe/grid tease ahead of solid materialization
+            vec3 g = abs(fract(vWorldPos * 0.85) - 0.5);
+            float gridLine = 1.0 - smoothstep(0.02, 0.085, min(g.x, min(g.y, g.z)));
+            float leadPulse = exp(-edge * 0.75);
+            float wireMask = max(gridLine * (1.0 - edge / 5.5), leadPulse * 0.95);
+            if (wireMask < 0.14) discard;
+            gl_FragColor = vec4(vec3(1.15, 1.18, 1.24) * (0.75 + leadPulse * 0.65), 1.0);
+          } else if (edge > -4.2) {
+            // Crisp white luminous scan line crest settling into full colored 3D model
+            float crest = exp(edge * 0.85);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.25, 1.24, 1.20), crest * 0.82);
+          }
+        }
       }
       `
     );
@@ -1134,6 +1164,9 @@ export function createPondReflector(geometry, sunDirection) {
       uFogColor: sharedGhibliUniforms.uFogColor,
       uFogNear: sharedGhibliUniforms.uFogNear,
       uFogFar: sharedGhibliUniforms.uFogFar,
+      uScanOrigin: sharedGhibliUniforms.uScanOrigin,
+      uScanRadius: sharedGhibliUniforms.uScanRadius,
+      uScanActive: sharedGhibliUniforms.uScanActive,
     },
     vertexShader: /* glsl */ `
       uniform mat4 textureMatrix;
@@ -1236,6 +1269,9 @@ export function createShogunateWaterMaterial(sunDirection, normalTex = null) {
       uFogColor: sharedGhibliUniforms.uFogColor,
       uFogNear: sharedGhibliUniforms.uFogNear,
       uFogFar: sharedGhibliUniforms.uFogFar,
+      uScanOrigin: sharedGhibliUniforms.uScanOrigin,
+      uScanRadius: sharedGhibliUniforms.uScanRadius,
+      uScanActive: sharedGhibliUniforms.uScanActive,
     },
     vertexShader: /* glsl */ `
       varying vec3 vWorldPos;
@@ -1260,10 +1296,17 @@ export function createShogunateWaterMaterial(sunDirection, normalTex = null) {
       uniform vec3 uFogColor;
       uniform float uFogNear;
       uniform float uFogFar;
+      uniform vec3 uScanOrigin;
+      uniform float uScanRadius;
+      uniform float uScanActive;
       varying vec3 vWorldPos;
       varying float vFogDepth;
 
       void main() {
+        if (uScanActive > 0.5) {
+          float sd = length(vWorldPos - uScanOrigin);
+          if (sd > uScanRadius + 4.0) discard;
+        }
         vec2 uv1 = vWorldPos.xz * 0.028 + vec2(uTime * 0.016, uTime * 0.011);
         vec2 uv2 = vWorldPos.xz * 0.044 - vec2(uTime * 0.012, -uTime * 0.018);
 
@@ -1308,6 +1351,18 @@ export function createShogunateWaterMaterial(sunDirection, normalTex = null) {
 
         float aerial = smoothstep(uFogNear, uFogFar, vFogDepth) * 0.82;
         col = mix(col, uFogColor, aerial);
+
+        if (uScanActive > 0.5) {
+          float sd = length(vWorldPos - uScanOrigin);
+          float edge = sd - uScanRadius;
+          if (edge > 0.0) {
+            float pulse = exp(-edge * 0.8);
+            if (pulse < 0.16) discard;
+            col = vec3(1.15, 1.2, 1.26);
+          } else if (edge > -4.0) {
+            col = mix(col, vec3(1.2, 1.22, 1.25), exp(edge * 0.85) * 0.78);
+          }
+        }
 
         gl_FragColor = vec4(col, 1.0);
       }

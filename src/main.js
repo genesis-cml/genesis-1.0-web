@@ -261,6 +261,13 @@ const canvas = document.getElementById('scene');
 const css3dContainer = document.getElementById('css3d-layer');
 const loaderEl = document.getElementById('loader');
 const loaderStatusEl = document.getElementById('loader-status');
+const loaderPctEl = document.getElementById('loader-pct');
+const loaderBarFill = document.getElementById('loader-bar-fill');
+const loaderSlides = [
+  document.getElementById('loader-slide-0'),
+  document.getElementById('loader-slide-1'),
+  document.getElementById('loader-slide-2'),
+];
 const posterBackdrop = document.getElementById('poster-backdrop');
 const posterToriiLayer = document.getElementById('poster-layer-torii');
 const posterCastleLayer = document.getElementById('poster-layer-castle');
@@ -292,8 +299,44 @@ if (!renderer) {
   qualityManager.forceFallbackUltraLite('no-webgl');
 }
 
-// Instant opening experience: show pre-rendered Torii poster immediately & dismiss blocking loader
-loaderEl?.classList.add('done');
+// Intro sequence state:
+//   'waiting'  -> Waiting screen showing GENESIS -> Global Academy of Technology -> Dept of CSE (AI & ML) + download bar
+//   'scanning' -> Empty sky -> Assassin's Creed 3D white scan wave sweeps outward revealing the Shogunate Castle
+//   'done'     -> Front-page Hero UI, navbar & HUD pop in cleanly!
+const skipIntroScan = qualityManager.tier === 'ultra-lite' || qualityManager.reducedMotion;
+let introPhase = skipIntroScan ? 'done' : 'waiting';
+let scanStartTs = 0;
+let scanElapsed = 0;
+const SCAN_DURATION_SEC = 3.2;
+
+if (skipIntroScan) {
+  sharedGhibliUniforms.uScanActive.value = 0.0;
+  sharedGhibliUniforms.uScanRadius.value = 300.0;
+  loaderEl?.classList.add('done');
+} else {
+  document.documentElement.classList.add('intro-locked');
+  // Keep 2.5D poster hidden so after waiting screen clears, the user sees empty sky -> 3D scan wave!
+  posterBackdrop?.classList.add('is-hidden');
+  sharedGhibliUniforms.uScanActive.value = 1.0;
+  sharedGhibliUniforms.uScanRadius.value = -8.0;
+}
+
+// Cycle the 3 waiting-screen credits smoothly (~1.85s each) while the map downloads
+let introSlideIdx = 0;
+let introCreditsCompleted = skipIntroScan;
+let introSlideTimer = null;
+if (!skipIntroScan) {
+  introSlideTimer = setInterval(() => {
+    introSlideIdx++;
+    if (introSlideIdx >= loaderSlides.length) {
+      introCreditsCompleted = true;
+      // Keep cycling gently if slow network is still downloading
+      introSlideIdx = loaderSlides.length - 1;
+      return;
+    }
+    loaderSlides.forEach((el, i) => el?.classList.toggle('is-active', i === introSlideIdx));
+  }, 1850);
+}
 
 const initSize = getSize();
 const baseFov = isMobileDevice ? 66 : 56;
@@ -550,15 +593,19 @@ let smoothScrollT = 0;
 // ---- 3-Phase Choreographed Page Transition State Machine ----
 //   'idle'       -> current page visible (opacity 1)
 //   'fading-out' -> camera STILL while current page fades out over 0.48s
-//   'moving'     -> ZERO pages visible while camera glides cleanly along footpath/stairs
+//   'moving'     -> ZERO pages visible while camera glides on a symmetric S-curve (Slow -> Fast -> Slow)
 //   'fading-in'  -> camera ARRIVED, next page smoothly fades in over 0.48s
 const FADE_DURATION_SEC = 0.48;
 let transitionPhase = 'idle';
 let phaseElapsed = 0;
 let pendingStationIdx = 0;
+let moveFromStation = 0;
+let moveToStation = 0;
+let moveElapsed = 0;
+let moveDuration = 1.65;
 
-// ---- Reversible Boundary Scroll-Resistance Progress Bar (~2.5 scrolls to fill) ----
-const EDGE_SCROLL_REQUIRED = 420; // ~2.5 deliberate wheel scrolls or trackpad swipes
+// ---- Reversible Boundary Scroll-Resistance Progress Bar (~6 scrolls to fill) ----
+const EDGE_SCROLL_REQUIRED = 980; // ~6 deliberate wheel scrolls or trackpad swipes
 let edgeProgress = 0; // -1 (prev) .. 0 .. +1 (next)
 let lastEdgeWheelTs = 0;
 
@@ -618,6 +665,10 @@ function scrollToStation(idx) {
     if (dir !== 0 && !isMobileDevice) soundEngine.playStep(dir);
   } else if (transitionPhase === 'moving') {
     // Redirect camera cleanly if user clicked another nav link mid-walk
+    moveFromStation = smoothScrollT * (STATIONS.length - 1);
+    moveToStation = clamped;
+    moveElapsed = 0;
+    moveDuration = Math.min(2.8, 1.55 + Math.max(0, Math.abs(moveToStation - moveFromStation) - 1) * 0.35);
     prevStationIdx = activeStationIdx;
     setActiveStationUi(clamped);
     targetScrollT = clamped / (STATIONS.length - 1);
@@ -643,7 +694,7 @@ function stepStation(delta) {
 addEventListener(
   'wheel',
   (e) => {
-    if (exploreMode) return;
+    if (exploreMode || introPhase !== 'done') return;
     const rawDy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * 320 : e.deltaY;
     if (Math.abs(rawDy) < 2) return;
 
@@ -689,8 +740,8 @@ addEventListener(
     if (rawDy > 0 && activeStationIdx === STATIONS.length - 1) return;
 
     lastEdgeWheelTs = performance.now();
-    // Clamp per-event delta so a single fast flick can't fill the bar in 1 scroll (~2.5 scrolls required)
-    const clampedStep = Math.sign(rawDy) * Math.min(Math.abs(rawDy), 175);
+    // Clamp per-event delta so filling 0 -> 100% requires ~6 deliberate scrolls
+    const clampedStep = Math.sign(rawDy) * Math.min(Math.abs(rawDy), 165);
     edgeProgress = THREE.MathUtils.clamp(edgeProgress + clampedStep / EDGE_SCROLL_REQUIRED, -1, 1);
     renderActiveEdgeBar();
 
@@ -1005,17 +1056,55 @@ if (renderer) {
     potCounterEl?.classList.remove('is-jackpot');
   });
 
-  // ---- Load Meshopt-Compressed Japanese Shogunate Castle GLB (Pure Procedural Sky Shader — Zero AI Texture!) ----
+  // ---- Load Meshopt-Compressed Japanese Shogunate Castle GLB with Real Progress Tracking ----
   const gltfLoader = new GLTFLoader();
   gltfLoader.setMeshoptDecoder(MeshoptDecoder);
-  const loadGLTF = (url) => new Promise((res, rej) => gltfLoader.load(url, res, undefined, rej));
+
+  function setLoaderProgress(pct, label) {
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    if (loaderBarFill) loaderBarFill.style.width = `${clamped}%`;
+    if (loaderPctEl) loaderPctEl.textContent = `${clamped}%`;
+    if (label && loaderStatusEl) loaderStatusEl.textContent = label;
+  }
+
+  const loadGLTFWithProgress = (url) =>
+    new Promise((res, rej) => {
+      gltfLoader.load(
+        url,
+        res,
+        (xhr) => {
+          if (xhr && xhr.total > 0) {
+            setLoaderProgress((xhr.loaded / xhr.total) * 85, 'Downloading Shogunate World…');
+          }
+        },
+        rej
+      );
+    });
 
   const assetLoadStart = performance.now();
-  if (loaderStatusEl) loaderStatusEl.textContent = 'Streaming Shogunate Castle…';
+  setLoaderProgress(8, 'Downloading Shogunate World…');
 
-  loadGLTF('/models/shogunate/castle.glb')
+  function finishWaitingAndStartScan() {
+    if (introSlideTimer) {
+      clearInterval(introSlideTimer);
+      introSlideTimer = null;
+    }
+    setLoaderProgress(100, 'Initializing 3D World Scan…');
+    loaderEl?.classList.add('done');
+    if (introPhase === 'waiting') {
+      introPhase = 'scanning';
+      scanStartTs = performance.now();
+      scanElapsed = 0;
+      sharedGhibliUniforms.uScanOrigin.value.set(...STATIONS[0].camPos);
+      sharedGhibliUniforms.uScanActive.value = 1.0;
+      sharedGhibliUniforms.uScanRadius.value = 0.0;
+    }
+  }
+
+  loadGLTFWithProgress('/models/shogunate/castle.glb')
     .then(async (castleGltf) => {
       qualityManager.recordAssetTransfer(3450000, Math.max(1, performance.now() - assetLoadStart));
+      setLoaderProgress(92, 'Compiling Shaders & Lighting…');
 
       const sky = new THREE.Mesh(
         new THREE.SphereGeometry(340, 44, 24),
@@ -1051,15 +1140,27 @@ if (renderer) {
       }
 
       sceneLoaded = true;
-      // Seamlessly crossfade from pre-rendered Torii poster into live 3D (unless Ultra Lite 2.5D is active)
-      if (qualityManager.tier !== 'ultra-lite') {
-        posterBackdrop?.classList.add('is-hidden');
+      setLoaderProgress(100, 'Ready — Scanning Grounds…');
+
+      if (introPhase === 'waiting') {
+        // Wait until the 3-title sequence (GENESIS -> GAT -> CSE AI & ML) completes, then kick off 3D Scan Wave!
+        const checkReady = () => {
+          if (introCreditsCompleted) {
+            finishWaitingAndStartScan();
+          } else {
+            setTimeout(checkReady, 180);
+          }
+        };
+        checkReady();
+      } else {
+        loaderEl?.classList.add('done');
       }
-      loaderEl?.classList.add('done');
     })
     .catch((err) => {
       console.error('Failed to load Shogunate Castle scene, switching to Ultra Lite 2.5D:', err);
       qualityManager.forceFallbackUltraLite('asset-load-failed');
+      introPhase = 'done';
+      document.documentElement.classList.remove('intro-locked');
       loaderEl?.classList.add('done');
     });
 
@@ -1116,7 +1217,7 @@ if (renderer) {
   //   3. 'fading-in'  : camera arrived -> destination page fades 0 -> 1 over 0.48s
   //   4. 'idle'       : ONLY activeStationIdx is visible at opacity 1.0
   function updateWorldPanels(smoothStation, dt) {
-    if (exploreMode || overviewBlend > 0.05) {
+    if (exploreMode || overviewBlend > 0.05 || introPhase !== 'done') {
       for (const wp of worldPanels) {
         if (wp.obj) wp.obj.visible = false;
         wp.wrapper.style.opacity = '0';
@@ -1139,8 +1240,12 @@ if (renderer) {
       const p = THREE.MathUtils.clamp(phaseElapsed / FADE_DURATION_SEC, 0, 1);
       activeAlpha = 1.0 - p * p * (3 - 2 * p);
       if (p >= 1) {
-        // Current page is completely gone -> NOW start moving the camera!
+        // Current page is completely gone -> NOW start symmetric S-curve camera walk!
         prevStationIdx = activeStationIdx;
+        moveFromStation = activeStationIdx;
+        moveToStation = pendingStationIdx;
+        moveElapsed = 0;
+        moveDuration = Math.min(2.8, 1.55 + Math.max(0, Math.abs(moveToStation - moveFromStation) - 1) * 0.35);
         setActiveStationUi(pendingStationIdx);
         targetScrollT = activeStationIdx / (STATIONS.length - 1);
         transitionPhase = 'moving';
@@ -1149,8 +1254,8 @@ if (renderer) {
       }
     } else if (transitionPhase === 'moving') {
       activeAlpha = 0;
-      // Wait until camera has arrived at the destination landmark before fading in next page!
-      if (Math.abs(smoothStation - activeStationIdx) < 0.022) {
+      // Camera arrival is triggered cleanly when S-curve moveElapsed >= moveDuration
+      if (moveElapsed >= moveDuration) {
         smoothScrollT = targetScrollT;
         transitionPhase = 'fading-in';
         phaseElapsed = 0;
@@ -1302,10 +1407,45 @@ if (renderer) {
       }
     }
 
-    // 2x slower, unhurried cinematic glide along the exact IRL stone footpath & diagonal stairs
-    const damp = 1 - Math.exp((isReduced ? -4.5 : -1.95) * dt);
-    smoothScrollT += (targetScrollT - smoothScrollT) * damp;
-    const smoothStation = smoothScrollT * (STATIONS.length - 1);
+    // Advance Assassin's Creed–style 3D World-Materialization Scan Wave (wall-clock 3.2s)
+    if (introPhase === 'scanning') {
+      scanElapsed = Math.max(0, (performance.now() - scanStartTs) / 1000);
+      const sp = THREE.MathUtils.clamp(scanElapsed / SCAN_DURATION_SEC, 0, 1);
+      // Smooth ease-in-out sweep outward from camera (0m -> 175m across entire castle island)
+      const easedScan = sp * sp * (3 - 2 * sp);
+      sharedGhibliUniforms.uScanRadius.value = easedScan * 175.0;
+      // Keep ambient particles & lanterns hidden until the wave reaches them
+      petalsMesh.visible = sp > 0.35;
+      shrineLanterns.visible = activePreset.lanternGlows && sp > 0.28;
+      ambientDust.visible = activePreset.ambientDust && sp > 0.45;
+      if (sp >= 1) {
+        sharedGhibliUniforms.uScanActive.value = 0.0;
+        sharedGhibliUniforms.uScanRadius.value = 300.0;
+        introPhase = 'done';
+        document.documentElement.classList.remove('intro-locked');
+        // Smoothly fade in the opening Genesis Hero UI right after the scan wave completes!
+        transitionPhase = 'fading-in';
+        phaseElapsed = 0;
+      }
+    } else if (introPhase === 'waiting') {
+      petalsMesh.visible = false;
+      shrineLanterns.visible = false;
+      ambientDust.visible = false;
+    }
+
+    // Symmetric S-Curve Camera Walk (Slow start -> Fast middle -> Slow stop!)
+    let smoothStation = activeStationIdx;
+    if (transitionPhase === 'moving') {
+      moveElapsed += dt;
+      const mp = THREE.MathUtils.clamp(moveElapsed / Math.max(0.2, moveDuration), 0, 1);
+      // Quintic smootherstep S-curve: velocity = 30 * p^2 * (1 - p)^2 (0 at start -> peak at 0.5 -> 0 at end)
+      const eased = mp * mp * mp * (mp * (mp * 6 - 15) + 10);
+      smoothStation = THREE.MathUtils.lerp(moveFromStation, moveToStation, eased);
+      smoothScrollT = smoothStation / (STATIONS.length - 1);
+    } else {
+      smoothScrollT = activeStationIdx / (STATIONS.length - 1);
+      smoothStation = activeStationIdx;
+    }
 
     // Smooth aerial lift blend when toggling Overview mode
     const targetOv = exploreMode ? 1 : 0;

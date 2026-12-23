@@ -19,10 +19,33 @@
   </div>
   <canvas id="scene"></canvas>
   <div id="css3d-layer" aria-live="polite"></div>
-  <div id="loader">
-    <div class="loader-seal">創</div>
-    <span>GENESIS 2.0</span>
-    <small id="loader-status">Preparing the Shogunate Grounds…</small>
+  <div id="loader" class="intro-loader" role="status" aria-live="polite">
+    <div class="loader-center">
+      <div class="loader-seal">創</div>
+      <div class="loader-stage">
+        <div id="loader-slide-0" class="loader-slide is-active">
+          <span class="loader-kicker">NATIONAL HACKATHON</span>
+          <strong class="loader-headline">GENESIS</strong>
+        </div>
+        <div id="loader-slide-1" class="loader-slide">
+          <span class="loader-kicker">HOSTED AT</span>
+          <strong class="loader-headline">Global Academy of Technology</strong>
+        </div>
+        <div id="loader-slide-2" class="loader-slide">
+          <span class="loader-kicker">PRESENTED BY</span>
+          <strong class="loader-headline">Department of CSE (AI &amp; ML)</strong>
+        </div>
+      </div>
+    </div>
+    <div class="loader-progress-wrap">
+      <div class="loader-progress-meta">
+        <span id="loader-status">Downloading Shogunate World…</span>
+        <span id="loader-pct">0%</span>
+      </div>
+      <div class="loader-bar-track">
+        <div id="loader-bar-fill" class="loader-bar-fill"></div>
+      </div>
+    </div>
   </div>
 
   <header class="nav">
