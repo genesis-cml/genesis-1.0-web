@@ -13,6 +13,9 @@ export const DOMAINS_DATA = [
   {
     id: 'ai-agents',
     index: '01',
+    kanji: '智',
+    jpNum: '壱',
+    accent: '#b5382e',
     title: 'AI & Autonomous Agents',
     tagline: 'Multi-agent reasoning, developer copilots, and real-world workflow automation.',
     description:
@@ -28,6 +31,9 @@ export const DOMAINS_DATA = [
   {
     id: 'web3-open',
     index: '02',
+    kanji: '鎖',
+    jpNum: '弐',
+    accent: '#2c4975',
     title: 'Web3 & Open Innovation',
     tagline: 'Decentralized coordination, verifiable trust, and open-source developer tooling.',
     description:
@@ -43,6 +49,9 @@ export const DOMAINS_DATA = [
   {
     id: 'social-impact',
     index: '03',
+    kanji: '和',
+    jpNum: '参',
+    accent: '#3d6b47',
     title: 'Social Impact',
     tagline: 'Civic accessibility, climate resilience, and inclusive community technology.',
     description:
@@ -58,6 +67,9 @@ export const DOMAINS_DATA = [
   {
     id: 'spatial-web',
     index: '04',
+    kanji: '空',
+    jpNum: '肆',
+    accent: '#9e3f5c',
     title: 'AR/VR & 3D Web',
     tagline: 'Spatial computing, WebGL/WebGPU worlds, and interactive visual storytelling.',
     description:
@@ -73,6 +85,9 @@ export const DOMAINS_DATA = [
   {
     id: 'fintech-healthtech',
     index: '05',
+    kanji: '脈',
+    jpNum: '伍',
+    accent: '#9c6d24',
     title: 'FinTech & HealthTech',
     tagline: 'Trusted financial rails, fraud defense, and preventive care workflows.',
     description:
@@ -277,60 +292,62 @@ export const FAQ_DATA = [
 ];
 
 export function renderDomainsSection() {
-  const cardsHtml = DOMAINS_DATA.map((domain) => {
+  const scrollsHtml = DOMAINS_DATA.map((domain, idx) => {
     const panelId = `v1-domain-panel-${domain.id}`;
     const promptsHtml = domain.prompts.map((p) => `<li>${escapeHtml(p)}</li>`).join('');
-    const tagsHtml = domain.tags.map((t) => `<span class="v1-tag">${escapeHtml(t)}</span>`).join('');
+    const tagsHtml = domain.tags.map((t) => `<span class="kj-tag">${escapeHtml(t)}</span>`).join('');
+    const washiIdx = idx % 4;
 
     return `
-      <article class="v1-glow-card v1-domain-card" data-domain-id="${escapeHtml(domain.id)}">
-        <div class="v1-domain-header">
-          <div class="v1-domain-top">
-            <div class="v1-domain-badge">
-              <span class="v1-domain-icon">${domain.icon}</span>
-              <span class="v1-domain-index">TRACK ${escapeHtml(domain.index)}</span>
+      <article
+        class="kakejiku-scroll v1-domain-card"
+        data-domain-id="${escapeHtml(domain.id)}"
+        style="--kj-accent:${escapeHtml(domain.accent)};--kj-paper:url('/textures/washi_real_${washiIdx}.webp');"
+        tabindex="0"
+        role="button"
+        aria-expanded="false"
+        aria-controls="${panelId}"
+      >
+        <div class="kj-cord" aria-hidden="true"></div>
+        <div class="kj-rod kj-rod-top" aria-hidden="true"><span></span><span></span></div>
+        <div class="kj-sheet">
+          <div class="kj-front">
+            <div class="kj-meta-row">
+              <span class="kj-num">${escapeHtml(domain.jpNum)} <em>${escapeHtml(domain.index)}</em></span>
+              <span class="kj-seal" aria-hidden="true">${escapeHtml(domain.kanji)}</span>
             </div>
-            <span class="v1-domain-toggle" aria-hidden="true">+</span>
+            <div class="kj-icon">${domain.icon}</div>
+            <h3 class="kj-title">${escapeHtml(domain.title)}</h3>
+            <p class="kj-tagline">${escapeHtml(domain.tagline)}</p>
+            <span class="kj-cue" aria-hidden="true"><i class="kj-cue-dot"></i>Unfurl Scroll</span>
           </div>
-          <h3 class="v1-domain-title">
-            <button
-              type="button"
-              class="v1-domain-trigger"
-              aria-expanded="false"
-              aria-controls="${panelId}"
-            >${escapeHtml(domain.title)}</button>
-          </h3>
-          <p class="v1-domain-tagline">${escapeHtml(domain.tagline)}</p>
-          <span class="v1-domain-hint" data-domain-hint aria-hidden="true">Inspect Track</span>
-        </div>
-        <div id="${panelId}" class="v1-collapse" aria-hidden="true">
-          <div class="v1-collapse-inner">
-            <div class="v1-domain-body">
-              <p class="v1-domain-desc">${escapeHtml(domain.description)}</p>
-              <span class="v1-domain-sublabel">Build Prompts</span>
-              <ul class="v1-domain-prompts">${promptsHtml}</ul>
-              <div class="v1-tags">${tagsHtml}</div>
+          <div id="${panelId}" class="kj-detail" aria-hidden="true">
+            <div class="kj-detail-inner">
+              <p class="kj-desc">${escapeHtml(domain.description)}</p>
+              <span class="kj-sublabel">Challenge Prompts</span>
+              <ul class="kj-prompts">${promptsHtml}</ul>
+              <div class="kj-tags">${tagsHtml}</div>
             </div>
           </div>
         </div>
+        <div class="kj-rod kj-rod-bottom" aria-hidden="true"><span></span><span></span></div>
       </article>
     `;
   }).join('');
 
   return `
-    <section id="domains" class="panel v1-section v1-domains" aria-labelledby="v1-domains-title">
-      <div class="v1-head">
-        <div class="v1-head-copy">
-          <span class="v1-eyebrow"><span class="v1-eyebrow-dot" aria-hidden="true"></span>Tracks &amp; Problem Spaces</span>
-          <h2 id="v1-domains-title">Domains</h2>
-          <p class="v1-lead">Five frontier build tracks. Select any domain card to inspect challenge prompts and focus areas.</p>
+    <section id="domains" class="kakejiku-stage" aria-labelledby="v1-domains-title">
+      <header class="kakejiku-stage-head">
+        <div class="kj-head-kicker">
+          <span class="kj-head-stamp" aria-hidden="true">道</span>
+          <span>FIVE PATHS OF GENESIS</span>
         </div>
-        <button type="button" class="v1-pill-btn" data-v1-domains-toggle aria-pressed="false">
-          Expand All Tracks
-        </button>
-      </div>
-      <div class="v1-domains-grid">
-        ${cardsHtml}
+        <h2 id="v1-domains-title" class="kj-head-title">Build Tracks</h2>
+        <p class="kj-head-hint kj-hint-desktop">Hover any hanging scroll to unfurl its problem space</p>
+        <p class="kj-head-hint kj-hint-mobile">Tap any scroll to unfurl · Swipe freely to browse</p>
+      </header>
+      <div class="kakejiku-rack">
+        ${scrollsHtml}
       </div>
     </section>
   `;
@@ -627,16 +644,12 @@ function resolveContainer(container) {
 }
 
 function setDomainExpanded(card, expanded) {
-  const trigger = card.querySelector('.v1-domain-trigger');
-  const collapse = card.querySelector('.v1-collapse');
-  const hint = card.querySelector('[data-domain-hint]');
+  const detail = card.querySelector('.kj-detail');
   card.classList.toggle('is-open', expanded);
-  if (trigger) trigger.setAttribute('aria-expanded', String(expanded));
-  if (collapse) {
-    collapse.classList.toggle('is-open', expanded);
-    collapse.setAttribute('aria-hidden', String(!expanded));
+  card.setAttribute('aria-expanded', String(expanded));
+  if (detail) {
+    detail.setAttribute('aria-hidden', String(!expanded));
   }
-  if (hint) hint.textContent = expanded ? 'Hide Details' : 'Inspect Track';
 }
 
 function setFaqExpanded(item, expanded) {
@@ -652,38 +665,110 @@ function setFaqExpanded(item, expanded) {
 
 function bindDomains(section, signal) {
   if (!section) return;
-  const cards = [...section.querySelectorAll('.v1-domain-card')];
-  const toggleAllBtn = section.querySelector('[data-v1-domains-toggle]');
+  const rack = section.querySelector('.kakejiku-rack');
+  const cards = [...section.querySelectorAll('.kakejiku-scroll')];
+  if (!rack || cards.length === 0) return;
 
-  const syncToggleAll = () => {
-    if (!toggleAllBtn) return;
-    const allOpen = cards.length > 0 && cards.every((c) => c.classList.contains('is-open'));
-    toggleAllBtn.setAttribute('aria-pressed', String(allOpen));
-    toggleAllBtn.textContent = allOpen ? 'Collapse All Tracks' : 'Expand All Tracks';
+  let pinnedCard = null;
+  let lastTouchEndTs = 0;
+  let touchDragMoved = false;
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchStartTs = 0;
+
+  const setActiveScroll = (targetCard) => {
+    rack.classList.toggle('has-open', Boolean(targetCard));
+    cards.forEach((c) => setDomainExpanded(c, c === targetCard));
   };
 
-  section.addEventListener(
-    'click',
-    (e) => {
-      const trigger = e.target.closest('.v1-domain-trigger, .v1-domain-header');
-      if (trigger && section.contains(trigger)) {
-        const card = trigger.closest('.v1-domain-card');
-        if (!card) return;
-        setDomainExpanded(card, !card.classList.contains('is-open'));
-        syncToggleAll();
-        return;
-      }
+  // Desktop hover-to-unfurl (strictly mouse pointers so touch never misfires!)
+  cards.forEach((card) => {
+    card.addEventListener(
+      'pointerenter',
+      (e) => {
+        if (e.pointerType !== 'mouse') return;
+        setActiveScroll(card);
+      },
+      { signal }
+    );
+  });
 
-      if (toggleAllBtn && e.target.closest('[data-v1-domains-toggle]')) {
-        const shouldOpen = !cards.every((c) => c.classList.contains('is-open'));
-        cards.forEach((card) => setDomainExpanded(card, shouldOpen));
-        syncToggleAll();
-      }
+  rack.addEventListener(
+    'pointerleave',
+    (e) => {
+      if (e.pointerType !== 'mouse') return;
+      setActiveScroll(pinnedCard);
     },
     { signal }
   );
 
-  syncToggleAll();
+  // Mobile scroll-safe tap gesture guard:
+  // If finger moves >= 10px (scrolling/swiping), NEVER toggle/expand a scroll!
+  rack.addEventListener(
+    'touchstart',
+    (e) => {
+      const t = e.touches[0];
+      if (!t) return;
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+      touchStartTs = performance.now();
+      touchDragMoved = false;
+    },
+    { signal, passive: true }
+  );
+
+  rack.addEventListener(
+    'touchmove',
+    (e) => {
+      const t = e.touches[0];
+      if (!t) return;
+      if (Math.abs(t.clientX - touchStartX) >= 10 || Math.abs(t.clientY - touchStartY) >= 10) {
+        touchDragMoved = true;
+      }
+    },
+    { signal, passive: true }
+  );
+
+  rack.addEventListener(
+    'touchend',
+    (e) => {
+      lastTouchEndTs = performance.now();
+      if (touchDragMoved || lastTouchEndTs - touchStartTs > 360) return;
+      const card = e.target.closest('.kakejiku-scroll');
+      if (!card || !rack.contains(card)) return;
+      const isCurrentlyOpen = card.classList.contains('is-open');
+      pinnedCard = isCurrentlyOpen ? null : card;
+      setActiveScroll(pinnedCard);
+    },
+    { signal, passive: true }
+  );
+
+  // Desktop click to pin/unpin (ignores synthetic clicks right after touch!)
+  rack.addEventListener(
+    'click',
+    (e) => {
+      if (performance.now() - lastTouchEndTs < 450) return;
+      const card = e.target.closest('.kakejiku-scroll');
+      if (!card || !rack.contains(card)) return;
+      pinnedCard = pinnedCard === card ? null : card;
+      setActiveScroll(pinnedCard || card);
+    },
+    { signal }
+  );
+
+  // Keyboard accessibility
+  rack.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const card = e.target.closest('.kakejiku-scroll');
+      if (!card) return;
+      e.preventDefault();
+      pinnedCard = pinnedCard === card ? null : card;
+      setActiveScroll(pinnedCard);
+    },
+    { signal }
+  );
 }
 
 function bindPrizes(section, signal) {

@@ -1128,3 +1128,524 @@
     transition: none;
   }
 }
+
+
+/* ==========================================================================
+   Awwwards Studio Ghibli Spatial Tracks — Floating Japanese Kakejiku Scrolls
+   Zero outer rectangular box: 5 independent wooden-rodded Washi scrolls in 3D!
+   ========================================================================== */
+
+.world-panel.is-domains .world-panel-scroll {
+  overflow-x: visible;
+  overflow-y: auto;
+  max-height: 78vh;
+  padding: 6px 4px 12px;
+}
+
+.kakejiku-stage {
+  position: relative;
+  width: 100%;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 4px 0 10px;
+  color: #1f1b16;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+/* Open-air Japanese editorial floating header — blends directly over the 3D courtyard */
+.kakejiku-stage-head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin: 0 auto 22px;
+  padding: 12px 24px 14px;
+  max-width: 600px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(250, 245, 234, 0.78), rgba(244, 236, 218, 0.64));
+  border: 1px solid rgba(114, 86, 56, 0.24);
+  box-shadow: 0 12px 32px rgba(24, 18, 12, 0.16);
+  overflow: hidden;
+}
+
+.kj-head-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: #7d2820;
+  margin-bottom: 4px;
+}
+
+.kj-head-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: #b5382e;
+  color: #fdf6e9;
+  font-family: 'Shippori Mincho', serif;
+  font-size: 0.78rem;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(145, 36, 28, 0.35);
+}
+
+.kj-head-title {
+  margin: 0;
+  font-family: 'Shippori Mincho', 'Cormorant Garamond', serif;
+  font-size: clamp(1.75rem, 2.8vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.12;
+  color: #1c1712;
+}
+
+.kj-head-hint {
+  margin: 5px 0 0;
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 1rem;
+  font-weight: 600;
+  color: rgba(44, 34, 24, 0.78);
+}
+
+.kj-hint-mobile {
+  display: none;
+}
+
+/* Desktop 5-Scroll Side-by-Side Floating Rack with Open 3D Air Between Scrolls */
+.kakejiku-rack {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 18px;
+  width: 100%;
+  min-height: 430px;
+}
+
+.kakejiku-scroll {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  outline: none;
+  transform-origin: center top;
+  transition:
+    flex 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.42s ease,
+    filter 0.42s ease;
+}
+
+.kakejiku-rack.has-open .kakejiku-scroll:not(.is-open) {
+  flex: 0.68 1 0;
+  opacity: 0.82;
+  transform: translateY(8px) scale(0.975);
+}
+
+.kakejiku-scroll.is-open {
+  flex: 3.15 1 0;
+  opacity: 1;
+  transform: translateY(-6px);
+  z-index: 4;
+}
+
+.kakejiku-scroll:focus-visible .kj-sheet {
+  outline: 2px solid var(--kj-accent, #b5382e);
+  outline-offset: 3px;
+}
+
+/* Subtle silk hanging cord above each scroll */
+.kj-cord {
+  width: 46%;
+  height: 14px;
+  margin: 0 auto -2px;
+  border-top: 1.5px solid rgba(92, 66, 42, 0.52);
+  border-left: 1.5px solid rgba(92, 66, 42, 0.36);
+  border-right: 1.5px solid rgba(92, 66, 42, 0.36);
+  border-radius: 999px 999px 0 0;
+  pointer-events: none;
+}
+
+/* Lacquered Cedar Wooden Scroll Rollers with Brushed-Gold Endcaps */
+.kj-rod {
+  position: relative;
+  height: 11px;
+  margin: 0 -6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #5d3e28 0%, #372315 55%, #24160c 100%);
+  box-shadow:
+    0 4px 10px rgba(18, 12, 8, 0.34),
+    inset 0 1px 0 rgba(255, 224, 178, 0.3);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.kj-rod span {
+  width: 10px;
+  height: 13px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #e5c481 0%, #a57e39 58%, #6d4f1e 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 225, 0.65);
+}
+
+.kj-rod-bottom {
+  height: 13px;
+  box-shadow:
+    0 10px 22px rgba(18, 12, 8, 0.32),
+    inset 0 1px 0 rgba(255, 224, 178, 0.28);
+}
+
+/* Real Handmade Japanese Washi Paper Sheet */
+.kj-sheet {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+  background-color: #f4ead6;
+  background-image:
+    linear-gradient(180deg, rgba(252, 246, 233, 0.54) 0%, rgba(244, 234, 212, 0.42) 50%, rgba(235, 222, 196, 0.58) 100%),
+    var(--kj-paper);
+  background-size: cover;
+  background-position: center;
+  border-left: 3px solid rgba(126, 94, 58, 0.42);
+  border-right: 3px solid rgba(126, 94, 58, 0.42);
+  box-shadow:
+    inset 0 0 26px rgba(96, 68, 38, 0.18),
+    0 18px 36px rgba(20, 14, 10, 0.24);
+  transition: box-shadow 0.45s ease;
+}
+
+.kakejiku-scroll.is-open .kj-sheet {
+  box-shadow:
+    inset 0 0 24px rgba(96, 68, 38, 0.14),
+    0 26px 52px rgba(18, 12, 8, 0.34);
+}
+
+/* Decorative silk brocade top/bottom border inside each scroll */
+.kj-sheet::before,
+.kj-sheet::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: linear-gradient(90deg, transparent, var(--kj-accent, #b5382e), transparent);
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.kj-sheet::before {
+  top: 0;
+}
+
+.kj-sheet::after {
+  bottom: 0;
+}
+
+/* Front / Collapsed Column */
+.kj-front {
+  flex: 0 0 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 18px 20px;
+  transition: flex-basis 0.52s cubic-bezier(0.22, 1, 0.36, 1), padding 0.45s ease;
+}
+
+.kakejiku-scroll.is-open .kj-front {
+  flex: 0 0 38%;
+  border-right: 1px dashed rgba(102, 74, 46, 0.28);
+  padding: 24px 20px 22px;
+}
+
+.kj-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.kj-num {
+  font-family: 'Shippori Mincho', serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: rgba(42, 32, 22, 0.76);
+  letter-spacing: 0.08em;
+}
+
+.kj-num em {
+  font-style: normal;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--kj-accent, #b5382e);
+  margin-left: 4px;
+}
+
+.kj-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  border: 1.8px solid var(--kj-accent, #b5382e);
+  color: var(--kj-accent, #b5382e);
+  background: rgba(255, 250, 240, 0.52);
+  font-family: 'Shippori Mincho', serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1;
+  transform: rotate(-3deg);
+  transition: transform 0.4s ease, background 0.35s ease, color 0.35s ease;
+}
+
+.kakejiku-scroll.is-open .kj-seal {
+  transform: rotate(0deg) scale(1.06);
+  background: var(--kj-accent, #b5382e);
+  color: #fdf6e8;
+}
+
+.kj-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(42, 32, 22, 0.06);
+  border: 1px solid rgba(92, 66, 42, 0.18);
+  color: var(--kj-accent, #b5382e);
+  margin-bottom: 14px;
+}
+
+.kj-title {
+  margin: 0 0 10px;
+  font-family: 'Shippori Mincho', 'Cormorant Garamond', serif;
+  font-size: 1.24rem;
+  font-weight: 700;
+  line-height: 1.26;
+  color: #1c1610;
+}
+
+.kj-tagline {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: rgba(46, 36, 26, 0.82);
+}
+
+.kj-cue {
+  margin-top: auto;
+  padding-top: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--kj-accent, #b5382e);
+  transition: opacity 0.25s ease;
+}
+
+.kj-cue-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--kj-accent, #b5382e);
+}
+
+.kakejiku-scroll.is-open .kj-cue {
+  opacity: 0;
+}
+
+/* Unfurled Right-Side Detail Panel (Desktop) */
+.kj-detail {
+  flex: 1 1 0;
+  min-width: 0;
+  opacity: 0;
+  transform: translateX(14px);
+  pointer-events: none;
+  transition: opacity 0.36s ease 0.12s, transform 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+}
+
+.kakejiku-scroll.is-open .kj-detail {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.kj-detail-inner {
+  padding: 24px 22px 22px;
+  min-width: 280px;
+}
+
+.kj-desc {
+  margin: 0 0 16px;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.12rem;
+  font-weight: 600;
+  line-height: 1.48;
+  color: #241c14;
+}
+
+.kj-sublabel {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--kj-accent, #b5382e);
+}
+
+.kj-prompts {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kj-prompts li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: #2a2118;
+}
+
+.kj-prompts li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.56em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--kj-accent, #b5382e);
+}
+
+.kj-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.kj-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgba(255, 250, 240, 0.72);
+  border: 1px solid rgba(92, 66, 42, 0.28);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #36281c;
+}
+
+/* Mobile Layout: Stacked Hanging Scrolls with Open 3D Gaps & Smooth Vertical Unfurl */
+.is-mobile .kj-hint-desktop {
+  display: none;
+}
+
+.is-mobile .kj-hint-mobile {
+  display: block;
+}
+
+.is-mobile .kakejiku-stage-head {
+  padding: 10px 16px 12px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+}
+
+.is-mobile .kakejiku-rack {
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+.is-mobile .kakejiku-scroll,
+.is-mobile .kakejiku-rack.has-open .kakejiku-scroll:not(.is-open),
+.is-mobile .kakejiku-scroll.is-open {
+  flex: none;
+  transform: none;
+  opacity: 1;
+}
+
+.is-mobile .kj-cord {
+  display: none;
+}
+
+.is-mobile .kj-sheet {
+  flex-direction: column;
+}
+
+.is-mobile .kj-front,
+.is-mobile .kakejiku-scroll.is-open .kj-front {
+  flex: none;
+  border-right: none;
+  padding: 15px 16px 14px;
+}
+
+.is-mobile .kj-meta-row {
+  margin-bottom: 8px;
+}
+
+.is-mobile .kj-icon {
+  display: none;
+}
+
+.is-mobile .kj-title {
+  font-size: 1.12rem;
+  margin-bottom: 4px;
+}
+
+.is-mobile .kj-tagline {
+  font-size: 0.82rem;
+}
+
+.is-mobile .kj-cue {
+  padding-top: 8px;
+}
+
+.is-mobile .kj-detail {
+  flex: none;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: none;
+  transition: grid-template-rows 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.is-mobile .kakejiku-scroll.is-open .kj-detail {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.is-mobile .kj-detail-inner {
+  overflow: hidden;
+  min-width: 0;
+  padding: 0 16px;
+  transition: padding 0.32s ease;
+}
+
+.is-mobile .kakejiku-scroll.is-open .kj-detail-inner {
+  padding: 8px 16px 16px;
+  border-top: 1px dashed rgba(102, 74, 46, 0.24);
+}

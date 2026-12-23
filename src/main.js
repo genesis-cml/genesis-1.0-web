@@ -307,7 +307,7 @@ const skipIntroScan = qualityManager.tier === 'ultra-lite' || qualityManager.red
 let introPhase = skipIntroScan ? 'done' : 'waiting';
 let scanStartTs = 0;
 let scanElapsed = 0;
-const SCAN_DURATION_SEC = 3.2;
+const SCAN_DURATION_SEC = 3.6;
 
 if (skipIntroScan) {
   sharedGhibliUniforms.uScanActive.value = 0.0;
@@ -358,8 +358,10 @@ function getPanelCssWidth(station, w) {
   if (w <= 760) {
     if (station.id === 'hero') return 340;
     if (station.id === 'prize-pot') return 350;
+    if (station.id === 'domains') return 392;
     return 390;
   }
+  if (station.id === 'domains') return 1180;
   return station.width;
 }
 
@@ -379,13 +381,17 @@ function computePanelScale(station, w, h) {
       ? Math.min(visW * 0.205, visH * 0.36)
       : station.id === 'prize-pot'
         ? Math.min(visW * 0.34, visH * 0.56)
-        : Math.min(visW * 0.56, visH * 0.96);
+        : station.id === 'domains'
+          ? Math.min(visW * 0.78, visH * 1.18)
+          : Math.min(visW * 0.56, visH * 0.96);
   const mobileFill =
     station.id === 'hero'
       ? Math.min(visW * 0.62, visH * 0.44)
       : station.id === 'prize-pot'
         ? Math.min(visW * 0.72, visH * 0.5)
-        : Math.min(visW * 0.78, visH * 0.62);
+        : station.id === 'domains'
+          ? Math.min(visW * 0.86, visH * 0.68)
+          : Math.min(visW * 0.78, visH * 0.62);
   const targetCssW = isMobile ? mobileFill : desktopFill;
   return targetCssW / cssW;
 }
@@ -410,11 +416,11 @@ if (renderer && css3dContainer) {
     secEl.classList.remove('srj-reveal-pending');
 
     const wrapper = document.createElement('div');
-    wrapper.className = `world-panel${station.id === 'hero' ? ' is-hero' : ''}${station.id === 'prize-pot' ? ' is-prize-pot' : ''}`;
+    wrapper.className = `world-panel${station.id === 'hero' ? ' is-hero' : ''}${station.id === 'prize-pot' ? ' is-prize-pot' : ''}${station.id === 'domains' ? ' is-domains' : ''}`;
     wrapper.dataset.stationId = station.id;
     wrapper.style.width = `${getPanelCssWidth(station, initSize.w)}px`;
 
-    if (station.id !== 'hero' && station.id !== 'prize-pot') {
+    if (station.id !== 'hero' && station.id !== 'prize-pot' && station.id !== 'domains') {
       const badge = document.createElement('div');
       badge.className = 'world-panel-badge';
       badge.textContent = station.label;
@@ -427,19 +433,25 @@ if (renderer && css3dContainer) {
     wrapper.appendChild(scrollBox);
 
     // Apply thick Japanese Khadi/Washi handmade paper texture + unique botanical variety per page
+    // (Domains uses 5 independent floating Kakejiku hanging scrolls with their own Washi sheets — NO outer box!)
     const paperHost =
-      station.id === 'hero'
-        ? secEl.querySelector('.hero-editorial')
-        : station.id === 'prize-pot'
-          ? secEl.querySelector('.pot-jackpot-plaque')
-          : secEl.matches('.panel, #dashboard, #organizers')
-            ? secEl
-            : secEl.querySelector('.panel, #dashboard, #organizers');
+      station.id === 'domains'
+        ? null
+        : station.id === 'hero'
+          ? secEl.querySelector('.hero-editorial')
+          : station.id === 'prize-pot'
+            ? secEl.querySelector('.pot-jackpot-plaque')
+            : secEl.matches('.panel, #dashboard, #organizers')
+              ? secEl
+              : secEl.querySelector('.panel, #dashboard, #organizers');
 
-    // Mount sleek integrated 4px RED scroll progress line directly on the TOP EDGE of the page box itself!
+    // Mount sleek integrated 4px RED scroll progress line directly on the TOP EDGE of the page box (or Domains floating header)
     let edgeBar = null;
     let edgeFill = null;
-    const lineHost = paperHost || scrollBox;
+    const lineHost =
+      station.id === 'domains'
+        ? secEl.querySelector('.kakejiku-stage-head') || scrollBox
+        : paperHost || scrollBox;
     if (lineHost) {
       edgeBar = document.createElement('div');
       edgeBar.className = 'page-top-progress';
@@ -1471,20 +1483,24 @@ if (renderer) {
       }
     }
 
-    // Advance Unified Assassin's Creed–style 3D World-Materialization Scan Wave (wall-clock 3.2s):
-    // Map, sky, mountains, clouds, sunbeams, petals & dust all sweep in TOGETHER in ONE wave — zero pop-in!
+    // Advance Assassin's Creed–style 3D World-Materialization Scan Wave (wall-clock 3.6s):
+    //   1. 0% -> 82%: Land & Castle sweep outward first (0m -> 165m) and finish FIRST.
+    //   2. 58% -> 100%: Once land is ~75% rendered, Sky sweeps close-to-far (overhead -> horizon) and finishes right after!
     if (introPhase === 'scanning') {
       scanElapsed = Math.max(0, (performance.now() - scanStartTs) / 1000);
       const sp = THREE.MathUtils.clamp(scanElapsed / SCAN_DURATION_SEC, 0, 1);
-      const easedScan = sp * sp * (3 - 2 * sp);
-      sharedGhibliUniforms.uScanProgress.value = easedScan;
-      sharedGhibliUniforms.uScanRadius.value = easedScan * 155.0;
+      const landRaw = THREE.MathUtils.clamp(sp / 0.82, 0, 1);
+      const landEased = landRaw * landRaw * (3 - 2 * landRaw);
+      const skyRaw = THREE.MathUtils.clamp((sp - 0.58) / 0.42, 0, 1);
+      const skyEased = skyRaw * skyRaw * (3 - 2 * skyRaw);
+      sharedGhibliUniforms.uScanRadius.value = landEased * 165.0;
+      sharedGhibliUniforms.uScanProgress.value = skyEased;
       // Shaders handle smooth synchronized reveal along the exact scan front — zero abrupt visibility pop!
-      skyLifeGroup.visible = true;
-      sunbeamsGroup.visible = activePreset.sunbeams;
+      skyLifeGroup.visible = skyRaw > 0.01;
+      sunbeamsGroup.visible = activePreset.sunbeams && skyRaw > 0.01;
       petalsMesh.visible = true;
       ambientDust.visible = activePreset.ambientDust;
-      shrineLanterns.visible = activePreset.lanternGlows && sp > 0.25;
+      shrineLanterns.visible = activePreset.lanternGlows && landRaw > 0.28;
       if (sp >= 1) {
         sharedGhibliUniforms.uScanActive.value = 0.0;
         sharedGhibliUniforms.uScanProgress.value = 1.0;
