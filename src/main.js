@@ -596,6 +596,47 @@ let moveFromStation = 0;
 let moveToStation = 0;
 let moveElapsed = 0;
 let moveDuration = 1.65;
+let isDirectJump = false;
+const jumpStartPos = new THREE.Vector3(...STATIONS[0].camPos);
+const jumpStartLook = new THREE.Vector3(...STATIONS[0].camLook);
+const jumpTargetPos = new THREE.Vector3(...STATIONS[0].camPos);
+const jumpTargetLook = new THREE.Vector3(...STATIONS[0].camLook);
+let jumpArcHeight = 0;
+
+function beginCameraMove(fromIdx, toIdx, { fromCurrentPose = false } = {}) {
+  prevStationIdx = activeStationIdx;
+  moveFromStation = fromIdx;
+  moveToStation = toIdx;
+  moveElapsed = 0;
+  const hopCount = Math.abs(toIdx - fromIdx);
+  // Adjacent steps (1 hop) walk along the exact IRL stone footpath & stairs.
+  // Non-adjacent jumps (>1 hop) or jumps from Overview fly DIRECTLY in a clean cinematic arc!
+  isDirectJump = fromCurrentPose || hopCount > 1;
+  if (isDirectJump) {
+    if (fromCurrentPose) {
+      jumpStartPos.copy(camera.position);
+      const fwd = new THREE.Vector3(0, 0, -14).applyQuaternion(camera.quaternion);
+      jumpStartLook.copy(camera.position).add(fwd);
+    } else {
+      const fSt = STATIONS[Math.round(THREE.MathUtils.clamp(fromIdx, 0, STATIONS.length - 1))];
+      jumpStartPos.set(...fSt.camPos);
+      jumpStartLook.set(...fSt.camLook);
+    }
+    const tSt = STATIONS[toIdx];
+    jumpTargetPos.set(...tSt.camPos);
+    jumpTargetLook.set(...tSt.camLook);
+    const dist = jumpStartPos.distanceTo(jumpTargetPos);
+    // Gentle arc over courtyards/roofs when jumping across the map (no extra lift when descending from high overview)
+    jumpArcHeight = fromCurrentPose ? 0 : Math.min(11.0, Math.max(2.2, dist * 0.16));
+    moveDuration = THREE.MathUtils.clamp(1.35 + dist * 0.012, 1.45, 2.25);
+  } else {
+    moveDuration = 1.65;
+  }
+  setActiveStationUi(toIdx);
+  targetScrollT = toIdx / (STATIONS.length - 1);
+  transitionPhase = 'moving';
+  phaseElapsed = 0;
+}
 
 // ---- Reversible Boundary Scroll-Resistance Progress Bar (~6 scrolls PC, ~3 swipes Mobile) ----
 const EDGE_SCROLL_REQUIRED = isMobileDevice ? 490 : 980;
@@ -620,12 +661,12 @@ function renderActiveEdgeBar() {
   wp.edgeFill.style.width = `${pct.toFixed(1)}%`;
 }
 
-function scrollToStation(idx) {
+function scrollToStation(idx, { fromOverview = false } = {}) {
   const clamped = Math.max(0, Math.min(STATIONS.length - 1, idx));
   resetEdgeBars();
 
-  // If already idle at target, nothing to do
-  if (transitionPhase === 'idle' && clamped === activeStationIdx) return;
+  // If already idle at target and not coming from Overview, nothing to do
+  if (!fromOverview && transitionPhase === 'idle' && clamped === activeStationIdx) return;
 
   // In Ultra Lite 2.5D mode, switch cleanly without waiting for 3D camera travel
   if (qualityManager.tier === 'ultra-lite') {
@@ -638,6 +679,14 @@ function scrollToStation(idx) {
 
   pendingStationIdx = clamped;
 
+  if (fromOverview) {
+    // Coming from Overview: no page is currently visible -> fly DIRECTLY down to the chosen station!
+    overviewBlend = 0;
+    beginCameraMove(activeStationIdx, clamped, { fromCurrentPose: true });
+    if (!isMobileDevice) soundEngine.playStep(1);
+    return;
+  }
+
   if (transitionPhase === 'idle') {
     // Phase 1: Start fading out the current page FIRST while camera stays still!
     transitionPhase = 'fading-out';
@@ -645,16 +694,10 @@ function scrollToStation(idx) {
     const dir = Math.sign(clamped - activeStationIdx);
     if (dir !== 0 && !isMobileDevice) soundEngine.playStep(dir);
   } else if (transitionPhase === 'moving') {
-    // Redirect camera cleanly if user clicked another nav link mid-walk
-    moveFromStation = smoothScrollT * (STATIONS.length - 1);
-    moveToStation = clamped;
-    moveElapsed = 0;
-    moveDuration = Math.min(2.8, 1.55 + Math.max(0, Math.abs(moveToStation - moveFromStation) - 1) * 0.35);
-    prevStationIdx = activeStationIdx;
-    setActiveStationUi(clamped);
-    targetScrollT = clamped / (STATIONS.length - 1);
+    // Redirect camera directly from its current live pose if user clicks another link mid-travel
+    beginCameraMove(smoothScrollT * (STATIONS.length - 1), clamped, { fromCurrentPose: true });
   } else if (transitionPhase === 'fading-in') {
-    // Fade back out before walking to the newly requested station
+    // Fade back out before moving to the newly requested station
     transitionPhase = 'fading-out';
     phaseElapsed = 0;
   }
@@ -845,9 +888,9 @@ if (isMobileDevice) {
   });
 }
 
-function scrollToSectionId(id) {
+function scrollToSectionId(id, opts) {
   const idx = STATIONS.findIndex((s) => s.id === id);
-  if (idx >= 0) scrollToStation(idx, true);
+  if (idx >= 0) scrollToStation(idx, opts);
 }
 
 if (waypointRail) {
@@ -868,8 +911,9 @@ navLinks.forEach((link) => {
     if (!targetId) return;
     e.preventDefault();
     closeMobileMenu();
+    const wasExplore = exploreMode;
     if (exploreMode) setExploreMode(false);
-    scrollToSectionId(targetId);
+    scrollToSectionId(targetId, { fromOverview: wasExplore });
   });
 });
 
@@ -907,7 +951,7 @@ if (overviewCardsEl) {
     const idx = Number(btn.dataset.overviewIdx);
     if (!Number.isNaN(idx)) {
       setExploreMode(false);
-      scrollToStation(idx);
+      scrollToStation(idx, { fromOverview: true });
     }
   });
 }
@@ -1266,16 +1310,8 @@ if (renderer) {
       const p = THREE.MathUtils.clamp(phaseElapsed / FADE_DURATION_SEC, 0, 1);
       activeAlpha = 1.0 - p * p * (3 - 2 * p);
       if (p >= 1) {
-        // Current page is completely gone -> NOW start symmetric S-curve camera walk!
-        prevStationIdx = activeStationIdx;
-        moveFromStation = activeStationIdx;
-        moveToStation = pendingStationIdx;
-        moveElapsed = 0;
-        moveDuration = Math.min(2.8, 1.55 + Math.max(0, Math.abs(moveToStation - moveFromStation) - 1) * 0.35);
-        setActiveStationUi(pendingStationIdx);
-        targetScrollT = activeStationIdx / (STATIONS.length - 1);
-        transitionPhase = 'moving';
-        phaseElapsed = 0;
+        // Current page is completely gone -> NOW start symmetric S-curve footpath walk (or direct jump if >1 hop)!
+        beginCameraMove(activeStationIdx, pendingStationIdx);
         activeAlpha = 0;
       }
     } else if (transitionPhase === 'moving') {
@@ -1472,14 +1508,15 @@ if (renderer) {
       ambientDust.visible = false;
     }
 
-    // Symmetric S-Curve Camera Walk (Slow start -> Fast middle -> Slow stop!)
+    // Symmetric S-Curve Camera Walk (adjacent 1-hop on footpath/stairs) OR Direct Jump Arc (>1 hop / Overview)!
     let smoothStation = activeStationIdx;
+    let moveEased = 0;
     if (transitionPhase === 'moving') {
       moveElapsed += dt;
       const mp = THREE.MathUtils.clamp(moveElapsed / Math.max(0.2, moveDuration), 0, 1);
       // Quintic smootherstep S-curve: velocity = 30 * p^2 * (1 - p)^2 (0 at start -> peak at 0.5 -> 0 at end)
-      const eased = mp * mp * mp * (mp * (mp * 6 - 15) + 10);
-      smoothStation = THREE.MathUtils.lerp(moveFromStation, moveToStation, eased);
+      moveEased = mp * mp * mp * (mp * (mp * 6 - 15) + 10);
+      smoothStation = THREE.MathUtils.lerp(moveFromStation, moveToStation, moveEased);
       smoothScrollT = smoothStation / (STATIONS.length - 1);
     } else {
       smoothScrollT = activeStationIdx / (STATIONS.length - 1);
@@ -1490,7 +1527,14 @@ if (renderer) {
     const targetOv = exploreMode ? 1 : 0;
     overviewBlend += (targetOv - overviewBlend) * (1 - Math.exp(-3.2 * dt));
 
-    sampleFootpathPose(smoothStation, camPos, camLook);
+    if (transitionPhase === 'moving' && isDirectJump) {
+      // Direct jump straight from start pose to target pose with a gentle cinematic arc (never visits in-between pages!)
+      camPos.lerpVectors(jumpStartPos, jumpTargetPos, moveEased);
+      camPos.y += Math.sin(moveEased * Math.PI) * jumpArcHeight;
+      camLook.lerpVectors(jumpStartLook, jumpTargetLook, moveEased);
+    } else {
+      sampleFootpathPose(smoothStation, camPos, camLook);
+    }
 
     // Movement-based quality regression: detect rapid camera velocity and smoothly dial back heavy post-FX
     const camSpeed = camPos.distanceTo(prevCamPos) / Math.max(0.004, dt);

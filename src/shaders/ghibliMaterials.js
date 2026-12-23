@@ -228,6 +228,7 @@ export function createGhibliMaterial({
   isGround = false,
   isStone = false,
   stoneMoss = 0.35,
+  detailMode = 0,
   meadowTex = null,
   pathTex = null,
   pondConfig = null,
@@ -261,7 +262,7 @@ export function createGhibliMaterial({
   };
 
   mat.customProgramCacheKey = () =>
-    `ghibli_${isFoliage ? 'fol' : isGrass ? 'grs' : isGround ? 'gnd' : isStone ? 'stn' : 'std'}_${windStrength > 0 ? 'w' : 's'}_${textureMix < 0.99 ? 'tm' : 't1'}_${texFloor > 0.01 ? 'tf' : 't0'}`;
+    `ghibli_${isFoliage ? 'fol' : isGrass ? 'grs' : isGround ? 'gnd' : isStone ? 'stn' : 'std'}_d${detailMode}_${windStrength > 0 ? 'w' : 's'}_${textureMix < 0.99 ? 'tm' : 't1'}_${texFloor > 0.01 ? 'tf' : 't0'}`;
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = sharedGhibliUniforms.uTime;
@@ -552,7 +553,38 @@ export function createGhibliMaterial({
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.60, 0.34), topFacing * uStoneMoss);
         `
       );
-    } else if (textureMix < 0.99 || texFloor > 0.01) {
+    } else if (textureMix < 0.99 || texFloor > 0.01 || detailMode > 0) {
+      const detailGlsl =
+        detailMode === 1
+          ? /* glsl */ `
+          // World-space Studio Ghibli painted meadow brushwork (crisp at eye level, zero stretched mud!)
+          float gMacro = ghibliValueNoise(vWorldPos.xz * 0.14);
+          float gMid = ghibliValueNoise(vWorldPos.xz * 0.65 + vec2(3.1, 7.4));
+          float gFine = ghibliValueNoise(vWorldPos.xz * 2.8);
+          float gStroke = ghibliValueNoise(vec2(vWorldPos.x * 5.2, vWorldPos.z * 1.9 + gMid * 1.2));
+          vec3 gTint = mix(vec3(0.84, 0.94, 0.80), vec3(1.14, 1.15, 0.92), gMacro * 0.65 + gMid * 0.35);
+          diffuseColor.rgb *= gTint * (0.91 + 0.17 * (gFine * 0.55 + gStroke * 0.45));
+          // Subtle scattered fallen sakura petals on courtyard lawn
+          float pFleck = smoothstep(0.84, 0.94, ghibliValueNoise(vWorldPos.xz * 3.6 + vec2(11.0, 5.0)));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.72, 0.80), pFleck * 0.24);
+          `
+          : detailMode === 2
+            ? /* glsl */ `
+          // World-space crisp Japanese stone/flagstone painterly grain + subtle warm-cool mineral nuance
+          float sMacro = ghibliValueNoise(vWorldPos.xz * 0.38 + vWorldPos.y * 0.32);
+          float sMid = ghibliValueNoise(vWorldPos.xz * 1.65 + vWorldPos.y * 1.45);
+          float sFine = ghibliValueNoise(vWorldPos.xz * 6.2 + vWorldPos.y * 5.5);
+          vec3 sVar = mix(vec3(0.91, 0.92, 0.96), vec3(1.08, 1.05, 0.98), sMacro * 0.6 + sMid * 0.4);
+          diffuseColor.rgb *= sVar * (0.94 + 0.12 * sFine);
+          `
+            : detailMode === 3
+              ? /* glsl */ `
+          // Subtle Studio Ghibli hand-painted gouache brushwork for castle plaster, wood & kawara tiles
+          float aBrush = ghibliValueNoise(vWorldPos.xz * 1.1 + vWorldPos.y * 1.3);
+          float aGrain = ghibliValueNoise(vWorldPos.xz * 4.5 + vWorldPos.y * 4.2);
+          diffuseColor.rgb *= mix(0.94, 1.07, aBrush * 0.65 + aGrain * 0.35);
+          `
+              : '';
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <map_fragment>',
         /* glsl */ `
@@ -562,6 +594,7 @@ export function createGhibliMaterial({
           sampledDiffuseColor.rgb = mix(vec3(1.0), sampledDiffuseColor.rgb, uTextureMix);
           diffuseColor *= sampledDiffuseColor;
         #endif
+        ${detailGlsl}
         `
       );
     }
@@ -799,10 +832,10 @@ export function createSkyDomeMaterial(_skyTex, sunDirection) {
         sky += vec3(1.0, 0.95, 0.84) * pow(sunDot, 14.0) * 0.22;
         sky += vec3(1.0, 0.99, 0.93) * pow(sunDot, 140.0) * 0.55;
 
-        // 5. Pitch-black void -> synchronized white scan wave sweeping sky upward right with the castle!
+        // 5. Pitch-black void -> synchronized close-to-far white scan wave sweeping sky overhead -> far horizon!
         if (uScanActive > 0.5) {
-          float skyCoord = clamp(vLocalDir.y * 0.92 + 0.08, 0.0, 1.0);
-          float skyEdge = skyCoord - uScanProgress * 1.12;
+          float skyCoord = clamp(1.0 - vLocalDir.y * 1.45, 0.0, 1.0);
+          float skyEdge = skyCoord - uScanProgress * 1.14;
           if (skyEdge > 0.08) {
             gl_FragColor = vec4(0.015, 0.015, 0.02, 1.0);
             return;

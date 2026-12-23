@@ -198,7 +198,7 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
       return;
     }
 
-    // mesh_03: Flat courtyard ground plane
+    // mesh_03: Flat courtyard ground plane (hand-painted Ghibli meadow texture + world-space brushwork)
     if (name === 'mesh_3') {
       o.material = createGhibliMaterial({
         map,
@@ -209,6 +209,7 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
         rimStrength: 0.14,
         terminator: 0.40,
         softness: 0.16,
+        detailMode: 1,
       });
       o.castShadow = false;
       o.receiveShadow = true;
@@ -227,6 +228,7 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
         terminator: 0.38,
         softness: 0.14,
         texFloor: 0.08,
+        detailMode: 2,
       });
       o.castShadow = true;
       o.receiveShadow = true;
@@ -255,6 +257,7 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
         terminator: 0.37,
         softness: 0.14,
         texFloor: 0.10,
+        detailMode: 3,
       });
       o.castShadow = true;
       o.receiveShadow = true;
@@ -265,7 +268,8 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
       return;
     }
 
-    // Stone walls, trunks, village storehouses, props
+    // Stone walls, footpaths, trunks, village storehouses, props
+    const isStoneOrPath = name === 'mesh_4' || name === 'mesh_7';
     o.material = createGhibliMaterial({
       map,
       color: 0xfbf8f2,
@@ -276,6 +280,7 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
       terminator: 0.40,
       softness: 0.14,
       texFloor: 0.06,
+      detailMode: isStoneOrPath ? 2 : 3,
     });
     o.castShadow = true;
     o.receiveShadow = true;
