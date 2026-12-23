@@ -10,9 +10,10 @@ export const sharedGhibliUniforms = {
   uCursorStrength: { value: 0.0 },
   uGustPulse: { value: 0.0 },
   uSunDir: { value: new THREE.Vector3(-0.68, 0.71, 0.14).normalize() },
-  // Assassin's Creed–style 3D World-Materialization Scan Wave
+  // Assassin's Creed–style 3D World-Materialization Scan Wave (unified across castle, mountains, sunbeams & sky!)
   uScanOrigin: { value: new THREE.Vector3(0, 2.55, 83.2) },
   uScanRadius: { value: -10.0 },
+  uScanProgress: { value: 0.0 },
   uScanActive: { value: 1.0 },
 };
 
@@ -706,18 +707,15 @@ export function createSkyDomeMaterial(_skyTex, sunDirection) {
       uZenithColor: { value: new THREE.Color(0x1f5eb8) },
       uMidSkyColor: { value: new THREE.Color(0x5da9e9) },
       uHorizonColor: { value: new THREE.Color(0xdcf0ff) },
-      uScanOrigin: sharedGhibliUniforms.uScanOrigin,
-      uScanRadius: sharedGhibliUniforms.uScanRadius,
+      uScanProgress: sharedGhibliUniforms.uScanProgress,
       uScanActive: sharedGhibliUniforms.uScanActive,
     },
     vertexShader: /* glsl */ `
       varying vec3 vLocalDir;
       varying vec3 vWorldDir;
-      varying vec3 vWorldPos;
       void main() {
         vLocalDir = normalize(position);
         vec4 worldPos = modelMatrix * vec4(position, 1.0);
-        vWorldPos = worldPos.xyz;
         vWorldDir = normalize(worldPos.xyz);
         gl_Position = projectionMatrix * viewMatrix * worldPos;
       }
@@ -728,12 +726,10 @@ export function createSkyDomeMaterial(_skyTex, sunDirection) {
       uniform vec3 uZenithColor;
       uniform vec3 uMidSkyColor;
       uniform vec3 uHorizonColor;
-      uniform vec3 uScanOrigin;
-      uniform float uScanRadius;
+      uniform float uScanProgress;
       uniform float uScanActive;
       varying vec3 vLocalDir;
       varying vec3 vWorldDir;
-      varying vec3 vWorldPos;
 
       float skyHash(vec2 p) {
         return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -803,18 +799,18 @@ export function createSkyDomeMaterial(_skyTex, sunDirection) {
         sky += vec3(1.0, 0.95, 0.84) * pow(sunDot, 14.0) * 0.22;
         sky += vec3(1.0, 0.99, 0.93) * pow(sunDot, 140.0) * 0.55;
 
-        // 5. Pitch-black void -> Assassin's Creed white scan arc revealing the sky dome!
+        // 5. Pitch-black void -> synchronized white scan wave sweeping sky upward right with the castle!
         if (uScanActive > 0.5) {
-          float sd = length(vWorldPos - uScanOrigin);
-          float skyEdge = sd * 0.45 - uScanRadius;
-          if (skyEdge > 6.0) {
+          float skyCoord = clamp(vLocalDir.y * 0.92 + 0.08, 0.0, 1.0);
+          float skyEdge = skyCoord - uScanProgress * 1.12;
+          if (skyEdge > 0.08) {
             gl_FragColor = vec4(0.015, 0.015, 0.02, 1.0);
             return;
           }
-          float reveal = 1.0 - smoothstep(-8.0, 4.0, skyEdge);
-          float arcGlow = exp(-abs(skyEdge) * 0.42);
+          float reveal = 1.0 - smoothstep(-0.10, 0.05, skyEdge);
+          float arcGlow = exp(-abs(skyEdge) * 28.0);
           vec3 darkVoid = vec3(0.015, 0.015, 0.02);
-          sky = mix(darkVoid, sky, reveal) + vec3(0.88, 0.92, 0.98) * arcGlow * 0.45;
+          sky = mix(darkVoid, sky, reveal) + vec3(0.95, 0.97, 1.0) * arcGlow * 0.45;
         }
 
         gl_FragColor = vec4(sky, 1.0);
@@ -835,20 +831,16 @@ export function createMountainMaterial(baseColorHex, peakColorHex, horizonColorH
       uPeakColor: { value: new THREE.Color(peakColorHex) },
       uHorizonColor: { value: new THREE.Color(horizonColorHex) },
       uSunDir: sharedGhibliUniforms.uSunDir,
-      uScanOrigin: sharedGhibliUniforms.uScanOrigin,
-      uScanRadius: sharedGhibliUniforms.uScanRadius,
+      uScanProgress: sharedGhibliUniforms.uScanProgress,
       uScanActive: sharedGhibliUniforms.uScanActive,
     },
     vertexShader: /* glsl */ `
       varying float vElev;
       varying vec3 vWorldNormal;
-      varying vec3 vWorldPos;
       void main() {
         vElev = clamp((position.y + 4.0) / 36.0, 0.0, 1.0);
         vWorldNormal = normalize(mat3(modelMatrix) * normal);
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        vWorldPos = wp.xyz;
-        gl_Position = projectionMatrix * viewMatrix * wp;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -856,16 +848,14 @@ export function createMountainMaterial(baseColorHex, peakColorHex, horizonColorH
       uniform vec3 uPeakColor;
       uniform vec3 uHorizonColor;
       uniform vec3 uSunDir;
-      uniform vec3 uScanOrigin;
-      uniform float uScanRadius;
+      uniform float uScanProgress;
       uniform float uScanActive;
       varying float vElev;
       varying vec3 vWorldNormal;
-      varying vec3 vWorldPos;
       void main() {
         if (uScanActive > 0.5) {
-          float sd = length(vWorldPos - uScanOrigin) * 0.52;
-          if (sd > uScanRadius + 4.0) discard;
+          float mtnCoord = clamp(0.14 + vElev * 0.62, 0.0, 1.0);
+          if (mtnCoord > uScanProgress * 1.12 + 0.04) discard;
         }
         float sunLit = smoothstep(-0.2, 0.8, dot(normalize(vWorldNormal), uSunDir));
         vec3 col = mix(uBaseColor, uPeakColor, smoothstep(0.12, 0.86, vElev));
@@ -889,27 +879,46 @@ export function createSunbeamMaterial() {
     blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: sharedGhibliUniforms.uTime,
+      uScanOrigin: sharedGhibliUniforms.uScanOrigin,
+      uScanRadius: sharedGhibliUniforms.uScanRadius,
+      uScanProgress: sharedGhibliUniforms.uScanProgress,
+      uScanActive: sharedGhibliUniforms.uScanActive,
     },
     vertexShader: /* glsl */ `
       attribute float aSeed;
       varying vec2 vUv;
       varying float vSeed;
+      varying vec3 vWorldPos;
       void main() {
         vUv = uv;
         vSeed = aSeed;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,
     fragmentShader: /* glsl */ `
       uniform float uTime;
+      uniform vec3 uScanOrigin;
+      uniform float uScanRadius;
+      uniform float uScanProgress;
+      uniform float uScanActive;
       varying vec2 vUv;
       varying float vSeed;
+      varying vec3 vWorldPos;
       void main() {
+        float scanMask = 1.0;
+        if (uScanActive > 0.5) {
+          float distFromCam = length(vWorldPos - uScanOrigin);
+          float spatialMask = smoothstep(-2.0, 14.0, uScanRadius - distFromCam);
+          scanMask = spatialMask * smoothstep(0.12, 0.58, uScanProgress);
+          if (scanMask < 0.01) discard;
+        }
         float edgeX = sin(vUv.x * 3.14159265);
         edgeX = pow(max(edgeX, 0.0), 1.8);
         float fadeY = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.12, vUv.y);
         float shimmer = 0.78 + 0.22 * sin(uTime * 0.65 + vSeed * 5.0 + vUv.x * 3.0);
-        float alpha = edgeX * fadeY * shimmer * 0.085;
+        float alpha = edgeX * fadeY * shimmer * 0.085 * scanMask;
         if (alpha < 0.004) discard;
         vec3 beamCol = mix(vec3(1.0, 0.90, 0.68), vec3(1.0, 0.98, 0.88), vUv.y);
         gl_FragColor = vec4(beamCol, alpha);
@@ -933,6 +942,9 @@ export function createSakuraPetalMaterial() {
       uCursorWorld: sharedGhibliUniforms.uCursorWorld,
       uCursorStrength: sharedGhibliUniforms.uCursorStrength,
       uGustPulse: sharedGhibliUniforms.uGustPulse,
+      uScanOrigin: sharedGhibliUniforms.uScanOrigin,
+      uScanRadius: sharedGhibliUniforms.uScanRadius,
+      uScanActive: sharedGhibliUniforms.uScanActive,
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -949,6 +961,7 @@ export function createSakuraPetalMaterial() {
       varying vec3 vNormalWorld;
       varying float vTint;
       varying float vFade;
+      varying vec3 vWorldPos;
 
       mat3 rotXYZ(vec3 a) {
         vec3 c = cos(a);
@@ -1004,25 +1017,36 @@ export function createSakuraPetalMaterial() {
 
         vec3 localPos = R * (position * scale);
         vNormalWorld = normalize(R * normal);
+        vWorldPos = center + localPos;
 
-        vec4 mvPos = viewMatrix * vec4(center + localPos, 1.0);
+        vec4 mvPos = viewMatrix * vec4(vWorldPos, 1.0);
         gl_Position = projectionMatrix * mvPos;
       }
     `,
     fragmentShader: /* glsl */ `
       uniform vec3 uSunDir;
+      uniform vec3 uScanOrigin;
+      uniform float uScanRadius;
+      uniform float uScanActive;
       varying vec2 vUv;
       varying vec3 vNormalWorld;
       varying float vTint;
       varying float vFade;
+      varying vec3 vWorldPos;
 
       void main() {
+        float scanMask = 1.0;
+        if (uScanActive > 0.5) {
+          float distFromCam = length(vWorldPos - uScanOrigin);
+          scanMask = smoothstep(-1.0, 6.0, uScanRadius - distFromCam);
+          if (scanMask < 0.02) discard;
+        }
         // Organic teardrop contour with delicate V-notch at tip (zero square edges)
         vec2 p = vUv * 2.0 - 1.0;
         float taper = mix(0.38, 1.0, smoothstep(0.0, 0.62, vUv.y));
         float tipNotch = smoothstep(0.60, 1.0, vUv.y) * exp(-abs(p.x) * 9.0) * 0.36;
         float edgeDist = length(vec2(p.x / taper, p.y * 0.94)) + tipNotch;
-        float alpha = smoothstep(1.0, 0.68, edgeDist) * vFade * 0.94;
+        float alpha = smoothstep(1.0, 0.68, edgeDist) * vFade * 0.94 * scanMask;
         if (alpha < 0.04) discard;
 
         // Painterly sakura color gradient (warm rose heart-base -> luminous blush -> ivory-pink rim)
@@ -1051,6 +1075,9 @@ export function createSunMoteMaterial() {
     blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: sharedGhibliUniforms.uTime,
+      uScanOrigin: sharedGhibliUniforms.uScanOrigin,
+      uScanRadius: sharedGhibliUniforms.uScanRadius,
+      uScanActive: sharedGhibliUniforms.uScanActive,
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -1058,6 +1085,7 @@ export function createSunMoteMaterial() {
       attribute vec3 aMoteData; // phase, speed, scale
       varying vec2 vUv;
       varying float vGlow;
+      varying vec3 vWorldPos;
 
       void main() {
         vUv = uv;
@@ -1070,6 +1098,7 @@ export function createSunMoteMaterial() {
           cos(uTime * sp * 0.8 + ph) * 0.55,
           sin(uTime * sp * 0.65 - ph) * 0.75
         );
+        vWorldPos = worldCenter;
 
         vGlow = 0.55 + 0.45 * sin(uTime * 2.1 + ph);
 
@@ -1080,14 +1109,23 @@ export function createSunMoteMaterial() {
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform vec3 uScanOrigin;
+      uniform float uScanRadius;
+      uniform float uScanActive;
       varying vec2 vUv;
       varying float vGlow;
+      varying vec3 vWorldPos;
       void main() {
+        float scanMask = 1.0;
+        if (uScanActive > 0.5) {
+          scanMask = smoothstep(-1.0, 7.0, uScanRadius - length(vWorldPos - uScanOrigin));
+          if (scanMask < 0.02) discard;
+        }
         float d = length(vUv - 0.5) * 2.0;
         float radial = exp(-d * d * 4.2) * smoothstep(1.0, 0.2, d);
         if (radial < 0.01) discard;
         vec3 col = mix(vec3(1.0, 0.86, 0.48), vec3(1.0, 0.98, 0.85), radial);
-        gl_FragColor = vec4(col * 0.92, radial * vGlow * 0.72);
+        gl_FragColor = vec4(col * 0.92, radial * vGlow * 0.72 * scanMask);
       }
     `,
   });
@@ -1102,6 +1140,8 @@ export function createCloudWispMaterial() {
     depthWrite: false,
     uniforms: {
       uTime: sharedGhibliUniforms.uTime,
+      uScanProgress: sharedGhibliUniforms.uScanProgress,
+      uScanActive: sharedGhibliUniforms.uScanActive,
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -1118,15 +1158,22 @@ export function createCloudWispMaterial() {
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform float uScanProgress;
+      uniform float uScanActive;
       varying vec2 vUv;
       void main() {
+        float scanMask = 1.0;
+        if (uScanActive > 0.5) {
+          scanMask = smoothstep(0.18, 0.65, uScanProgress);
+          if (scanMask < 0.02) discard;
+        }
         vec2 p = vUv * 2.0 - 1.0;
         // Soft multi-lobed cumulus puff silhouette
         float b1 = length((p - vec2(-0.32, -0.05)) * vec2(1.5, 2.2));
         float b2 = length((p - vec2(0.02, 0.14)) * vec2(1.3, 1.8));
         float b3 = length((p - vec2(0.36, -0.06)) * vec2(1.5, 2.3));
         float d = min(min(b1, b2), b3);
-        float alpha = smoothstep(1.0, 0.45, d) * 0.42;
+        float alpha = smoothstep(1.0, 0.45, d) * 0.42 * scanMask;
         if (alpha < 0.02) discard;
 
         // Classic Ghibli sunlit cream top -> cool periwinkle cloud shadow underside
@@ -1145,6 +1192,8 @@ export function createBirdMaterial() {
     side: THREE.DoubleSide,
     uniforms: {
       uTime: sharedGhibliUniforms.uTime,
+      uScanProgress: sharedGhibliUniforms.uScanProgress,
+      uScanActive: sharedGhibliUniforms.uScanActive,
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -1176,7 +1225,10 @@ export function createBirdMaterial() {
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform float uScanProgress;
+      uniform float uScanActive;
       void main() {
+        if (uScanActive > 0.5 && uScanProgress < 0.42) discard;
         gl_FragColor = vec4(0.17, 0.24, 0.40, 1.0);
       }
     `,

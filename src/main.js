@@ -311,13 +311,15 @@ const SCAN_DURATION_SEC = 3.2;
 
 if (skipIntroScan) {
   sharedGhibliUniforms.uScanActive.value = 0.0;
+  sharedGhibliUniforms.uScanProgress.value = 1.0;
   sharedGhibliUniforms.uScanRadius.value = 300.0;
   loaderEl?.classList.add('done');
 } else {
   document.documentElement.classList.add('intro-locked');
-  // Keep 2.5D poster hidden so after waiting screen clears, the user sees empty sky -> 3D scan wave!
+  // Keep 2.5D poster hidden so after waiting screen clears, the user sees pitch-black void -> unified 3D scan wave!
   posterBackdrop?.classList.add('is-hidden');
   sharedGhibliUniforms.uScanActive.value = 1.0;
+  sharedGhibliUniforms.uScanProgress.value = 0.0;
   sharedGhibliUniforms.uScanRadius.value = -8.0;
 }
 
@@ -1116,6 +1118,7 @@ if (renderer) {
       scanElapsed = 0;
       sharedGhibliUniforms.uScanOrigin.value.set(...STATIONS[0].camPos);
       sharedGhibliUniforms.uScanActive.value = 1.0;
+      sharedGhibliUniforms.uScanProgress.value = 0.0;
       sharedGhibliUniforms.uScanRadius.value = 0.0;
     }
   }
@@ -1432,24 +1435,29 @@ if (renderer) {
       }
     }
 
-    // Advance Assassin's Creed–style 3D World-Materialization Scan Wave (wall-clock 3.2s, pitch-black void -> full world!)
+    // Advance Unified Assassin's Creed–style 3D World-Materialization Scan Wave (wall-clock 3.2s):
+    // Map, sky, mountains, clouds, sunbeams, petals & dust all sweep in TOGETHER in ONE wave — zero pop-in!
     if (introPhase === 'scanning') {
       scanElapsed = Math.max(0, (performance.now() - scanStartTs) / 1000);
       const sp = THREE.MathUtils.clamp(scanElapsed / SCAN_DURATION_SEC, 0, 1);
-      // Smooth ease-in-out sweep outward from camera (0m -> 215m across castle, mountains & sky dome)
       const easedScan = sp * sp * (3 - 2 * sp);
-      sharedGhibliUniforms.uScanRadius.value = easedScan * 215.0;
-      // Keep clouds, birds, sunbeams, petals & lanterns hidden in pitch-black void until wave sweeps past!
-      skyLifeGroup.visible = sp > 0.58;
-      sunbeamsGroup.visible = activePreset.sunbeams && sp > 0.45;
-      petalsMesh.visible = sp > 0.35;
-      shrineLanterns.visible = activePreset.lanternGlows && sp > 0.28;
-      ambientDust.visible = activePreset.ambientDust && sp > 0.45;
+      sharedGhibliUniforms.uScanProgress.value = easedScan;
+      sharedGhibliUniforms.uScanRadius.value = easedScan * 155.0;
+      // Shaders handle smooth synchronized reveal along the exact scan front — zero abrupt visibility pop!
+      skyLifeGroup.visible = true;
+      sunbeamsGroup.visible = activePreset.sunbeams;
+      petalsMesh.visible = true;
+      ambientDust.visible = activePreset.ambientDust;
+      shrineLanterns.visible = activePreset.lanternGlows && sp > 0.25;
       if (sp >= 1) {
         sharedGhibliUniforms.uScanActive.value = 0.0;
+        sharedGhibliUniforms.uScanProgress.value = 1.0;
         sharedGhibliUniforms.uScanRadius.value = 400.0;
         skyLifeGroup.visible = true;
         sunbeamsGroup.visible = activePreset.sunbeams;
+        petalsMesh.visible = true;
+        ambientDust.visible = activePreset.ambientDust;
+        shrineLanterns.visible = activePreset.lanternGlows;
         introPhase = 'done';
         document.documentElement.classList.remove('intro-locked');
         // Smoothly fade in the opening Genesis Hero UI right after the scan wave completes!
