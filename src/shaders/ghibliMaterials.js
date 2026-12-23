@@ -15,6 +15,8 @@ export const sharedGhibliUniforms = {
   uScanRadius: { value: -10.0 },
   uScanProgress: { value: 0.0 },
   uScanActive: { value: 1.0 },
+  // Dynamic Time-of-Day Mood (0.0 = Daylight Sakura, 0.55 = Golden Hour, 1.0 = Sunset/Lantern Dusk)
+  uMoodWarmth: { value: 0.0 },
 };
 
 // Deterministic pseudo-random helper for painterly procedural textures
@@ -762,6 +764,7 @@ export function createSkyDomeMaterial(_skyTex, sunDirection) {
       uniform vec3 uHorizonColor;
       uniform float uScanProgress;
       uniform float uScanActive;
+      uniform float uMoodWarmth;
       varying vec3 vLocalDir;
       varying vec3 vWorldDir;
 
@@ -794,9 +797,18 @@ export function createSkyDomeMaterial(_skyTex, sunDirection) {
         vec3 dir = normalize(vWorldDir);
         float elev = clamp(vLocalDir.y, 0.0, 1.0);
 
-        // 1. Clean physical Rayleigh gradient: horizon -> cerulean mid -> deep azure zenith
-        vec3 sky = mix(uHorizonColor, uMidSkyColor, smoothstep(0.0, 0.28, elev));
-        sky = mix(sky, uZenithColor, smoothstep(0.22, 0.88, elev));
+        // 1. Clean physical Rayleigh gradient + smooth Time-of-Day progression (Daylight -> Golden Hour -> Sunset Dusk)
+        float mGold = clamp(uMoodWarmth * 1.8, 0.0, 1.0);
+        float mDusk = clamp((uMoodWarmth - 0.5) * 2.0, 0.0, 1.0);
+        vec3 horCol = mix(uHorizonColor, vec3(0.99, 0.78, 0.54), mGold * 0.72);
+        horCol = mix(horCol, vec3(0.92, 0.52, 0.44), mDusk * 0.65);
+        vec3 midCol = mix(uMidSkyColor, vec3(0.55, 0.72, 0.90), mGold * 0.65);
+        midCol = mix(midCol, vec3(0.32, 0.36, 0.62), mDusk * 0.75);
+        vec3 zenCol = mix(uZenithColor, vec3(0.24, 0.42, 0.74), mGold * 0.60);
+        zenCol = mix(zenCol, vec3(0.11, 0.14, 0.34), mDusk * 0.80);
+
+        vec3 sky = mix(horCol, midCol, smoothstep(0.0, 0.28, elev));
+        sky = mix(sky, zenCol, smoothstep(0.22, 0.88, elev));
 
         // 2. Warm sunlit atmospheric scattering near horizon & sun direction
         float sunDot = max(dot(dir, uSunDir), 0.0);
@@ -923,6 +935,7 @@ export function createSunbeamMaterial() {
       uScanRadius: sharedGhibliUniforms.uScanRadius,
       uScanProgress: sharedGhibliUniforms.uScanProgress,
       uScanActive: sharedGhibliUniforms.uScanActive,
+      uMoodWarmth: sharedGhibliUniforms.uMoodWarmth,
     },
     vertexShader: /* glsl */ `
       attribute float aSeed;
@@ -985,6 +998,7 @@ export function createSakuraPetalMaterial() {
       uScanOrigin: sharedGhibliUniforms.uScanOrigin,
       uScanRadius: sharedGhibliUniforms.uScanRadius,
       uScanActive: sharedGhibliUniforms.uScanActive,
+      uMoodWarmth: sharedGhibliUniforms.uMoodWarmth,
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -1118,6 +1132,7 @@ export function createSunMoteMaterial() {
       uScanOrigin: sharedGhibliUniforms.uScanOrigin,
       uScanRadius: sharedGhibliUniforms.uScanRadius,
       uScanActive: sharedGhibliUniforms.uScanActive,
+      uMoodWarmth: sharedGhibliUniforms.uMoodWarmth,
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -1296,6 +1311,7 @@ export function createPondReflector(geometry, sunDirection) {
       uScanOrigin: sharedGhibliUniforms.uScanOrigin,
       uScanRadius: sharedGhibliUniforms.uScanRadius,
       uScanActive: sharedGhibliUniforms.uScanActive,
+      uMoodWarmth: sharedGhibliUniforms.uMoodWarmth,
     },
     vertexShader: /* glsl */ `
       uniform mat4 textureMatrix;
@@ -1401,6 +1417,7 @@ export function createShogunateWaterMaterial(sunDirection, normalTex = null) {
       uScanOrigin: sharedGhibliUniforms.uScanOrigin,
       uScanRadius: sharedGhibliUniforms.uScanRadius,
       uScanActive: sharedGhibliUniforms.uScanActive,
+      uMoodWarmth: sharedGhibliUniforms.uMoodWarmth,
     },
     vertexShader: /* glsl */ `
       varying vec3 vWorldPos;
@@ -1428,8 +1445,19 @@ export function createShogunateWaterMaterial(sunDirection, normalTex = null) {
       uniform vec3 uScanOrigin;
       uniform float uScanRadius;
       uniform float uScanActive;
+      uniform float uMoodWarmth;
       varying vec3 vWorldPos;
       varying float vFogDepth;
+
+      // Procedural expanding circular Koi Fish surface ripples in the moat!
+      float koiRippleRing(vec2 xz, vec2 center, float period, float phase) {
+        float t = fract(uTime / period + phase);
+        float d = length(xz - center);
+        float r = t * 5.8;
+        float ring = exp(-pow((d - r) * 3.4, 2.0)) * (1.0 - t) * smoothstep(0.0, 0.14, t);
+        float ring2 = exp(-pow((d - max(0.0, r - 0.75)) * 4.2, 2.0)) * (1.0 - t) * 0.55;
+        return ring + ring2;
+      }
 
       void main() {
         if (uScanActive > 0.5) {
@@ -1461,9 +1489,25 @@ export function createShogunateWaterMaterial(sunDirection, normalTex = null) {
         vec3 viewDir = normalize(cameraPosition - vWorldPos);
         float fresnel = clamp(0.24 + 0.76 * pow(1.0 - max(dot(n, viewDir), 0.0), 2.5), 0.0, 1.0);
 
-        // Stepped anime toon water bands
+        // Stepped anime toon water bands + dynamic Time-of-Day reflection tint
         vec3 baseWater = mix(uDeepColor, uShallowColor, smoothstep(0.15, 0.85, shallowMask));
-        vec3 col = mix(baseWater, uSkyColor, fresnel * 0.58);
+        vec3 moodSky = mix(uSkyColor, vec3(0.98, 0.72, 0.52), clamp(uMoodWarmth * 1.2, 0.0, 1.0));
+        vec3 col = mix(baseWater, moodSky, fresnel * 0.62);
+
+        // Animated sunlit shallow-water caustics near the castle stone seawalls
+        float c1 = sin(vWorldPos.x * 0.65 + uTime * 1.4 + sin(vWorldPos.z * 0.55 - uTime * 0.9));
+        float c2 = cos(vWorldPos.z * 0.72 - uTime * 1.2 + cos(vWorldPos.x * 0.48 + uTime * 1.1));
+        float caustic = pow(max(0.0, (c1 * c2) * 0.5 + 0.5), 4.0) * shallowMask;
+        col += vec3(0.32, 0.52, 0.56) * caustic * 0.42;
+
+        // Expanding circular Koi Fish Ripples around the castle moat
+        float koi =
+          koiRippleRing(vWorldPos.xz, vec2(-52.0, 32.0), 4.8, 0.12) +
+          koiRippleRing(vWorldPos.xz, vec2( 53.0, 22.0), 5.4, 0.45) +
+          koiRippleRing(vWorldPos.xz, vec2(-18.0, 82.0), 4.3, 0.72) +
+          koiRippleRing(vWorldPos.xz, vec2( 22.0, 84.0), 5.1, 0.28) +
+          koiRippleRing(vWorldPos.xz, vec2(-54.0,  2.0), 6.0, 0.88);
+        col += vec3(0.65, 0.88, 0.96) * clamp(koi, 0.0, 1.0) * 0.55;
 
         // Crisp stylized sun sparkle
         vec3 halfVec = normalize(uSunDir + viewDir);

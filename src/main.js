@@ -16,6 +16,10 @@ import {
   buildSkyLife,
   buildShrineLanterns,
   buildAmbientDustMotes,
+  buildContactShadows,
+  buildValleyMist,
+  buildTempleBanners,
+  buildOverviewBeacon,
   disposeSceneObject,
 } from './scene/shogunateScene.js';
 import { buildPrizePotExperience } from './scene/prizePotScene.js';
@@ -614,12 +618,16 @@ const jumpStartLook = new THREE.Vector3(...STATIONS[0].camLook);
 const jumpTargetPos = new THREE.Vector3(...STATIONS[0].camPos);
 const jumpTargetLook = new THREE.Vector3(...STATIONS[0].camLook);
 let jumpArcHeight = 0;
+let gustTarget = 0;
+let hoveredOverviewIdx = -1;
 
 function beginCameraMove(fromIdx, toIdx, { fromCurrentPose = false } = {}) {
   prevStationIdx = activeStationIdx;
   moveFromStation = fromIdx;
   moveToStation = toIdx;
   moveElapsed = 0;
+  // Interactive sakura petal & temple banner wind-gust whenever the camera starts moving!
+  gustTarget = 1.0;
   const hopCount = Math.abs(toIdx - fromIdx);
   // Adjacent steps (1 hop) walk along the exact IRL stone footpath & stairs.
   // Non-adjacent jumps (>1 hop) or jumps from Overview fly DIRECTLY in a clean cinematic arc!
@@ -962,9 +970,19 @@ if (overviewCardsEl) {
     if (!btn) return;
     const idx = Number(btn.dataset.overviewIdx);
     if (!Number.isNaN(idx)) {
+      hoveredOverviewIdx = -1;
       setExploreMode(false);
       scrollToStation(idx, { fromOverview: true });
     }
+  });
+  overviewCardsEl.addEventListener('pointerover', (e) => {
+    const btn = e.target.closest('.overview-card');
+    if (!btn) return;
+    const idx = Number(btn.dataset.overviewIdx);
+    if (!Number.isNaN(idx)) hoveredOverviewIdx = idx;
+  });
+  overviewCardsEl.addEventListener('pointerleave', () => {
+    hoveredOverviewIdx = -1;
   });
 }
 
@@ -1094,6 +1112,18 @@ if (renderer) {
   const ambientDust = buildAmbientDustMotes(isMobileDevice ? 70 : 160);
   ambientDust.visible = activePreset.ambientDust;
   scene.add(ambientDust);
+
+  const contactShadows = buildContactShadows();
+  scene.add(contactShadows);
+
+  const valleyMist = buildValleyMist({ isMobile: isMobileDevice });
+  scene.add(valleyMist);
+
+  const templeBanners = buildTempleBanners();
+  scene.add(templeBanners);
+
+  const overviewBeacon = buildOverviewBeacon();
+  scene.add(overviewBeacon);
 
   const prizePot = buildPrizePotExperience({ isMobile: isMobileDevice });
   scene.add(prizePot.group);
@@ -1401,6 +1431,29 @@ if (renderer) {
   }
 
   const prevCamPos = new THREE.Vector3(...STATIONS[0].camPos);
+  const prevCamFwd = new THREE.Vector3(0, 0, -1);
+  const curCamFwd = new THREE.Vector3(0, 0, -1);
+  const camRightVec = new THREE.Vector3(1, 0, 0);
+  const camVelVec = new THREE.Vector3();
+  const smoothMotionVec = new THREE.Vector3();
+  const sunWorldTarget = new THREE.Vector3();
+  const sunProjVec = new THREE.Vector3();
+  const sunScreenPos = new THREE.Vector2(0.75, 0.85);
+  const moodDaySun = new THREE.Color(0xfff1cf);
+  const moodGoldSun = new THREE.Color(0xffc98a);
+  const moodDuskSun = new THREE.Color(0xff9c6b);
+  const moodDayHemi = new THREE.Color(0xbce2ff);
+  const moodGoldHemi = new THREE.Color(0xffd9b8);
+  const moodDuskHemi = new THREE.Color(0x8a8fd4);
+  const moodDayFog = new THREE.Color(0xc8e7fc);
+  const moodGoldFog = new THREE.Color(0xf7d2b4);
+  const moodDuskFog = new THREE.Color(0xd1a4b8);
+  const sunFlareTint = new THREE.Color(0xffe6b8);
+  let smoothFov = baseFov;
+  let smoothRoll = 0;
+  let prevYaw = STATION_ANGLES[0].yaw;
+  let walkCycle = 0;
+  let smoothMood = 0;
   let lastHudSyncTs = 0;
 
   let rafId = 0;
@@ -1552,15 +1605,29 @@ if (renderer) {
       sampleFootpathPose(smoothStation, camPos, camLook);
     }
 
-    // Movement-based quality regression: detect rapid camera velocity and smoothly dial back heavy post-FX
-    const camSpeed = camPos.distanceTo(prevCamPos) / Math.max(0.004, dt);
+    // Movement-based quality regression + Camera-Velocity Motion Blur + Dynamic FOV + Banking Roll + Head-Bob!
+    camVelVec.subVectors(camPos, prevCamPos).divideScalar(Math.max(0.004, dt));
+    const camSpeed = camVelVec.length();
     prevCamPos.copy(camPos);
     const motionReg = qualityManager.updateMotionRegression(camSpeed, dt);
+
+    // Interactive Sakura Petal & Banner Wind-Gust decay
+    gustTarget *= Math.exp(-2.4 * dt);
+    const windBoost = THREE.MathUtils.clamp(gustTarget + camSpeed * 0.035, 0, 1.4);
+    sharedGhibliUniforms.uGustPulse.value += (windBoost - sharedGhibliUniforms.uGustPulse.value) * (1 - Math.exp(-5.0 * dt));
+
+    // Organic walking head-bob ONLY while walking on footpath/stairs (never during aerial jump or Overview!)
+    let headBobY = 0;
+    if (!isReduced && transitionPhase === 'moving' && !isDirectJump && !exploreMode) {
+      walkCycle += dt * 7.8;
+      const moveBell = Math.sin(moveEased * Math.PI);
+      headBobY = Math.sin(walkCycle) * 0.045 * moveBell;
+    }
 
     // Subtle human-scale breathing + gentle mouse 3D parallax (desktop only, respects reduced-motion)
     const parallaxScale = exploreMode || isMobileDevice || isReduced ? 0.0 : 0.36;
     camPos.x += mouse.x * parallaxScale;
-    camPos.y += (isReduced ? 0 : Math.sin(t * 0.5) * 0.04) - mouse.y * (parallaxScale * 0.25);
+    camPos.y += (isReduced ? 0 : Math.sin(t * 0.5) * 0.04) + headBobY - mouse.y * (parallaxScale * 0.25);
 
     if (overviewBlend > 0.002) {
       // Smooth aerial top-down Shogunate Castle overview with gentle orbital drift
@@ -1569,6 +1636,38 @@ if (renderer) {
       ovTargetPos.x += ovX;
       camPos.lerp(ovTargetPos, overviewBlend);
       camLook.lerp(overviewCamLook, overviewBlend);
+    }
+
+    // Overview 3D Interactive Hover Landmark Beacon
+    if (exploreMode && hoveredOverviewIdx >= 0 && STATIONS[hoveredOverviewIdx]) {
+      const targetSt = STATIONS[hoveredOverviewIdx];
+      overviewBeacon.visible = true;
+      overviewBeacon.position.lerp(
+        projVec.set(targetSt.panelPos[0], Math.max(0.1, targetSt.panelPos[1] - 2.6), targetSt.panelPos[2]),
+        1 - Math.exp(-10.0 * dt)
+      );
+    } else {
+      overviewBeacon.visible = false;
+    }
+
+    // Dynamic Time-of-Day Progression (Daylight Sakura at Torii -> Warm Golden Hour climbing stairs -> Sunset Glow at Keep!)
+    const targetMood = THREE.MathUtils.clamp((smoothStation / (STATIONS.length - 1)) * 0.85, 0, 0.85);
+    smoothMood += (targetMood - smoothMood) * (1 - Math.exp(-2.2 * dt));
+    sharedGhibliUniforms.uMoodWarmth.value = smoothMood;
+    const mG = THREE.MathUtils.clamp(smoothMood * 1.8, 0, 1);
+    const mD = THREE.MathUtils.clamp((smoothMood - 0.5) * 2.0, 0, 1);
+    sun.color.copy(moodDaySun).lerp(moodGoldSun, mG * 0.72).lerp(moodDuskSun, mD * 0.55);
+    hemi.color.copy(moodDayHemi).lerp(moodGoldHemi, mG * 0.55).lerp(moodDuskHemi, mD * 0.45);
+    sharedGhibliUniforms.uFogColor.value.copy(moodDayFog).lerp(moodGoldFog, mG * 0.55).lerp(moodDuskFog, mD * 0.45);
+    sunFlareTint.copy(sun.color);
+
+    // Dynamic FOV Speed-Dolly: gently widens at peak velocity and eases smoothly back on arrival!
+    const speedFovBoost = isReduced || exploreMode ? 0 : Math.min(7.2, camSpeed * (isDirectJump ? 0.24 : 0.34));
+    const targetFov = baseFov + speedFovBoost;
+    if (Math.abs(targetFov - smoothFov) > 0.02) {
+      smoothFov += (targetFov - smoothFov) * (1 - Math.exp(-6.0 * dt));
+      camera.fov = smoothFov;
+      camera.updateProjectionMatrix();
     }
 
     // Prize Pot MrBeast Cash-Rain triggers cleanly once camera arrives at the Treasury station!
@@ -1609,6 +1708,46 @@ if (renderer) {
       camLook.z
     );
 
+    // Subtle Camera Banking Roll on turns (1°–2.4° smooth tilt) + Camera-Velocity Motion Blur vector!
+    camera.getWorldDirection(curCamFwd);
+    const curYaw = Math.atan2(curCamFwd.x, curCamFwd.z);
+    const yawRate = Math.atan2(Math.sin(curYaw - prevYaw), Math.cos(curYaw - prevYaw)) / Math.max(0.004, dt);
+    prevYaw = curYaw;
+
+    const targetRoll = isReduced || exploreMode ? 0 : THREE.MathUtils.clamp(-yawRate * 0.022, -0.042, 0.042);
+    smoothRoll += (targetRoll - smoothRoll) * (1 - Math.exp(-7.5 * dt));
+    if (Math.abs(smoothRoll) > 0.0004) {
+      camera.rotateZ(smoothRoll);
+    }
+
+    // Compute screen-space camera pan & forward-zoom velocity for tiered 1-pass Motion Blur
+    camRightVec.crossVectors(curCamFwd, camera.up).normalize();
+    const fwdSpeed = camVelVec.dot(curCamFwd);
+    const sideSpeed = camVelVec.dot(camRightVec);
+    const turnPanX = THREE.MathUtils.clamp(yawRate * 0.016 - sideSpeed * 0.0012, -0.032, 0.032);
+    const turnPanY = THREE.MathUtils.clamp((curCamFwd.y - prevCamFwd.y) / Math.max(0.004, dt) * 0.014, -0.022, 0.022);
+    const zoomBlur = THREE.MathUtils.clamp(fwdSpeed * 0.0016, -0.024, 0.028);
+    prevCamFwd.copy(curCamFwd);
+
+    const mbActive = !isReduced && introPhase === 'done' && (transitionPhase === 'moving' || overviewBlend > 0.05);
+    smoothMotionVec.x += ((mbActive ? turnPanX : 0) - smoothMotionVec.x) * (1 - Math.exp(-10.0 * dt));
+    smoothMotionVec.y += ((mbActive ? turnPanY : 0) - smoothMotionVec.y) * (1 - Math.exp(-10.0 * dt));
+    smoothMotionVec.z += ((mbActive ? zoomBlur : 0) - smoothMotionVec.z) * (1 - Math.exp(-10.0 * dt));
+
+    // Project Sun Direction into screen UV for soft Ghibli Sun Lens Flare
+    sunWorldTarget.copy(camera.position).addScaledVector(sunDir, 260);
+    sunProjVec.copy(sunWorldTarget).project(camera);
+    const sunAlign = Math.max(0, curCamFwd.dot(sunDir));
+    let sunFlare = 0;
+    if (introPhase === 'done' && sunProjVec.z < 1.0 && sunAlign > 0.25) {
+      sunScreenPos.set(sunProjVec.x * 0.5 + 0.5, sunProjVec.y * 0.5 + 0.5);
+      const onScreen =
+        sunScreenPos.x > -0.25 && sunScreenPos.x < 1.25 && sunScreenPos.y > -0.25 && sunScreenPos.y < 1.25;
+      if (onScreen) {
+        sunFlare = Math.pow(sunAlign, 2.2) * (0.65 + smoothMood * 0.45);
+      }
+    }
+
     updateWorldPanels(smoothStation, dt);
     updateOverviewCards();
     if (!exploreMode && !isMobileDevice && !isReduced) {
@@ -1634,6 +1773,11 @@ if (renderer) {
       motionRegression: motionReg,
       dofStrength: smoothDof,
       reducedMotion: isReduced,
+      motionVec: smoothMotionVec,
+      sunScreenPos,
+      sunFlareIntensity: sunFlare,
+      sunTint: sunFlareTint,
+      isMobile: isMobileDevice,
     });
 
     if (cssRenderer) {

@@ -759,6 +759,7 @@ export function buildShrineLanterns() {
     blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: sharedGhibliUniforms.uTime,
+      uMoodWarmth: sharedGhibliUniforms.uMoodWarmth,
     },
     vertexShader: /* glsl */ `
       attribute vec3 aCenter;
@@ -775,13 +776,15 @@ export function buildShrineLanterns() {
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform float uMoodWarmth;
       varying vec2 vUv;
       varying float vPulse;
       void main() {
         float d = length(vUv - 0.5) * 2.0;
         float glow = exp(-d * d * 4.2) * (1.0 - smoothstep(0.65, 1.0, d));
         vec3 col = mix(vec3(1.0, 0.45, 0.16), vec3(1.0, 0.90, 0.58), glow);
-        gl_FragColor = vec4(col, glow * 0.42 * vPulse);
+        float moodBoost = 1.0 + uMoodWarmth * 1.15;
+        gl_FragColor = vec4(col * moodBoost, glow * (0.42 + uMoodWarmth * 0.36) * vPulse);
       }
     `,
   });
@@ -866,4 +869,314 @@ export function disposeSceneObject(obj) {
       m.dispose?.();
     }
   });
+}
+
+
+/**
+ * 1-draw-call GPU-instanced soft dark-moss contact grounding shadows beneath the
+ * Torii pillars, courtyard pavilions & sakura tree trunks (grounds 3D models cleanly!).
+ */
+export function buildContactShadows() {
+  const spots = [
+    // Entrance Torii gate pillars
+    [-4.3, 0.04, 59.5, 4.2],
+    [ 4.3, 0.04, 59.5, 4.2],
+    // Lower courtyard pavilions & sakura trunks
+    [-19.0, 0.04, 50.0, 9.5],
+    [ 19.5, 0.04, 50.0, 9.5],
+    [-14.5, 0.04, 41.0, 6.2],
+    [ 14.5, 0.04, 41.0, 6.2],
+    [ -8.2, 0.04, 29.5, 7.2],
+    [  0.0, 0.04, 29.5, 7.2],
+    [  8.2, 0.04, 29.5, 7.2],
+    // Upper terrace structures
+    [-8.6, 7.64, -1.5, 16.0],
+    [ 8.0, 7.64, 14.5, 11.0],
+  ];
+  const base = new THREE.PlaneGeometry(1, 1);
+  base.rotateX(-Math.PI / 2);
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.index = base.index;
+  geo.attributes.position = base.attributes.position;
+  geo.attributes.uv = base.attributes.uv;
+  geo.instanceCount = spots.length;
+
+  const data = new Float32Array(spots.length * 4);
+  spots.forEach(([x, y, z, s], i) => {
+    data[i * 4] = x;
+    data[i * 4 + 1] = y;
+    data[i * 4 + 2] = z;
+    data[i * 4 + 3] = s;
+  });
+  geo.setAttribute('aSpot', new THREE.InstancedBufferAttribute(data, 4));
+
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uScanOrigin: sharedGhibliUniforms.uScanOrigin,
+      uScanRadius: sharedGhibliUniforms.uScanRadius,
+      uScanActive: sharedGhibliUniforms.uScanActive,
+    },
+    vertexShader: /* glsl */ `
+      attribute vec4 aSpot;
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+      void main() {
+        vUv = uv;
+        vec3 wp = position * aSpot.w + aSpot.xyz;
+        vWorldPos = wp;
+        gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uScanOrigin;
+      uniform float uScanRadius;
+      uniform float uScanActive;
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+      void main() {
+        if (uScanActive > 0.5 && length(vWorldPos - uScanOrigin) > uScanRadius) discard;
+        float d = length(vUv - 0.5) * 2.0;
+        float alpha = smoothstep(1.0, 0.15, d) * 0.24;
+        if (alpha < 0.01) discard;
+        gl_FragColor = vec4(0.06, 0.08, 0.10, alpha);
+      }
+    `,
+  });
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'contact_shadows';
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+/**
+ * 1-draw-call GPU-instanced low-lying drifting Ghibli valley mist ribbons over the moat & distant horizon.
+ */
+export function buildValleyMist({ isMobile = false } = {}) {
+  const count = isMobile ? 10 : 18;
+  const base = new THREE.PlaneGeometry(1, 1);
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.index = base.index;
+  geo.attributes.position = base.attributes.position;
+  geo.attributes.uv = base.attributes.uv;
+  geo.instanceCount = count;
+
+  const origins = new Float32Array(count * 3);
+  const params = new Float32Array(count * 3); // width, height, speed
+  for (let i = 0; i < count; i++) {
+    const ang = (i / count) * Math.PI * 2 + (i % 2) * 0.18;
+    const rad = 64 + (i % 3) * 24;
+    origins[i * 3] = Math.cos(ang) * rad;
+    origins[i * 3 + 1] = 2.4 + (i % 4) * 1.4;
+    origins[i * 3 + 2] = 22 + Math.sin(ang) * rad * 0.85;
+    params[i * 3] = 36 + (i % 3) * 16;
+    params[i * 3 + 1] = 7.5 + (i % 2) * 3.5;
+    params[i * 3 + 2] = (i % 2 === 0 ? 1 : -1) * (0.45 + (i % 4) * 0.18);
+  }
+  geo.setAttribute('aOrigin', new THREE.InstancedBufferAttribute(origins, 3));
+  geo.setAttribute('aParam', new THREE.InstancedBufferAttribute(params, 3));
+
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uTime: sharedGhibliUniforms.uTime,
+      uFogColor: sharedGhibliUniforms.uFogColor,
+      uScanProgress: sharedGhibliUniforms.uScanProgress,
+      uScanActive: sharedGhibliUniforms.uScanActive,
+    },
+    vertexShader: /* glsl */ `
+      uniform float uTime;
+      attribute vec3 aOrigin;
+      attribute vec3 aParam;
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        vec3 center = aOrigin + vec3(sin(uTime * 0.12 * aParam.z + aOrigin.z) * 10.0, 0.0, 0.0);
+        vec4 mv = viewMatrix * vec4(center, 1.0);
+        mv.xy += vec2(position.x * aParam.x, position.y * aParam.y);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uFogColor;
+      uniform float uScanProgress;
+      uniform float uScanActive;
+      varying vec2 vUv;
+      void main() {
+        float scanMask = uScanActive > 0.5 ? smoothstep(0.25, 0.85, uScanProgress) : 1.0;
+        vec2 p = vUv * 2.0 - 1.0;
+        float soft = exp(-dot(p * vec2(1.1, 1.8), p * vec2(1.1, 1.8)) * 2.4);
+        float alpha = soft * 0.24 * scanMask;
+        if (alpha < 0.008) discard;
+        gl_FragColor = vec4(mix(uFogColor, vec3(1.0, 0.98, 0.94), 0.35), alpha);
+      }
+    `,
+  });
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'valley_mist';
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+/**
+ * 1-draw-call GPU-animated fluttering Japanese temple banners (nobori / noren curtains)
+ * flanking the entrance courtyard & grand stairs with vertex-shader cloth ripple!
+ */
+export function buildTempleBanners() {
+  const spots = [
+    [-7.6, 2.3, 56.2, 0.0, 0],
+    [ 7.6, 2.3, 56.2, 0.0, 1],
+    [-9.5, 2.3, 35.5, 0.25, 1],
+    [ 9.5, 2.3, 35.5, -0.25, 0],
+    [-12.2, 2.5, 25.0, 1.2, 0],
+    [  2.4, 9.8, 21.8, 0.0, 1],
+  ];
+  const base = new THREE.PlaneGeometry(0.95, 2.5, 2, 10);
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.index = base.index;
+  geo.attributes.position = base.attributes.position;
+  geo.attributes.uv = base.attributes.uv;
+  geo.instanceCount = spots.length;
+
+  const posAttr = new Float32Array(spots.length * 4); // x, y, z, rotY
+  const styleAttr = new Float32Array(spots.length);
+  spots.forEach(([x, y, z, ry, st], i) => {
+    posAttr[i * 4] = x;
+    posAttr[i * 4 + 1] = y;
+    posAttr[i * 4 + 2] = z;
+    posAttr[i * 4 + 3] = ry;
+    styleAttr[i] = st;
+  });
+  geo.setAttribute('aAnchor', new THREE.InstancedBufferAttribute(posAttr, 4));
+  geo.setAttribute('aStyle', new THREE.InstancedBufferAttribute(styleAttr, 1));
+
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: {
+      uTime: sharedGhibliUniforms.uTime,
+      uGustPulse: sharedGhibliUniforms.uGustPulse,
+      uScanOrigin: sharedGhibliUniforms.uScanOrigin,
+      uScanRadius: sharedGhibliUniforms.uScanRadius,
+      uScanActive: sharedGhibliUniforms.uScanActive,
+    },
+    vertexShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uGustPulse;
+      attribute vec4 aAnchor;
+      attribute float aStyle;
+      varying vec2 vUv;
+      varying float vStyle;
+      varying vec3 vWorldPos;
+      void main() {
+        vUv = uv;
+        vStyle = aStyle;
+        // Cloth pinned at top (uv.y == 1.0), flutters smoothly toward bottom hem!
+        float looseness = pow(1.0 - uv.y, 1.35);
+        float wave = sin(uTime * 2.8 - uv.y * 5.2 + aAnchor.x * 0.7) * (0.14 + uGustPulse * 0.22) * looseness;
+        float swayX = cos(uTime * 1.9 + aAnchor.z * 0.5) * 0.06 * looseness;
+        vec3 p = position + vec3(swayX, 0.0, wave);
+        float c = cos(aAnchor.w), s = sin(aAnchor.w);
+        vec3 rot = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
+        vec3 wp = rot + aAnchor.xyz;
+        vWorldPos = wp;
+        gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uScanOrigin;
+      uniform float uScanRadius;
+      uniform float uScanActive;
+      varying vec2 vUv;
+      varying float vStyle;
+      varying vec3 vWorldPos;
+      void main() {
+        if (uScanActive > 0.5 && length(vWorldPos - uScanOrigin) > uScanRadius) discard;
+        // Vermilion crimson banner vs warm ivory banner with crimson mon crest circle
+        vec3 crimson = vec3(0.58, 0.11, 0.09);
+        vec3 ivory = vec3(0.92, 0.87, 0.76);
+        vec3 gold = vec3(0.84, 0.66, 0.26);
+        vec3 col = vStyle < 0.5 ? crimson : ivory;
+
+        // Top & bottom trim bands
+        float border = step(0.90, vUv.y) + step(vUv.y, 0.08);
+        col = mix(col, vStyle < 0.5 ? gold : crimson, clamp(border, 0.0, 1.0) * 0.85);
+
+        // Center circular Japanese mon crest
+        float dCrest = length((vUv - vec2(0.5, 0.58)) * vec2(1.0, 2.2));
+        float crest = smoothstep(0.24, 0.21, dCrest);
+        col = mix(col, vStyle < 0.5 ? gold : crimson, crest * 0.9);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'temple_banners';
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+/**
+ * Interactive 3D Landmark Beacon Ring + Soft Vertical Light Pillar for Overview / Menu card hover!
+ */
+export function buildOverviewBeacon() {
+  const group = new THREE.Group();
+  group.name = 'overview_beacon';
+  group.visible = false;
+
+  const ringGeo = new THREE.RingGeometry(2.6, 3.8, 36);
+  ringGeo.rotateX(-Math.PI / 2);
+  const ringMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: { uTime: sharedGhibliUniforms.uTime },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      varying vec2 vUv;
+      void main() {
+        float pulse = 0.72 + 0.28 * sin(uTime * 4.5);
+        gl_FragColor = vec4(1.0, 0.78, 0.34, 0.82 * pulse);
+      }
+    `,
+  });
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.position.y = 0.25;
+  group.add(ring);
+
+  const pillarGeo = new THREE.CylinderGeometry(1.1, 2.8, 22, 24, 1, true);
+  pillarGeo.translate(0, 11, 0);
+  const pillarMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: { uTime: sharedGhibliUniforms.uTime },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      varying vec2 vUv;
+      void main() {
+        float fadeY = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.08, vUv.y);
+        float pulse = 0.75 + 0.25 * sin(uTime * 3.8 - vUv.y * 4.0);
+        vec3 col = mix(vec3(0.95, 0.32, 0.22), vec3(1.0, 0.86, 0.45), vUv.y);
+        gl_FragColor = vec4(col, fadeY * 0.28 * pulse);
+      }
+    `,
+  });
+  group.add(new THREE.Mesh(pillarGeo, pillarMat));
+
+  return group;
 }

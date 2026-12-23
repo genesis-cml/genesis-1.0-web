@@ -69,6 +69,7 @@ class ShogunateSoundEngine {
   _markUnlocked() {
     if (this._unlocked) return;
     this._unlocked = true;
+    this._startAmbientChimes();
     for (const cb of this._unlockListeners) {
       try {
         cb(true);
@@ -76,6 +77,46 @@ class ShogunateSoundEngine {
         // ignore listener errors
       }
     }
+  }
+
+  /** Delicate procedural Japanese Furin (glass/wood temple wind chime) ambient soundscape (zero MP3s!) */
+  _startAmbientChimes() {
+    if (this._chimeTimer || !this.enabled) return;
+    const scheduleNext = () => {
+      const delayMs = 3800 + Math.random() * 5200;
+      this._chimeTimer = setTimeout(() => {
+        if (this.enabled && this.isUnlocked() && !document.hidden) {
+          this._playWindChime();
+        }
+        scheduleNext();
+      }, delayMs);
+    };
+    scheduleNext();
+  }
+
+  _playWindChime() {
+    const ctx = this.ctx;
+    if (!ctx || !this.master) return;
+    const t = ctx.currentTime;
+    const chimeNotes = [1174.66, 1318.51, 1396.91, 1760.0, 2093.0]; // high Hirajoshi bell harmonics
+    const freq = chimeNotes[Math.floor(Math.random() * chimeNotes.length)];
+    const osc = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc2.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    osc2.frequency.setValueAtTime(freq * 2.01, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.028, t + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+    osc.connect(gain);
+    osc2.connect(gain);
+    gain.connect(this.master);
+    osc.start(t);
+    osc2.start(t);
+    osc.stop(t + 2.45);
+    osc2.stop(t + 2.45);
   }
 
   onUnlock(cb) {
