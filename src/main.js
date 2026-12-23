@@ -589,8 +589,8 @@ let moveToStation = 0;
 let moveElapsed = 0;
 let moveDuration = 1.65;
 
-// ---- Reversible Boundary Scroll-Resistance Progress Bar (~6 scrolls to fill) ----
-const EDGE_SCROLL_REQUIRED = 980; // ~6 deliberate wheel scrolls or trackpad swipes
+// ---- Reversible Boundary Scroll-Resistance Progress Bar (~6 scrolls PC, ~3 swipes Mobile) ----
+const EDGE_SCROLL_REQUIRED = isMobileDevice ? 490 : 980;
 let edgeProgress = 0; // -1 (prev) .. 0 .. +1 (next)
 let lastEdgeWheelTs = 0;
 
@@ -1237,8 +1237,11 @@ if (renderer) {
   //   2. 'moving'     : ZERO pages visible while camera walks cleanly along footpath/stairs
   //   3. 'fading-in'  : camera arrived -> destination page fades 0 -> 1 over 0.48s
   //   4. 'idle'       : ONLY activeStationIdx is visible at opacity 1.0
+  let currentPageAlpha = 1.0;
+
   function updateWorldPanels(smoothStation, dt) {
     if (exploreMode || overviewBlend > 0.05 || introPhase !== 'done') {
+      currentPageAlpha = 0.0;
       for (const wp of worldPanels) {
         if (wp.obj) wp.obj.visible = false;
         wp.wrapper.style.opacity = '0';
@@ -1291,6 +1294,8 @@ if (renderer) {
         activeAlpha = 1.0;
       }
     }
+
+    currentPageAlpha = activeAlpha;
 
     for (const wp of worldPanels) {
       const isCurrent = wp.idx === activeStationIdx;
@@ -1537,12 +1542,25 @@ if (renderer) {
       dotFields.tick(t);
     }
 
-    // Render 3D scene: use half-res selective bloom & vignette pipeline on Medium/High, direct pass on Low
-    if (activePreset.postProcess) {
+    // DSLR Depth-of-Field Blur synced 1:1 with page visibility:
+    //   - On a page ('idle'): lush distance bokeh behind the sharp page (very close objects stay sharper)
+    //   - Page fading out ('fading-out'): blur racks smoothly to 0 along with the page!
+    //   - Camera walking ('moving') or Overview / Intro Scan: 0 blur (100% razor-sharp world!)
+    //   - Page arriving ('fading-in'): blur racks back in smoothly right as the next page appears!
+    const isPotView = STATIONS[activeStationIdx]?.id === 'prize-pot';
+    const dofTargetScale = isPotView ? 0.65 : 1.0;
+    const dofStrength =
+      introPhase === 'done' && !exploreMode && overviewBlend < 0.05
+        ? currentPageAlpha * dofTargetScale
+        : 0.0;
+
+    // Render 3D scene: use post-pipeline whenever postProcess OR DSLR DoF blur is active
+    if (activePreset.postProcess || dofStrength > 0.01) {
       postPipeline.render(scene, camera, {
         timeSec: t,
         preset: activePreset,
         motionRegression: motionReg,
+        dofStrength,
         reducedMotion: isReduced,
       });
     } else {
