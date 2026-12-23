@@ -419,32 +419,18 @@ if (renderer && css3dContainer) {
       wrapper.appendChild(badge);
     }
 
-    // Sleek top edge scroll-resistance bar (for scrolling up to previous chapter)
-    let topEdgeBar = null;
-    let topEdgeFill = null;
-    if (idx > 0) {
-      topEdgeBar = document.createElement('div');
-      topEdgeBar.className = 'panel-edge-bar is-top';
-      topEdgeBar.innerHTML = `<span class="panel-edge-label">↑ ${STATIONS[idx - 1].title}</span><span class="panel-edge-track"><i class="panel-edge-fill"></i></span>`;
-      topEdgeFill = topEdgeBar.querySelector('.panel-edge-fill');
-      wrapper.appendChild(topEdgeBar);
-    }
+    // Unified sleek TOP scroll-resistance progress bar on EVERY page (both Desktop & Mobile!)
+    const edgeBar = document.createElement('div');
+    edgeBar.className = 'panel-edge-bar is-top';
+    edgeBar.innerHTML = `<span class="panel-edge-label"></span><span class="panel-edge-track"><i class="panel-edge-fill"></i></span>`;
+    const edgeLabel = edgeBar.querySelector('.panel-edge-label');
+    const edgeFill = edgeBar.querySelector('.panel-edge-fill');
+    wrapper.appendChild(edgeBar);
 
     const scrollBox = document.createElement('div');
     scrollBox.className = 'world-panel-scroll';
     scrollBox.appendChild(secEl);
     wrapper.appendChild(scrollBox);
-
-    // Sleek bottom edge scroll-resistance bar (for scrolling down ~2.5 scrolls to next chapter)
-    let bottomEdgeBar = null;
-    let bottomEdgeFill = null;
-    if (idx < STATIONS.length - 1) {
-      bottomEdgeBar = document.createElement('div');
-      bottomEdgeBar.className = 'panel-edge-bar is-bottom';
-      bottomEdgeBar.innerHTML = `<span class="panel-edge-track"><i class="panel-edge-fill"></i></span><span class="panel-edge-label">${STATIONS[idx + 1].title} ↓</span>`;
-      bottomEdgeFill = bottomEdgeBar.querySelector('.panel-edge-fill');
-      wrapper.appendChild(bottomEdgeBar);
-    }
 
     // Apply thick Japanese Khadi/Washi handmade paper texture + unique botanical variety per page
     const paperHost =
@@ -484,10 +470,9 @@ if (renderer && css3dContainer) {
       station,
       wrapper,
       scrollBox,
-      topEdgeBar,
-      topEdgeFill,
-      bottomEdgeBar,
-      bottomEdgeFill,
+      edgeBar,
+      edgeLabel,
+      edgeFill,
       obj,
       baseY: station.panelPos[1] * CSS_UNIT,
       baseScale,
@@ -612,30 +597,28 @@ let lastEdgeWheelTs = 0;
 function resetEdgeBars() {
   edgeProgress = 0;
   for (const wp of worldPanels) {
-    wp.topEdgeBar?.classList.remove('is-visible');
-    wp.bottomEdgeBar?.classList.remove('is-visible');
-    if (wp.topEdgeFill) wp.topEdgeFill.style.width = '0%';
-    if (wp.bottomEdgeFill) wp.bottomEdgeFill.style.width = '0%';
+    wp.edgeBar?.classList.remove('is-visible');
+    if (wp.edgeFill) wp.edgeFill.style.width = '0%';
   }
 }
 
 function renderActiveEdgeBar() {
   const wp = worldPanels[activeStationIdx];
-  if (!wp) return;
-  const showBottom = edgeProgress > 0.01 && wp.bottomEdgeBar;
-  const showTop = edgeProgress < -0.01 && wp.topEdgeBar;
+  if (!wp || !wp.edgeBar) return;
+  const goingNext = edgeProgress > 0.01 && activeStationIdx < STATIONS.length - 1;
+  const goingPrev = edgeProgress < -0.01 && activeStationIdx > 0;
+  const visible = goingNext || goingPrev;
 
-  if (wp.bottomEdgeBar) {
-    wp.bottomEdgeBar.classList.toggle('is-visible', Boolean(showBottom));
-    if (wp.bottomEdgeFill) {
-      wp.bottomEdgeFill.style.width = `${(Math.max(0, Math.min(1, edgeProgress)) * 100).toFixed(1)}%`;
+  wp.edgeBar.classList.toggle('is-visible', visible);
+  if (wp.edgeLabel) {
+    if (goingNext) {
+      wp.edgeLabel.textContent = `${STATIONS[activeStationIdx + 1].title} ↓`;
+    } else if (goingPrev) {
+      wp.edgeLabel.textContent = `↑ ${STATIONS[activeStationIdx - 1].title}`;
     }
   }
-  if (wp.topEdgeBar) {
-    wp.topEdgeBar.classList.toggle('is-visible', Boolean(showTop));
-    if (wp.topEdgeFill) {
-      wp.topEdgeFill.style.width = `${(Math.max(0, Math.min(1, -edgeProgress)) * 100).toFixed(1)}%`;
-    }
+  if (wp.edgeFill) {
+    wp.edgeFill.style.width = `${(Math.min(1, Math.abs(edgeProgress)) * 100).toFixed(1)}%`;
   }
 }
 
@@ -754,9 +737,10 @@ addEventListener(
   { passive: false }
 );
 
-// Touch swipe 1-gesture = 1-page on mobile (zero cursor/dot interaction on phones)
+// Mobile touch swipe handler synced with the exact same TOP boundary progress bar (~5 swipes, reversible!)
 let touchStartX = 0;
 let touchStartY = 0;
+let touchLastY = 0;
 let touchStartScrollTop = 0;
 let touchScrollBox = null;
 
@@ -767,30 +751,67 @@ addEventListener(
     if (!t) return;
     touchStartX = t.clientX;
     touchStartY = t.clientY;
-    touchScrollBox = e.target?.closest?.('.world-panel-scroll') || null;
+    touchLastY = t.clientY;
+    touchScrollBox = e.target?.closest?.('.world-panel-scroll') || worldPanels[activeStationIdx]?.scrollBox || null;
     touchStartScrollTop = touchScrollBox ? touchScrollBox.scrollTop : 0;
   },
   { passive: true }
 );
 
 addEventListener(
-  'touchend',
+  'touchmove',
   (e) => {
-    const t = e.changedTouches[0];
+    if (exploreMode || introPhase !== 'done' || transitionPhase !== 'idle') return;
+    const t = e.touches[0];
     if (!t) return;
-    const dx = touchStartX - t.clientX;
-    const dy = touchStartY - t.clientY;
-    if (exploreMode) return;
-    // Require deliberate vertical swipe (ignore horizontal swipes & taps)
-    if (Math.abs(dy) < 54 || Math.abs(dy) < Math.abs(dx) * 1.25) return;
+    const dyStep = touchLastY - t.clientY; // >0 = swiping up (scroll down)
+    const dxTotal = Math.abs(touchStartX - t.clientX);
+    const dyTotal = Math.abs(touchStartY - t.clientY);
+    touchLastY = t.clientY;
 
-    if (touchScrollBox && touchScrollBox.scrollHeight > touchScrollBox.clientHeight + 4) {
-      const movedInsidePanel = Math.abs(touchScrollBox.scrollTop - touchStartScrollTop) > 6;
+    if (Math.abs(dyStep) < 1.5 || dyTotal < dxTotal * 1.1) return;
+
+    const canScrollInner = touchScrollBox && touchScrollBox.scrollHeight > touchScrollBox.clientHeight + 4;
+    // Reverse progress bar smoothly if user swipes the opposite way while bar is active
+    if (Math.abs(edgeProgress) > 0.01 && Math.sign(dyStep) !== Math.sign(edgeProgress)) {
+      lastEdgeWheelTs = performance.now();
+      const prevSign = Math.sign(edgeProgress);
+      edgeProgress += dyStep / EDGE_SCROLL_REQUIRED;
+      if (Math.sign(edgeProgress) !== prevSign) edgeProgress = 0;
+      renderActiveEdgeBar();
+      return;
+    }
+
+    if (canScrollInner) {
       const atTop = touchScrollBox.scrollTop <= 2;
       const atBottom = touchScrollBox.scrollTop + touchScrollBox.clientHeight >= touchScrollBox.scrollHeight - 4;
-      if (movedInsidePanel || (dy < 0 && !atTop) || (dy > 0 && !atBottom)) return;
+      if ((dyStep < 0 && !atTop) || (dyStep > 0 && !atBottom)) {
+        if (edgeProgress !== 0) resetEdgeBars();
+        return; // natural scroll inside current page
+      }
     }
-    stepStation(dy > 0 ? 1 : -1);
+
+    if (dyStep < 0 && activeStationIdx === 0) return;
+    if (dyStep > 0 && activeStationIdx === STATIONS.length - 1) return;
+
+    lastEdgeWheelTs = performance.now();
+    // ~5 deliberate thumb swipes (~200px each) fill the top bar from 0% -> 100%
+    edgeProgress = THREE.MathUtils.clamp(edgeProgress + (dyStep * 0.95) / EDGE_SCROLL_REQUIRED, -1, 1);
+    renderActiveEdgeBar();
+
+    if (edgeProgress >= 1) {
+      stepStation(1);
+    } else if (edgeProgress <= -1) {
+      stepStation(-1);
+    }
+  },
+  { passive: true }
+);
+
+addEventListener(
+  'touchend',
+  () => {
+    // Kept clean: progress bar advances smoothly during touchmove and relaxes after 2.2s idle
   },
   { passive: true }
 );
@@ -1226,8 +1247,8 @@ if (renderer) {
       return;
     }
 
-    // Gently relax idle edge scroll bar back to 0 if user stops scrolling for > 1.6s
-    if (transitionPhase === 'idle' && Math.abs(edgeProgress) > 0.005 && performance.now() - lastEdgeWheelTs > 1600) {
+    // Gently relax idle edge scroll bar back to 0 if user stops scrolling/swiping for > 2.2s
+    if (transitionPhase === 'idle' && Math.abs(edgeProgress) > 0.005 && performance.now() - lastEdgeWheelTs > 2200) {
       edgeProgress *= Math.exp(-5.0 * dt);
       if (Math.abs(edgeProgress) < 0.01) edgeProgress = 0;
       renderActiveEdgeBar();
