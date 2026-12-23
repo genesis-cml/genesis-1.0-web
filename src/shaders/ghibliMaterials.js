@@ -852,9 +852,10 @@ export function createSkyDomeMaterial(_skyTex, sunDirection) {
             gl_FragColor = vec4(darkVoid, 1.0);
             return;
           }
-          // Maps visible sky pitch (top of camera FOV y~0.56 -> horizon y=0.0) cleanly to 0.0 -> 1.0
-          float skyCoord = clamp(1.0 - vLocalDir.y / 0.56, 0.0, 1.0);
-          float sweepFront = uScanProgress * 1.12 - 0.04;
+          // Perspective-matched curve (pow 0.72) so the sky closes into the horizon at the EXACT same beat as the castle keep!
+          float skyLinear = clamp(1.0 - vLocalDir.y / 0.54, 0.0, 1.0);
+          float skyCoord = pow(skyLinear, 0.72);
+          float sweepFront = uScanProgress * 1.24 - 0.02;
           float skyEdge = skyCoord - sweepFront;
           if (skyEdge > 0.08) {
             gl_FragColor = vec4(darkVoid, 1.0);

@@ -1542,7 +1542,7 @@ if (renderer) {
       scanElapsed = Math.max(0, (performance.now() - scanStartTs) / 1000);
       const sp = THREE.MathUtils.clamp(scanElapsed / SCAN_DURATION_SEC, 0, 1);
       const easedScan = sp * sp * (3 - 2 * sp);
-      sharedGhibliUniforms.uScanRadius.value = easedScan * 165.0;
+      sharedGhibliUniforms.uScanRadius.value = easedScan * 122.0;
       sharedGhibliUniforms.uScanProgress.value = easedScan;
       // Shaders handle smooth synchronized reveal along the exact scan front — zero delay, zero pop!
       skyLifeGroup.visible = sp > 0.01;
