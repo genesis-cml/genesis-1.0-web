@@ -845,22 +845,23 @@ export function createSkyDomeMaterial(_skyTex, sunDirection) {
         sky += vec3(1.0, 0.95, 0.84) * pow(sunDot, 14.0) * 0.22;
         sky += vec3(1.0, 0.99, 0.93) * pow(sunDot, 140.0) * 0.55;
 
-        // 5. Pitch-black void -> delayed close-to-far white scan wave sweeping sky overhead -> far horizon!
+        // 5. Pitch-black void -> synchronized close-to-far white scan wave sweeping sky top -> horizon in 1:1 lockstep with land!
         if (uScanActive > 0.5) {
           vec3 darkVoid = vec3(0.015, 0.015, 0.02);
           if (uScanProgress <= 0.002) {
             gl_FragColor = vec4(darkVoid, 1.0);
             return;
           }
-          float skyCoord = clamp(1.0 - vLocalDir.y * 1.45, 0.0, 1.0);
-          float sweepFront = uScanProgress * 1.18 - 0.06;
+          // Maps visible sky pitch (top of camera FOV y~0.56 -> horizon y=0.0) cleanly to 0.0 -> 1.0
+          float skyCoord = clamp(1.0 - vLocalDir.y / 0.56, 0.0, 1.0);
+          float sweepFront = uScanProgress * 1.12 - 0.04;
           float skyEdge = skyCoord - sweepFront;
           if (skyEdge > 0.08) {
             gl_FragColor = vec4(darkVoid, 1.0);
             return;
           }
-          float reveal = 1.0 - smoothstep(-0.10, 0.05, skyEdge);
-          float arcGlow = exp(-abs(skyEdge) * 28.0) * smoothstep(0.0, 0.08, uScanProgress);
+          float reveal = 1.0 - smoothstep(-0.09, 0.05, skyEdge);
+          float arcGlow = exp(-abs(skyEdge) * 28.0) * smoothstep(0.0, 0.06, uScanProgress);
           sky = mix(darkVoid, sky, reveal) + vec3(0.95, 0.97, 1.0) * arcGlow * 0.45;
         }
 

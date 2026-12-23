@@ -311,7 +311,7 @@ const skipIntroScan = qualityManager.tier === 'ultra-lite' || qualityManager.red
 let introPhase = skipIntroScan ? 'done' : 'waiting';
 let scanStartTs = 0;
 let scanElapsed = 0;
-const SCAN_DURATION_SEC = 3.6;
+const SCAN_DURATION_SEC = 3.2;
 
 if (skipIntroScan) {
   sharedGhibliUniforms.uScanActive.value = 0.0;
@@ -1536,24 +1536,20 @@ if (renderer) {
       }
     }
 
-    // Advance Assassin's Creed–style 3D World-Materialization Scan Wave (wall-clock 3.6s):
-    //   1. 0% -> 82%: Land & Castle sweep outward first (0m -> 165m) and finish FIRST.
-    //   2. 58% -> 100%: Once land is ~75% rendered, Sky sweeps close-to-far (overhead -> horizon) and finishes right after!
+    // Advance Synchronized Assassin's Creed–style 3D World-Materialization Scan Wave (wall-clock 3.2s):
+    // Land (bottom -> horizon) & Sky (top -> horizon) sweep together in exact 1:1 lockstep from 0% -> 100%!
     if (introPhase === 'scanning') {
       scanElapsed = Math.max(0, (performance.now() - scanStartTs) / 1000);
       const sp = THREE.MathUtils.clamp(scanElapsed / SCAN_DURATION_SEC, 0, 1);
-      const landRaw = THREE.MathUtils.clamp(sp / 0.82, 0, 1);
-      const landEased = landRaw * landRaw * (3 - 2 * landRaw);
-      const skyRaw = THREE.MathUtils.clamp((sp - 0.58) / 0.42, 0, 1);
-      const skyEased = skyRaw * skyRaw * (3 - 2 * skyRaw);
-      sharedGhibliUniforms.uScanRadius.value = landEased * 165.0;
-      sharedGhibliUniforms.uScanProgress.value = skyEased;
-      // Shaders handle smooth synchronized reveal along the exact scan front — zero abrupt visibility pop!
-      skyLifeGroup.visible = skyRaw > 0.01;
-      sunbeamsGroup.visible = activePreset.sunbeams && skyRaw > 0.01;
+      const easedScan = sp * sp * (3 - 2 * sp);
+      sharedGhibliUniforms.uScanRadius.value = easedScan * 165.0;
+      sharedGhibliUniforms.uScanProgress.value = easedScan;
+      // Shaders handle smooth synchronized reveal along the exact scan front — zero delay, zero pop!
+      skyLifeGroup.visible = sp > 0.01;
+      sunbeamsGroup.visible = activePreset.sunbeams && sp > 0.01;
       petalsMesh.visible = true;
       ambientDust.visible = activePreset.ambientDust;
-      shrineLanterns.visible = activePreset.lanternGlows && landRaw > 0.28;
+      shrineLanterns.visible = activePreset.lanternGlows && sp > 0.22;
       if (sp >= 1) {
         sharedGhibliUniforms.uScanActive.value = 0.0;
         sharedGhibliUniforms.uScanProgress.value = 1.0;
