@@ -376,10 +376,32 @@ if (renderer && css3dContainer) {
       wrapper.appendChild(badge);
     }
 
+    // Sleek top edge scroll-resistance bar (for scrolling up to previous chapter)
+    let topEdgeBar = null;
+    let topEdgeFill = null;
+    if (idx > 0) {
+      topEdgeBar = document.createElement('div');
+      topEdgeBar.className = 'panel-edge-bar is-top';
+      topEdgeBar.innerHTML = `<span class="panel-edge-label">↑ ${STATIONS[idx - 1].title}</span><span class="panel-edge-track"><i class="panel-edge-fill"></i></span>`;
+      topEdgeFill = topEdgeBar.querySelector('.panel-edge-fill');
+      wrapper.appendChild(topEdgeBar);
+    }
+
     const scrollBox = document.createElement('div');
     scrollBox.className = 'world-panel-scroll';
     scrollBox.appendChild(secEl);
     wrapper.appendChild(scrollBox);
+
+    // Sleek bottom edge scroll-resistance bar (for scrolling down ~2.5 scrolls to next chapter)
+    let bottomEdgeBar = null;
+    let bottomEdgeFill = null;
+    if (idx < STATIONS.length - 1) {
+      bottomEdgeBar = document.createElement('div');
+      bottomEdgeBar.className = 'panel-edge-bar is-bottom';
+      bottomEdgeBar.innerHTML = `<span class="panel-edge-track"><i class="panel-edge-fill"></i></span><span class="panel-edge-label">${STATIONS[idx + 1].title} ↓</span>`;
+      bottomEdgeFill = bottomEdgeBar.querySelector('.panel-edge-fill');
+      wrapper.appendChild(bottomEdgeBar);
+    }
 
     // Apply thick Japanese Khadi/Washi handmade paper texture + unique botanical variety per page
     const paperHost =
@@ -419,6 +441,10 @@ if (renderer && css3dContainer) {
       station,
       wrapper,
       scrollBox,
+      topEdgeBar,
+      topEdgeFill,
+      bottomEdgeBar,
+      bottomEdgeFill,
       obj,
       baseY: station.panelPos[1] * CSS_UNIT,
       baseScale,
@@ -520,90 +546,158 @@ mobileMenuToggle?.addEventListener('click', () => {
 
 let targetScrollT = 0;
 let smoothScrollT = 0;
-let scrollLockUntil = 0;
-let wheelGestureConsumed = false;
-let lastWheelTs = 0;
-let wheelAccum = 0;
-let wheelAccumDir = 0;
-const SCROLL_STEP_COOLDOWN_MS = 1650;
-const WHEEL_GESTURE_END_MS = 380;
-const WHEEL_ACCUM_RESET_MS = 900;
-const WHEEL_TRIGGER_DELTA = 180;
+
+// ---- 3-Phase Choreographed Page Transition State Machine ----
+//   'idle'       -> current page visible (opacity 1)
+//   'fading-out' -> camera STILL while current page fades out over 0.48s
+//   'moving'     -> ZERO pages visible while camera glides cleanly along footpath/stairs
+//   'fading-in'  -> camera ARRIVED, next page smoothly fades in over 0.48s
+const FADE_DURATION_SEC = 0.48;
+let transitionPhase = 'idle';
+let phaseElapsed = 0;
+let pendingStationIdx = 0;
+
+// ---- Reversible Boundary Scroll-Resistance Progress Bar (~2.5 scrolls to fill) ----
+const EDGE_SCROLL_REQUIRED = 420; // ~2.5 deliberate wheel scrolls or trackpad swipes
+let edgeProgress = 0; // -1 (prev) .. 0 .. +1 (next)
+let lastEdgeWheelTs = 0;
+
+function resetEdgeBars() {
+  edgeProgress = 0;
+  for (const wp of worldPanels) {
+    wp.topEdgeBar?.classList.remove('is-visible');
+    wp.bottomEdgeBar?.classList.remove('is-visible');
+    if (wp.topEdgeFill) wp.topEdgeFill.style.width = '0%';
+    if (wp.bottomEdgeFill) wp.bottomEdgeFill.style.width = '0%';
+  }
+}
+
+function renderActiveEdgeBar() {
+  const wp = worldPanels[activeStationIdx];
+  if (!wp) return;
+  const showBottom = edgeProgress > 0.01 && wp.bottomEdgeBar;
+  const showTop = edgeProgress < -0.01 && wp.topEdgeBar;
+
+  if (wp.bottomEdgeBar) {
+    wp.bottomEdgeBar.classList.toggle('is-visible', Boolean(showBottom));
+    if (wp.bottomEdgeFill) {
+      wp.bottomEdgeFill.style.width = `${(Math.max(0, Math.min(1, edgeProgress)) * 100).toFixed(1)}%`;
+    }
+  }
+  if (wp.topEdgeBar) {
+    wp.topEdgeBar.classList.toggle('is-visible', Boolean(showTop));
+    if (wp.topEdgeFill) {
+      wp.topEdgeFill.style.width = `${(Math.max(0, Math.min(1, -edgeProgress)) * 100).toFixed(1)}%`;
+    }
+  }
+}
 
 function scrollToStation(idx) {
   const clamped = Math.max(0, Math.min(STATIONS.length - 1, idx));
-  const dir = Math.sign(clamped - activeStationIdx);
-  if (clamped !== activeStationIdx) {
+  resetEdgeBars();
+
+  // If already idle at target, nothing to do
+  if (transitionPhase === 'idle' && clamped === activeStationIdx) return;
+
+  // In Ultra Lite 2.5D mode, switch cleanly without waiting for 3D camera travel
+  if (qualityManager.tier === 'ultra-lite') {
     prevStationIdx = activeStationIdx;
+    setActiveStationUi(clamped);
+    targetScrollT = clamped / (STATIONS.length - 1);
+    transitionPhase = 'idle';
+    return;
   }
-  setActiveStationUi(clamped);
-  targetScrollT = clamped / (STATIONS.length - 1);
-  if (dir !== 0 && !isMobileDevice) soundEngine.playStep(dir);
+
+  pendingStationIdx = clamped;
+
+  if (transitionPhase === 'idle') {
+    // Phase 1: Start fading out the current page FIRST while camera stays still!
+    transitionPhase = 'fading-out';
+    phaseElapsed = 0;
+    const dir = Math.sign(clamped - activeStationIdx);
+    if (dir !== 0 && !isMobileDevice) soundEngine.playStep(dir);
+  } else if (transitionPhase === 'moving') {
+    // Redirect camera cleanly if user clicked another nav link mid-walk
+    prevStationIdx = activeStationIdx;
+    setActiveStationUi(clamped);
+    targetScrollT = clamped / (STATIONS.length - 1);
+  } else if (transitionPhase === 'fading-in') {
+    // Fade back out before walking to the newly requested station
+    transitionPhase = 'fading-out';
+    phaseElapsed = 0;
+  }
 }
 
 function stepStation(delta) {
-  const now = performance.now();
-  if (now < scrollLockUntil) return false;
+  if (transitionPhase !== 'idle') return false;
   const next = Math.max(0, Math.min(STATIONS.length - 1, activeStationIdx + delta));
   if (next === activeStationIdx) return false;
-  scrollLockUntil = now + SCROLL_STEP_COOLDOWN_MS;
   scrollToStation(next);
   return true;
 }
 
-// Strict low-sensitivity 1-gesture = 1-page wheel handler:
-// Holding/continuously scrolling WITHOUT pausing will only move 1 page and then lock
-// until the user pauses scrolling (>= 240ms gap) AND cooldown (1150ms) finishes.
+// Per-page scroll handler with sleek reversible 2.5-scroll boundary progress bar:
+// - Scrolls strictly INSIDE the current page until reaching its top/bottom end.
+// - At the end, further scrolling smoothly fills the edge progress bar (~2.5 scrolls).
+// - Scrolling the opposite direction smoothly reverses the progress bar back to 0!
 addEventListener(
   'wheel',
   (e) => {
+    if (exploreMode) return;
     const rawDy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * 320 : e.deltaY;
     if (Math.abs(rawDy) < 2) return;
 
-    // Allow internal scrolling inside a tall 3D panel before advancing to next station
-    const scrollBox = e.target?.closest?.('.world-panel-scroll');
-    if (scrollBox && scrollBox.scrollHeight > scrollBox.clientHeight + 2) {
-      const atTop = scrollBox.scrollTop <= 1;
-      const atBottom = scrollBox.scrollTop + scrollBox.clientHeight >= scrollBox.scrollHeight - 2;
-      if ((rawDy < 0 && !atTop) || (rawDy > 0 && !atBottom)) {
-        return; // let panel scroll naturally
-      }
+    // Ignore wheel while a 3-phase page transition is already running
+    if (transitionPhase !== 'idle') {
+      e.preventDefault();
+      return;
     }
 
-    e.preventDefault();
-    const now = performance.now();
-    const gap = now - lastWheelTs;
-    lastWheelTs = now;
+    const wp = worldPanels[activeStationIdx];
+    const scrollBox = wp?.scrollBox;
+    const canScrollInner = scrollBox && scrollBox.scrollHeight > scrollBox.clientHeight + 3;
 
-    // If a step already fired, keep swallowing events until user pauses scrolling AND cooldown expires
-    if (wheelGestureConsumed) {
-      if (gap >= WHEEL_GESTURE_END_MS && now >= scrollLockUntil) {
-        wheelGestureConsumed = false;
-        wheelAccum = 0;
-        wheelAccumDir = 0;
-      } else {
+    // If user already started pulling the edge bar, let opposite-direction scroll reverse it smoothly FIRST!
+    if (Math.abs(edgeProgress) > 0.01) {
+      const pullingSameDir = Math.sign(rawDy) === Math.sign(edgeProgress);
+      if (!pullingSameDir) {
+        e.preventDefault();
+        lastEdgeWheelTs = performance.now();
+        edgeProgress += rawDy / EDGE_SCROLL_REQUIRED;
+        if (Math.sign(edgeProgress) !== Math.sign(edgeProgress - rawDy / EDGE_SCROLL_REQUIRED)) {
+          edgeProgress = 0;
+        }
+        renderActiveEdgeBar();
         return;
       }
     }
 
-    if (now < scrollLockUntil) return;
-
-    // Reset accumulated scroll if user paused for ~0.9s or reversed direction
-    const dir = Math.sign(rawDy);
-    if (gap > WHEEL_ACCUM_RESET_MS || (wheelAccumDir !== 0 && dir !== wheelAccumDir)) {
-      wheelAccum = 0;
-    }
-    wheelAccumDir = dir;
-    wheelAccum += rawDy;
-
-    // Require deliberate scroll travel before advancing 1 single station
-    if (Math.abs(wheelAccum) >= WHEEL_TRIGGER_DELTA) {
-      const moved = stepStation(dir);
-      wheelAccum = 0;
-      wheelAccumDir = 0;
-      if (moved) {
-        wheelGestureConsumed = true;
+    // Scroll inside the current page first whenever it has remaining content in that direction
+    if (canScrollInner) {
+      const atTop = scrollBox.scrollTop <= 1;
+      const atBottom = scrollBox.scrollTop + scrollBox.clientHeight >= scrollBox.scrollHeight - 2;
+      if ((rawDy < 0 && !atTop) || (rawDy > 0 && !atBottom)) {
+        if (edgeProgress !== 0) resetEdgeBars();
+        return; // natural scroll inside current page
       }
+    }
+
+    e.preventDefault();
+
+    // Prevent pulling past first or last station
+    if (rawDy < 0 && activeStationIdx === 0) return;
+    if (rawDy > 0 && activeStationIdx === STATIONS.length - 1) return;
+
+    lastEdgeWheelTs = performance.now();
+    // Clamp per-event delta so a single fast flick can't fill the bar in 1 scroll (~2.5 scrolls required)
+    const clampedStep = Math.sign(rawDy) * Math.min(Math.abs(rawDy), 175);
+    edgeProgress = THREE.MathUtils.clamp(edgeProgress + clampedStep / EDGE_SCROLL_REQUIRED, -1, 1);
+    renderActiveEdgeBar();
+
+    if (edgeProgress >= 1) {
+      stepStation(1);
+    } else if (edgeProgress <= -1) {
+      stepStation(-1);
     }
   },
   { passive: false }
@@ -911,29 +1005,24 @@ if (renderer) {
     potCounterEl?.classList.remove('is-jackpot');
   });
 
-  // ---- Load Ghibli Sky & Meshopt-Compressed Japanese Shogunate Castle GLB ----
+  // ---- Load Meshopt-Compressed Japanese Shogunate Castle GLB (Pure Procedural Sky Shader — Zero AI Texture!) ----
   const gltfLoader = new GLTFLoader();
   gltfLoader.setMeshoptDecoder(MeshoptDecoder);
-  const texLoader = new THREE.TextureLoader();
-
   const loadGLTF = (url) => new Promise((res, rej) => gltfLoader.load(url, res, undefined, rej));
-  const loadTex = (url) => new Promise((res, rej) => texLoader.load(url, res, undefined, rej));
 
   const assetLoadStart = performance.now();
   if (loaderStatusEl) loaderStatusEl.textContent = 'Streaming Shogunate Castle…';
 
-  Promise.all([loadTex('/textures/sky_ghibli.webp'), loadGLTF('/models/shogunate/castle.glb')])
-    .then(async ([skyTex, castleGltf]) => {
-      qualityManager.recordAssetTransfer(3550000, Math.max(1, performance.now() - assetLoadStart));
+  loadGLTF('/models/shogunate/castle.glb')
+    .then(async (castleGltf) => {
+      qualityManager.recordAssetTransfer(3450000, Math.max(1, performance.now() - assetLoadStart));
 
-      skyTex.colorSpace = THREE.SRGBColorSpace;
       const sky = new THREE.Mesh(
         new THREE.SphereGeometry(340, 44, 24),
-        createSkyDomeMaterial(skyTex, sunDir)
+        createSkyDomeMaterial(null, sunDir)
       );
-      sky.rotation.y = 2.4;
 
-      // Bake spherical-harmonics LightProbe from sky dome (zero per-frame GI cost!)
+      // Bake spherical-harmonics LightProbe from procedural sky dome (zero per-frame GI cost!)
       const envScene = new THREE.Scene();
       envScene.add(sky);
       const cubeRT = new THREE.WebGLCubeRenderTarget(64, { type: THREE.HalfFloatType });
@@ -1021,10 +1110,12 @@ if (renderer) {
   let slowFrames = 0;
   let fastFrames = 0;
 
-  // Panels stay 100% FIXED at their exact 3D landmarks (never move or float).
-  // Strictly ONLY 1 page is visible in the entire map at rest; during a transition,
-  // the outgoing page fades away and the incoming destination page slowly fades in at its 3D spot!
-  function updateWorldPanels(smoothStation) {
+  // Choreographed 3-Phase Page Visibility:
+  //   1. 'fading-out' : current page fades 1 -> 0 over 0.48s while camera stays STILL
+  //   2. 'moving'     : ZERO pages visible while camera walks cleanly along footpath/stairs
+  //   3. 'fading-in'  : camera arrived -> destination page fades 0 -> 1 over 0.48s
+  //   4. 'idle'       : ONLY activeStationIdx is visible at opacity 1.0
+  function updateWorldPanels(smoothStation, dt) {
     if (exploreMode || overviewBlend > 0.05) {
       for (const wp of worldPanels) {
         if (wp.obj) wp.obj.visible = false;
@@ -1034,33 +1125,52 @@ if (renderer) {
       return;
     }
 
-    const span = activeStationIdx - prevStationIdx;
-    const isTransitioning = span !== 0 && Math.abs(smoothStation - activeStationIdx) > 0.025;
-    const prog = span !== 0
-      ? THREE.MathUtils.clamp((smoothStation - prevStationIdx) / span, 0, 1)
-      : 1;
+    // Gently relax idle edge scroll bar back to 0 if user stops scrolling for > 1.6s
+    if (transitionPhase === 'idle' && Math.abs(edgeProgress) > 0.005 && performance.now() - lastEdgeWheelTs > 1600) {
+      edgeProgress *= Math.exp(-5.0 * dt);
+      if (Math.abs(edgeProgress) < 0.01) edgeProgress = 0;
+      renderActiveEdgeBar();
+    }
+
+    let activeAlpha = 1.0;
+
+    if (transitionPhase === 'fading-out') {
+      phaseElapsed += dt;
+      const p = THREE.MathUtils.clamp(phaseElapsed / FADE_DURATION_SEC, 0, 1);
+      activeAlpha = 1.0 - p * p * (3 - 2 * p);
+      if (p >= 1) {
+        // Current page is completely gone -> NOW start moving the camera!
+        prevStationIdx = activeStationIdx;
+        setActiveStationUi(pendingStationIdx);
+        targetScrollT = activeStationIdx / (STATIONS.length - 1);
+        transitionPhase = 'moving';
+        phaseElapsed = 0;
+        activeAlpha = 0;
+      }
+    } else if (transitionPhase === 'moving') {
+      activeAlpha = 0;
+      // Wait until camera has arrived at the destination landmark before fading in next page!
+      if (Math.abs(smoothStation - activeStationIdx) < 0.022) {
+        smoothScrollT = targetScrollT;
+        transitionPhase = 'fading-in';
+        phaseElapsed = 0;
+      }
+    } else if (transitionPhase === 'fading-in') {
+      phaseElapsed += dt;
+      const p = THREE.MathUtils.clamp(phaseElapsed / FADE_DURATION_SEC, 0, 1);
+      activeAlpha = p * p * (3 - 2 * p);
+      if (p >= 1) {
+        transitionPhase = 'idle';
+        phaseElapsed = 0;
+        activeAlpha = 1.0;
+      }
+    }
 
     for (const wp of worldPanels) {
-      const isTarget = wp.idx === activeStationIdx;
-      const isOutgoing = isTransitioning && wp.idx === prevStationIdx;
+      const isCurrent = wp.idx === activeStationIdx;
+      const alpha = isCurrent ? activeAlpha : 0;
 
-      if (!isTarget && !isOutgoing) {
-        if (wp.obj) wp.obj.visible = false;
-        wp.wrapper.style.opacity = '0';
-        wp.wrapper.classList.remove('is-active');
-        continue;
-      }
-
-      let alpha = 0;
-      if (isTarget) {
-        // Slowly appear at its fixed 3D spot ONLY once the transition starts
-        alpha = isTransitioning ? THREE.MathUtils.smoothstep(prog, 0.16, 0.88) : 1.0;
-      } else if (isOutgoing) {
-        // Fade out cleanly as the camera departs the previous landmark
-        alpha = 1.0 - THREE.MathUtils.smoothstep(prog, 0.02, 0.44);
-      }
-
-      if (alpha <= 0.005) {
+      if (alpha <= 0.004) {
         if (wp.obj) wp.obj.visible = false;
         wp.wrapper.style.opacity = '0';
         wp.wrapper.classList.remove('is-active');
@@ -1069,13 +1179,11 @@ if (renderer) {
 
       if (wp.obj) {
         wp.obj.visible = true;
-        // Strictly anchored to its exact 3D landmark
         wp.obj.position.y = wp.baseY;
         wp.obj.scale.setScalar(wp.baseScale);
       }
-
       wp.wrapper.style.opacity = alpha.toFixed(3);
-      wp.wrapper.classList.toggle('is-active', isTarget && alpha > 0.65);
+      wp.wrapper.classList.toggle('is-active', isCurrent && transitionPhase === 'idle');
     }
   }
 
@@ -1131,7 +1239,7 @@ if (renderer) {
       const damp2d = 1 - Math.exp(-3.2 * dt);
       smoothScrollT += (targetScrollT - smoothScrollT) * damp2d;
       const smoothStation = smoothScrollT * (STATIONS.length - 1);
-      updateWorldPanels(smoothStation);
+      updateWorldPanels(smoothStation, dt);
 
       if (posterBackdrop) {
         posterBackdrop.classList.toggle('is-deep', activeStationIdx >= 6);
@@ -1224,8 +1332,11 @@ if (renderer) {
       camLook.lerp(overviewCamLook, overviewBlend);
     }
 
-    // Prize Pot MrBeast Cash-Rain (finite + slow-mo ramp + subtle shake) & ₹0 -> ₹1,00,000 Counter
-    const isPotStation = !exploreMode && STATIONS[activeStationIdx]?.id === 'prize-pot';
+    // Prize Pot MrBeast Cash-Rain triggers cleanly once camera arrives at the Treasury station!
+    const isPotStation =
+      !exploreMode &&
+      STATIONS[activeStationIdx]?.id === 'prize-pot' &&
+      (transitionPhase === 'fading-in' || transitionPhase === 'idle');
     prizePot.setActive(isPotStation);
     const potState = prizePot.update(dt, t);
 
@@ -1259,7 +1370,7 @@ if (renderer) {
       camLook.z
     );
 
-    updateWorldPanels(smoothStation);
+    updateWorldPanels(smoothStation, dt);
     updateOverviewCards();
     if (!exploreMode && !isMobileDevice && !isReduced) {
       dotFields.tick(t);

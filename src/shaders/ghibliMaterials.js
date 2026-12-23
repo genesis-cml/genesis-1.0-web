@@ -662,24 +662,25 @@ export function createGhibliMaterial({
 }
 
 /**
- * Crisp daytime Studio Ghibli painted sky dome with sunlit cumulus clouds,
- * subtle solar aureole halo, and clean cerulean-horizon blend (zero smoky pink fog).
+ * Pure Procedural Atmospheric Daytime Japanese Sky Dome (Zero AI-generated texture!).
+ * Clean Rayleigh-style azure zenith -> luminous cerulean mid-sky -> warm sunlit horizon,
+ * with crisp procedural drifting high-altitude cumulus/cirrus cloud bands & solar Mie halo.
  */
-export function createSkyDomeMaterial(skyTex, sunDirection) {
+export function createSkyDomeMaterial(_skyTex, sunDirection) {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      tSky: { value: skyTex },
+      uTime: sharedGhibliUniforms.uTime,
       uSunDir: { value: sunDirection.clone().normalize() },
-      uHorizonColor: { value: new THREE.Color(0xbce7fc) },
+      uZenithColor: { value: new THREE.Color(0x1f5eb8) },
+      uMidSkyColor: { value: new THREE.Color(0x5da9e9) },
+      uHorizonColor: { value: new THREE.Color(0xdcf0ff) },
     },
     vertexShader: /* glsl */ `
-      varying vec2 vUv;
       varying vec3 vLocalDir;
       varying vec3 vWorldDir;
       void main() {
-        vUv = uv;
         vLocalDir = normalize(position);
         vec4 worldPos = modelMatrix * vec4(position, 1.0);
         vWorldDir = normalize(worldPos.xyz);
@@ -687,35 +688,83 @@ export function createSkyDomeMaterial(skyTex, sunDirection) {
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform sampler2D tSky;
+      uniform float uTime;
       uniform vec3 uSunDir;
+      uniform vec3 uZenithColor;
+      uniform vec3 uMidSkyColor;
       uniform vec3 uHorizonColor;
-      varying vec2 vUv;
       varying vec3 vLocalDir;
       varying vec3 vWorldDir;
+
+      float skyHash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      float skyNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(skyHash(i), skyHash(i + vec2(1.0, 0.0)), f.x),
+          mix(skyHash(i + vec2(0.0, 1.0)), skyHash(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+      float skyFbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.52;
+        mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+        for (int i = 0; i < 4; i++) {
+          v += a * skyNoise(p);
+          p = rot * p * 2.04 + vec2(17.3, 9.1);
+          a *= 0.5;
+        }
+        return v;
+      }
+
       void main() {
-        // Clamp v just above the painted horizon line so only azure sky & cumulus clouds show
-        vec2 skyUv = vec2(vUv.x, max(vUv.y, 0.54));
-        vec3 rawSky = texture2D(tSky, skyUv).rgb;
+        vec3 dir = normalize(vWorldDir);
+        float elev = clamp(vLocalDir.y, 0.0, 1.0);
 
-        // Lift harsh dark-cobalt sky blue into luminous pastel Studio Ghibli cerulean
-        float elev = clamp(vLocalDir.y, -1.0, 1.0);
-        float cloudMask = smoothstep(0.50, 0.86, max(rawSky.r, rawSky.g * 0.92));
-        vec3 ghibliAzure = mix(vec3(0.45, 0.77, 0.98), vec3(0.18, 0.50, 0.88), smoothstep(0.05, 0.55, elev));
-        vec3 softenedRaw = mix(rawSky, ghibliAzure, (1.0 - cloudMask) * 0.72);
-        vec3 cloudCream = mix(vec3(0.84, 0.93, 1.0), vec3(1.0, 0.99, 0.96), cloudMask);
-        vec3 sky = mix(softenedRaw, cloudCream, cloudMask * 0.55);
+        // 1. Clean physical Rayleigh gradient: horizon -> cerulean mid -> deep azure zenith
+        vec3 sky = mix(uHorizonColor, uMidSkyColor, smoothstep(0.0, 0.28, elev));
+        sky = mix(sky, uZenithColor, smoothstep(0.22, 0.88, elev));
 
-        // Gentle cerulean-mist atmospheric gradient near horizon
-        float horizonBlend = smoothstep(0.14, -0.04, elev);
-        vec3 col = mix(sky, uHorizonColor, horizonBlend * 0.82);
+        // 2. Warm sunlit atmospheric scattering near horizon & sun direction
+        float sunDot = max(dot(dir, uSunDir), 0.0);
+        float horizonGlow = pow(1.0 - elev, 5.0);
+        sky = mix(sky, vec3(0.99, 0.96, 0.88), horizonGlow * (0.28 + 0.34 * pow(sunDot, 2.0)));
 
-        // Soft daytime Ghibli solar halo
-        float sunDot = max(dot(normalize(vWorldDir), uSunDir), 0.0);
-        col += vec3(1.0, 0.96, 0.84) * pow(sunDot, 12.0) * 0.26;
-        col += vec3(1.0, 0.99, 0.94) * pow(sunDot, 90.0) * 0.42;
+        // 3. Crisp natural high-altitude drifting clouds (projected onto sky plane, zero AI swirls)
+        if (elev > 0.025) {
+          vec2 cloudUv = dir.xz / (elev + 0.19) * 1.15;
+          vec2 wind = vec2(uTime * 0.0085, uTime * 0.003);
 
-        gl_FragColor = vec4(col, 1.0);
+          // Broad soft sunlit cumulus banks
+          float cBase = skyFbm(cloudUv * 0.55 + wind);
+          float cDetail = skyFbm(cloudUv * 1.45 - wind * 0.6 + vec2(cBase * 0.7));
+          float cloudShape = smoothstep(0.49, 0.78, cBase * 0.68 + cDetail * 0.36);
+
+          // Delicate high wispy cirrus streaks
+          float cirrus = smoothstep(0.62, 0.86, skyFbm(cloudUv * vec2(1.9, 0.65) + wind * 1.4)) * 0.28;
+
+          // Fade clouds naturally into horizon haze so there's never a hard seam
+          float elevMask = smoothstep(0.03, 0.18, elev) * (1.0 - smoothstep(0.75, 0.98, elev) * 0.45);
+          float density = clamp((cloudShape + cirrus) * elevMask, 0.0, 1.0);
+
+          // Natural cloud lighting: bright warm-white tops + soft cool-blue underside shadow
+          float lightShade = clamp(cDetail * 0.65 + pow(sunDot, 3.0) * 0.45 + elev * 0.2, 0.0, 1.0);
+          vec3 cloudShadow = vec3(0.76, 0.85, 0.95);
+          vec3 cloudLit = vec3(1.0, 0.99, 0.96);
+          vec3 cloudCol = mix(cloudShadow, cloudLit, smoothstep(0.28, 0.78, lightShade));
+
+          sky = mix(sky, cloudCol, density * 0.84);
+        }
+
+        // 4. Crisp daytime sun disc + subtle golden Mie aureole
+        sky += vec3(1.0, 0.95, 0.84) * pow(sunDot, 14.0) * 0.22;
+        sky += vec3(1.0, 0.99, 0.93) * pow(sunDot, 140.0) * 0.55;
+
+        gl_FragColor = vec4(sky, 1.0);
       }
     `,
   });

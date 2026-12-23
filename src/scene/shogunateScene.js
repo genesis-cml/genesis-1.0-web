@@ -169,22 +169,22 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
       return;
     }
 
-    // mesh_19: Courtyard ground foliage & grass tufts (cutout + spatial chunks + 55m LOD)
+    // mesh_19: Courtyard ground foliage & meadow grass tufts (lush natural emerald-sage Japanese garden green)
     if (name === 'mesh_19') {
       o.material = createGhibliMaterial({
         map,
-        color: 0xdff2b2,
-        alphaTest: 0.38,
+        color: 0x5c8f4c,
+        alphaTest: 0.44,
         side: THREE.DoubleSide,
-        warmTint: 0xf7ffca,
-        shadowTint: 0x56826c,
-        rimColor: 0xeaff9e,
-        rimStrength: 0.34,
-        translucency: 0.36,
-        backlitColor: 0xd9ff8c,
+        warmTint: 0xbfe296,
+        shadowTint: 0x2c5942,
+        rimColor: 0xbde088,
+        rimStrength: 0.24,
+        translucency: 0.28,
+        backlitColor: 0x9cd16a,
         terminator: 0.36,
-        softness: 0.20,
-        windStrength: 0.38,
+        softness: 0.22,
+        windStrength: 0.34,
       });
       o.castShadow = false;
       o.receiveShadow = !isMobile;
@@ -192,24 +192,9 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
       return;
     }
 
-    // mesh_05: Golden rice stalks in front fields (28.7k tris -> split so culled once behind camera!)
+    // mesh_05: Hide the original ugly spiky 2.4m yellow sticks and replace with 1-draw-call lush Ghibli meadow grass!
     if (name === 'mesh_5') {
-      o.material = createGhibliMaterial({
-        color: 0xe6cf58,
-        side: THREE.DoubleSide,
-        warmTint: 0xfff4b0,
-        shadowTint: 0x7b804e,
-        rimColor: 0xfff0a3,
-        rimStrength: 0.38,
-        translucency: 0.30,
-        backlitColor: 0xffe985,
-        terminator: 0.38,
-        softness: 0.18,
-        windStrength: 0.36,
-      });
-      o.castShadow = false;
-      o.receiveShadow = !isMobile;
-      meshesToSplit.push({ mesh: o, gx: 3, gz: 2, withFoliageLod: true });
+      o.visible = false;
       return;
     }
 
@@ -312,7 +297,155 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
     }
   }
 
+  // Add lush, soft, curved GPU-instanced Japanese garden meadow grass (replaces the ugly spiky mesh_5 sticks in 1 draw call!)
+  gltfScene.add(buildLushMeadowGrass({ isMobile }));
+
   return gltfScene;
+}
+
+/**
+ * 1-draw-call GPU-instanced soft curved Studio Ghibli meadow grass tufts placed neatly
+ * across the Shogunate front garden beds (replaces the ugly tall yellow mesh_5 spikes).
+ */
+function buildLushMeadowGrass({ isMobile = false } = {}) {
+  const count = isMobile ? 650 : 1400;
+
+  // Tapered curved grass blade cluster (3 crossed curved blades per tuft)
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+  const bladeAngles = [0, 2.094, 4.188];
+  let vBase = 0;
+
+  for (const ang of bladeAngles) {
+    const c = Math.cos(ang);
+    const s = Math.sin(ang);
+    const w0 = 0.085;
+    const w1 = 0.048;
+    const h1 = 0.28;
+    const h2 = 0.56;
+    const bend = 0.12;
+
+    // 5 vertices per curved tapered blade (bottom-L, bottom-R, mid-L, mid-R, tip)
+    const pts = [
+      [-w0 * c, 0, -w0 * s, 0, 0],
+      [ w0 * c, 0,  w0 * s, 1, 0],
+      [-w1 * c + bend * 0.4 * s, h1, -w1 * s - bend * 0.4 * c, 0, 0.52],
+      [ w1 * c + bend * 0.4 * s, h1,  w1 * s - bend * 0.4 * c, 1, 0.52],
+      [ bend * s, h2, -bend * c, 0.5, 1.0],
+    ];
+    for (const [x, y, z, u, v] of pts) {
+      positions.push(x, y, z);
+      uvs.push(u, v);
+    }
+    indices.push(
+      vBase, vBase + 1, vBase + 2,
+      vBase + 1, vBase + 3, vBase + 2,
+      vBase + 2, vBase + 3, vBase + 4
+    );
+    vBase += 5;
+  }
+
+  const baseGeo = new THREE.BufferGeometry();
+  baseGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  baseGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  baseGeo.setIndex(indices);
+  baseGeo.computeVertexNormals();
+
+  const instGeo = new THREE.InstancedBufferGeometry();
+  instGeo.index = baseGeo.index;
+  instGeo.attributes.position = baseGeo.attributes.position;
+  instGeo.attributes.normal = baseGeo.attributes.normal;
+  instGeo.attributes.uv = baseGeo.attributes.uv;
+  instGeo.instanceCount = count;
+
+  const offsets = new Float32Array(count * 4); // x, z, scale, rotY
+  // Deterministic placement across the left & right front garden beds (avoiding the center stone avenue X ∈ [-5.2, 5.2])
+  let seed = 1337;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < count; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const x = side * (5.6 + rand() * 27.0);
+    const z = 47.8 + rand() * 18.8;
+    const sc = 0.72 + rand() * 0.78;
+    const ry = rand() * Math.PI * 2;
+    offsets[i * 4] = x;
+    offsets[i * 4 + 1] = z;
+    offsets[i * 4 + 2] = sc;
+    offsets[i * 4 + 3] = ry;
+  }
+  instGeo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(offsets, 4));
+
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: {
+      uTime: sharedGhibliUniforms.uTime,
+      uFogColor: sharedGhibliUniforms.uFogColor,
+      uFogNear: sharedGhibliUniforms.uFogNear,
+      uFogFar: sharedGhibliUniforms.uFogFar,
+    },
+    vertexShader: /* glsl */ `
+      attribute vec4 aOffset;
+      uniform float uTime;
+      varying float vH;
+      varying float vTint;
+      varying vec3 vWorldPos;
+      void main() {
+        vH = uv.y;
+        float x0 = aOffset.x;
+        float z0 = aOffset.y;
+        float sc = aOffset.z;
+        float ry = aOffset.w;
+        vTint = fract(sin(dot(vec2(x0, z0), vec2(12.9898, 78.233))) * 43758.5453);
+
+        float cr = cos(ry);
+        float sr = sin(ry);
+        vec3 p = position * sc;
+        vec3 rotP = vec3(p.x * cr - p.z * sr, p.y, p.x * sr + p.z * cr);
+
+        // Soft organic per-tuft Ghibli breeze sway
+        float phase = vTint * 6.2831;
+        float sway = sin(uTime * 1.15 + x0 * 0.16 + z0 * 0.13 + phase) * 0.085 * vH * vH;
+        rotP.x += sway;
+        rotP.z += sway * 0.55;
+
+        vec3 wp = rotP + vec3(x0, 0.0, z0);
+        vWorldPos = wp;
+        gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uFogColor;
+      uniform float uFogNear;
+      uniform float uFogFar;
+      varying float vH;
+      varying float vTint;
+      varying vec3 vWorldPos;
+      void main() {
+        // Linear-space lush Studio Ghibli moss-emerald root -> rich sunlit meadow-green blade tips
+        vec3 rootCol = vec3(0.032, 0.105, 0.034);
+        vec3 midCol  = vec3(0.078, 0.215, 0.058);
+        vec3 tipCol  = mix(vec3(0.165, 0.345, 0.088), vec3(0.245, 0.415, 0.105), vTint);
+        vec3 col = mix(rootCol, midCol, smoothstep(0.0, 0.55, vH));
+        col = mix(col, tipCol, smoothstep(0.45, 1.0, vH));
+
+        // Gentle atmospheric distance blend
+        float dist = length(vWorldPos - cameraPosition);
+        float fogF = smoothstep(uFogNear, uFogFar, dist) * 0.65;
+        col = mix(col, uFogColor, fogF);
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+
+  const mesh = new THREE.Mesh(instGeo, mat);
+  mesh.name = 'lush_meadow_grass';
+  mesh.frustumCulled = false;
+  return mesh;
 }
 
 /**
