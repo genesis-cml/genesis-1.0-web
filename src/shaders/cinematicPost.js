@@ -190,17 +190,11 @@ export class CinematicPostPipeline {
           vec3 sharpCol = texture2D(tScene, vUv).rgb;
           vec3 col = sharpCol;
 
-          // Back-to-front creeping uniform medium blur:
-          // As uDofStrength rises 0 -> 1, the blur creeps smoothly from distant background forward to the camera,
-          // settling into a clean uniform medium blur across the whole 3D scene behind the sharp Washi page!
-          if (uDofStrength > 0.005) {
-            float linD = getLinearDepth(vUv);
-            // Creep plane sweeps smoothly from 140m (far back) down to -12m (entire screen blurred uniformly at uDofStrength = 1)
-            float creepFront = mix(125.0, -14.0, uDofStrength);
-            float creepMask = smoothstep(creepFront - 18.0, creepFront + 22.0, linD);
-            // Smooth overall fade combined with the back-to-front wave
-            float mixAmt = clamp(creepMask * smoothstep(0.0, 0.85, uDofStrength), 0.0, 1.0);
+          // True smooth variable-radius medium blur (ZERO snapping, ZERO color shift):
+          // dofRT's blur radius itself scales smoothly from 0px -> 5.2px with uDofStrength!
+          if (uDofStrength > 0.002) {
             vec3 blurCol = texture2D(tDof, vUv).rgb;
+            float mixAmt = smoothstep(0.0, 0.35, uDofStrength);
             col = mix(sharpCol, blurCol, mixAmt);
           }
 
@@ -268,9 +262,10 @@ export class CinematicPostPipeline {
     this.renderer.setRenderTarget(this.sceneRT);
     this.renderer.render(scene, camera);
 
-    // 2. Half-res uniform medium blur pass (skipped completely on Hero, Money Pot & while walking!)
-    if (dofStrength > 0.01) {
-      this.dofMat.uniforms.uBlurRadius.value = preset?.id === 'low' ? 3.8 : 4.8;
+    // 2. Half-res variable-radius medium blur pass (radius grows smoothly 0px -> 5.2px with dofStrength!)
+    if (dofStrength > 0.002) {
+      const maxRad = preset?.id === 'low' ? 4.0 : 5.2;
+      this.dofMat.uniforms.uBlurRadius.value = maxRad * dofStrength;
       this.renderer.setRenderTarget(this.dofRT);
       this.renderer.render(this.dofScene, this.fsCamera);
     }

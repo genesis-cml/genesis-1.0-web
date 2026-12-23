@@ -405,13 +405,17 @@ html.is-ultra-lite .world-panel-scroll {
   top: 0;
   left: 0;
   right: 0;
+  width: 100%;
+  max-width: 100vw;
+  box-sizing: border-box;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  padding: 16px 3vw;
-  background: linear-gradient(rgba(250, 244, 232, 0.82) 0%, rgba(250, 244, 232, 0.45) 68%, transparent 100%);
+  gap: clamp(8px, 1vw, 14px);
+  padding: 12px clamp(12px, 2vw, 24px);
+  background: linear-gradient(rgba(250, 244, 232, 0.84) 0%, rgba(250, 244, 232, 0.45) 68%, transparent 100%);
   z-index: 30;
+  overflow: visible;
 }
 
 .brand {
@@ -446,18 +450,20 @@ html.is-ultra-lite .world-panel-scroll {
 
 .nav-links {
   display: flex;
-  gap: 24px;
+  gap: clamp(10px, 1.3vw, 18px);
   align-items: center;
+  min-width: 0;
 }
 .nav-links a,
 .nav-link-sub {
   position: relative;
   color: var(--sumi);
   text-decoration: none;
-  font: 600 0.78rem var(--font-sans);
-  letter-spacing: 0.14em;
+  font: 600 0.72rem var(--font-sans);
+  letter-spacing: 0.11em;
   text-transform: uppercase;
   padding: 4px 0;
+  white-space: nowrap;
   transition: color 0.2s ease;
 }
 .nav-links a::after,
@@ -489,17 +495,18 @@ html.is-ultra-lite .world-panel-scroll {
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: clamp(6px, 0.8vw, 10px);
+  flex-shrink: 0;
 }
 
 .nav-explore {
-  font: 600 0.74rem var(--font-sans);
-  letter-spacing: 0.14em;
+  font: 600 0.7rem var(--font-sans);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  padding: 8px 16px;
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--sumi);
-  background: rgba(250, 244, 232, 0.84);
+  background: rgba(250, 244, 232, 0.88);
   color: var(--sumi);
   cursor: pointer;
   white-space: nowrap;
@@ -1095,54 +1102,29 @@ html.is-mobile .pot-counter {
   border-radius: 0;
 }
 
-/* ---- Sleek Boundary Scroll-Resistance Progress Bar (Above / Below Every Page) ---- */
-.panel-edge-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 5px 14px;
-  border-radius: 999px;
-  background: rgba(250, 244, 232, 0.92);
-  border: 1px solid rgba(74, 56, 38, 0.24);
-  box-shadow: 0 8px 20px rgba(20, 14, 10, 0.18);
-  opacity: 0;
-  transform: translateY(4px);
-  pointer-events: none;
-  transition: opacity 0.22s ease, transform 0.22s ease;
-}
-.panel-edge-bar.is-top {
-  margin-bottom: 8px;
-  transform: translateY(-4px);
-}
-.panel-edge-bar.is-bottom {
-  margin-top: 8px;
-}
-.panel-edge-bar.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-.panel-edge-label {
-  font: 700 0.66rem var(--font-sans);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--sumi);
-  white-space: nowrap;
-}
-.panel-edge-track {
-  flex: 1;
+/* ---- Integrated Red Scroll-Progress Line Directly on Top Edge of Each Page Box ---- */
+.page-top-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   height: 4px;
-  border-radius: 999px;
-  background: rgba(29, 24, 21, 0.12);
+  z-index: 12;
+  pointer-events: none;
+  background: transparent;
   overflow: hidden;
+  border-radius: 4px 4px 0 0;
 }
-.panel-edge-fill {
+.page-top-progress-fill {
   display: block;
   height: 100%;
   width: 0%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--vermilion) 0%, var(--gold) 100%);
-  transition: width 0.07s linear;
+  background: linear-gradient(90deg, #b83428 0%, #e04a38 100%);
+  box-shadow: 0 0 10px rgba(184, 52, 40, 0.65);
+  transition: width 0.06s linear;
+}
+.page-top-progress.is-reverse .page-top-progress-fill {
+  margin-left: auto;
 }
 
 /* =========================================================================
@@ -1525,10 +1507,11 @@ html.no-webgl .site-footer {
   50% { transform: translateY(-6px); }
 }
 
+@media (max-width: 1320px) {
+  .nav-link-sub { display: none; }
+}
 @media (max-width: 1120px) {
   .nav-links { display: none; }
-  .nav-link-sub { display: none; }
-  .nav-explore.is-menu-btn { display: inline-flex; align-items: center; }
   .site-footer { display: none; }
 }
 

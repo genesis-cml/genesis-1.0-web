@@ -419,14 +419,6 @@ if (renderer && css3dContainer) {
       wrapper.appendChild(badge);
     }
 
-    // Unified sleek TOP scroll-resistance progress bar on EVERY page (both Desktop & Mobile!)
-    const edgeBar = document.createElement('div');
-    edgeBar.className = 'panel-edge-bar is-top';
-    edgeBar.innerHTML = `<span class="panel-edge-label"></span><span class="panel-edge-track"><i class="panel-edge-fill"></i></span>`;
-    const edgeLabel = edgeBar.querySelector('.panel-edge-label');
-    const edgeFill = edgeBar.querySelector('.panel-edge-fill');
-    wrapper.appendChild(edgeBar);
-
     const scrollBox = document.createElement('div');
     scrollBox.className = 'world-panel-scroll';
     scrollBox.appendChild(secEl);
@@ -436,9 +428,24 @@ if (renderer && css3dContainer) {
     const paperHost =
       station.id === 'hero'
         ? secEl.querySelector('.hero-editorial')
-        : secEl.matches('.panel, #dashboard, #organizers')
-          ? secEl
-          : secEl.querySelector('.panel, #dashboard, #organizers');
+        : station.id === 'prize-pot'
+          ? secEl.querySelector('.pot-jackpot-plaque')
+          : secEl.matches('.panel, #dashboard, #organizers')
+            ? secEl
+            : secEl.querySelector('.panel, #dashboard, #organizers');
+
+    // Mount sleek integrated 4px RED scroll progress line directly on the TOP EDGE of the page box itself!
+    let edgeBar = null;
+    let edgeFill = null;
+    const lineHost = paperHost || scrollBox;
+    if (lineHost) {
+      edgeBar = document.createElement('div');
+      edgeBar.className = 'page-top-progress';
+      edgeBar.innerHTML = '<i class="page-top-progress-fill"></i>';
+      edgeFill = edgeBar.querySelector('.page-top-progress-fill');
+      lineHost.appendChild(edgeBar);
+    }
+
     if (paperHost) {
       decorateWashiPaper(paperHost, idx);
       // Desktop only: mount interactive parting-dot halftone canvas (disabled on phones to avoid touch bugs)
@@ -471,7 +478,6 @@ if (renderer && css3dContainer) {
       wrapper,
       scrollBox,
       edgeBar,
-      edgeLabel,
       edgeFill,
       obj,
       baseY: station.panelPos[1] * CSS_UNIT,
@@ -597,29 +603,19 @@ let lastEdgeWheelTs = 0;
 function resetEdgeBars() {
   edgeProgress = 0;
   for (const wp of worldPanels) {
-    wp.edgeBar?.classList.remove('is-visible');
+    wp.edgeBar?.classList.remove('is-reverse');
     if (wp.edgeFill) wp.edgeFill.style.width = '0%';
   }
 }
 
 function renderActiveEdgeBar() {
   const wp = worldPanels[activeStationIdx];
-  if (!wp || !wp.edgeBar) return;
-  const goingNext = edgeProgress > 0.01 && activeStationIdx < STATIONS.length - 1;
-  const goingPrev = edgeProgress < -0.01 && activeStationIdx > 0;
-  const visible = goingNext || goingPrev;
-
-  wp.edgeBar.classList.toggle('is-visible', visible);
-  if (wp.edgeLabel) {
-    if (goingNext) {
-      wp.edgeLabel.textContent = `${STATIONS[activeStationIdx + 1].title} ↓`;
-    } else if (goingPrev) {
-      wp.edgeLabel.textContent = `↑ ${STATIONS[activeStationIdx - 1].title}`;
-    }
-  }
-  if (wp.edgeFill) {
-    wp.edgeFill.style.width = `${(Math.min(1, Math.abs(edgeProgress)) * 100).toFixed(1)}%`;
-  }
+  if (!wp || !wp.edgeBar || !wp.edgeFill) return;
+  const goingNext = edgeProgress > 0.005 && activeStationIdx < STATIONS.length - 1;
+  const goingPrev = edgeProgress < -0.005 && activeStationIdx > 0;
+  wp.edgeBar.classList.toggle('is-reverse', goingPrev);
+  const pct = goingNext || goingPrev ? Math.min(1, Math.abs(edgeProgress)) * 100 : 0;
+  wp.edgeFill.style.width = `${pct.toFixed(1)}%`;
 }
 
 function scrollToStation(idx) {
@@ -973,6 +969,7 @@ if (renderer) {
   let currentDpr = Math.min(maxDpr, Math.max(minDpr, isMobileDevice ? 0.95 : 1.25));
   renderer.setPixelRatio(currentDpr);
   renderer.setSize(initSize.w, initSize.h, false);
+  renderer.setClearColor(0x040406, 1); // Pitch-black Animus void before the 3D scan wave sweeps in!
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
@@ -1029,7 +1026,8 @@ if (renderer) {
   petalsMesh.geometry.instanceCount = Math.min(maxPetals, activePreset.petals);
   scene.add(petalsMesh);
 
-  scene.add(buildSkyLife({ isMobile: isMobileDevice }));
+  const skyLifeGroup = buildSkyLife({ isMobile: isMobileDevice });
+  scene.add(skyLifeGroup);
 
   const shrineLanterns = buildShrineLanterns();
   shrineLanterns.visible = activePreset.lanternGlows;
@@ -1238,6 +1236,7 @@ if (renderer) {
   //   3. 'fading-in'  : camera arrived -> destination page fades 0 -> 1 over 0.48s
   //   4. 'idle'       : ONLY activeStationIdx is visible at opacity 1.0
   let currentPageAlpha = 1.0;
+  let smoothDof = 0.0;
 
   function updateWorldPanels(smoothStation, dt) {
     if (exploreMode || overviewBlend > 0.05 || introPhase !== 'done') {
@@ -1433,20 +1432,24 @@ if (renderer) {
       }
     }
 
-    // Advance Assassin's Creed–style 3D World-Materialization Scan Wave (wall-clock 3.2s)
+    // Advance Assassin's Creed–style 3D World-Materialization Scan Wave (wall-clock 3.2s, pitch-black void -> full world!)
     if (introPhase === 'scanning') {
       scanElapsed = Math.max(0, (performance.now() - scanStartTs) / 1000);
       const sp = THREE.MathUtils.clamp(scanElapsed / SCAN_DURATION_SEC, 0, 1);
-      // Smooth ease-in-out sweep outward from camera (0m -> 175m across entire castle island)
+      // Smooth ease-in-out sweep outward from camera (0m -> 215m across castle, mountains & sky dome)
       const easedScan = sp * sp * (3 - 2 * sp);
-      sharedGhibliUniforms.uScanRadius.value = easedScan * 175.0;
-      // Keep ambient particles & lanterns hidden until the wave reaches them
+      sharedGhibliUniforms.uScanRadius.value = easedScan * 215.0;
+      // Keep clouds, birds, sunbeams, petals & lanterns hidden in pitch-black void until wave sweeps past!
+      skyLifeGroup.visible = sp > 0.58;
+      sunbeamsGroup.visible = activePreset.sunbeams && sp > 0.45;
       petalsMesh.visible = sp > 0.35;
       shrineLanterns.visible = activePreset.lanternGlows && sp > 0.28;
       ambientDust.visible = activePreset.ambientDust && sp > 0.45;
       if (sp >= 1) {
         sharedGhibliUniforms.uScanActive.value = 0.0;
-        sharedGhibliUniforms.uScanRadius.value = 300.0;
+        sharedGhibliUniforms.uScanRadius.value = 400.0;
+        skyLifeGroup.visible = true;
+        sunbeamsGroup.visible = activePreset.sunbeams;
         introPhase = 'done';
         document.documentElement.classList.remove('intro-locked');
         // Smoothly fade in the opening Genesis Hero UI right after the scan wave completes!
@@ -1454,6 +1457,8 @@ if (renderer) {
         phaseElapsed = 0;
       }
     } else if (introPhase === 'waiting') {
+      skyLifeGroup.visible = false;
+      sunbeamsGroup.visible = false;
       petalsMesh.visible = false;
       shrineLanterns.visible = false;
       ambientDust.visible = false;
@@ -1542,29 +1547,26 @@ if (renderer) {
       dotFields.tick(t);
     }
 
-    // Tasteful medium background blur creeping from back -> front synced with page fade-in/out:
+    // Tasteful smooth uniform medium background blur synced with content page transitions:
     //   - Hero (Crimson Torii) & Money Pot (Shogunate Treasury): NO blur (100% crisp!)
     //   - Camera walking ('moving'), Overview, or Intro Scan: NO blur (100% crisp!)
-    //   - All other content pages: smooth creeping medium blur synchronized 1:1 with page UI fade!
+    //   - ALWAYS renders via postPipeline on WebGL tiers so switching blur 0 -> 1 NEVER shifts sky color!
     const activeId = STATIONS[activeStationIdx]?.id;
     const allowPageBlur = activeId !== 'hero' && activeId !== 'prize-pot';
-    const dofStrength =
+    const targetDof =
       allowPageBlur && introPhase === 'done' && !exploreMode && overviewBlend < 0.05
         ? currentPageAlpha
         : 0.0;
+    smoothDof += (targetDof - smoothDof) * (1 - Math.exp(-6.0 * dt));
+    if (smoothDof < 0.002 && targetDof === 0) smoothDof = 0;
 
-    // Render 3D scene: use post-pipeline whenever postProcess OR DSLR DoF blur is active
-    if (activePreset.postProcess || dofStrength > 0.01) {
-      postPipeline.render(scene, camera, {
-        timeSec: t,
-        preset: activePreset,
-        motionRegression: motionReg,
-        dofStrength,
-        reducedMotion: isReduced,
-      });
-    } else {
-      renderer.render(scene, camera);
-    }
+    postPipeline.render(scene, camera, {
+      timeSec: t,
+      preset: activePreset,
+      motionRegression: motionReg,
+      dofStrength: smoothDof,
+      reducedMotion: isReduced,
+    });
 
     if (cssRenderer) {
       cssCamera.position.copy(camera.position).multiplyScalar(CSS_UNIT);

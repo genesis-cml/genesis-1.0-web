@@ -706,13 +706,18 @@ export function createSkyDomeMaterial(_skyTex, sunDirection) {
       uZenithColor: { value: new THREE.Color(0x1f5eb8) },
       uMidSkyColor: { value: new THREE.Color(0x5da9e9) },
       uHorizonColor: { value: new THREE.Color(0xdcf0ff) },
+      uScanOrigin: sharedGhibliUniforms.uScanOrigin,
+      uScanRadius: sharedGhibliUniforms.uScanRadius,
+      uScanActive: sharedGhibliUniforms.uScanActive,
     },
     vertexShader: /* glsl */ `
       varying vec3 vLocalDir;
       varying vec3 vWorldDir;
+      varying vec3 vWorldPos;
       void main() {
         vLocalDir = normalize(position);
         vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vWorldPos = worldPos.xyz;
         vWorldDir = normalize(worldPos.xyz);
         gl_Position = projectionMatrix * viewMatrix * worldPos;
       }
@@ -723,8 +728,12 @@ export function createSkyDomeMaterial(_skyTex, sunDirection) {
       uniform vec3 uZenithColor;
       uniform vec3 uMidSkyColor;
       uniform vec3 uHorizonColor;
+      uniform vec3 uScanOrigin;
+      uniform float uScanRadius;
+      uniform float uScanActive;
       varying vec3 vLocalDir;
       varying vec3 vWorldDir;
+      varying vec3 vWorldPos;
 
       float skyHash(vec2 p) {
         return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -794,6 +803,20 @@ export function createSkyDomeMaterial(_skyTex, sunDirection) {
         sky += vec3(1.0, 0.95, 0.84) * pow(sunDot, 14.0) * 0.22;
         sky += vec3(1.0, 0.99, 0.93) * pow(sunDot, 140.0) * 0.55;
 
+        // 5. Pitch-black void -> Assassin's Creed white scan arc revealing the sky dome!
+        if (uScanActive > 0.5) {
+          float sd = length(vWorldPos - uScanOrigin);
+          float skyEdge = sd * 0.45 - uScanRadius;
+          if (skyEdge > 6.0) {
+            gl_FragColor = vec4(0.015, 0.015, 0.02, 1.0);
+            return;
+          }
+          float reveal = 1.0 - smoothstep(-8.0, 4.0, skyEdge);
+          float arcGlow = exp(-abs(skyEdge) * 0.42);
+          vec3 darkVoid = vec3(0.015, 0.015, 0.02);
+          sky = mix(darkVoid, sky, reveal) + vec3(0.88, 0.92, 0.98) * arcGlow * 0.45;
+        }
+
         gl_FragColor = vec4(sky, 1.0);
       }
     `,
@@ -812,14 +835,20 @@ export function createMountainMaterial(baseColorHex, peakColorHex, horizonColorH
       uPeakColor: { value: new THREE.Color(peakColorHex) },
       uHorizonColor: { value: new THREE.Color(horizonColorHex) },
       uSunDir: sharedGhibliUniforms.uSunDir,
+      uScanOrigin: sharedGhibliUniforms.uScanOrigin,
+      uScanRadius: sharedGhibliUniforms.uScanRadius,
+      uScanActive: sharedGhibliUniforms.uScanActive,
     },
     vertexShader: /* glsl */ `
       varying float vElev;
       varying vec3 vWorldNormal;
+      varying vec3 vWorldPos;
       void main() {
         vElev = clamp((position.y + 4.0) / 36.0, 0.0, 1.0);
         vWorldNormal = normalize(mat3(modelMatrix) * normal);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,
     fragmentShader: /* glsl */ `
@@ -827,9 +856,17 @@ export function createMountainMaterial(baseColorHex, peakColorHex, horizonColorH
       uniform vec3 uPeakColor;
       uniform vec3 uHorizonColor;
       uniform vec3 uSunDir;
+      uniform vec3 uScanOrigin;
+      uniform float uScanRadius;
+      uniform float uScanActive;
       varying float vElev;
       varying vec3 vWorldNormal;
+      varying vec3 vWorldPos;
       void main() {
+        if (uScanActive > 0.5) {
+          float sd = length(vWorldPos - uScanOrigin) * 0.52;
+          if (sd > uScanRadius + 4.0) discard;
+        }
         float sunLit = smoothstep(-0.2, 0.8, dot(normalize(vWorldNormal), uSunDir));
         vec3 col = mix(uBaseColor, uPeakColor, smoothstep(0.12, 0.86, vElev));
         col *= mix(0.86, 1.12, sunLit);
