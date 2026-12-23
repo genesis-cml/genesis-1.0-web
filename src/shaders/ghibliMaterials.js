@@ -557,32 +557,31 @@ export function createGhibliMaterial({
       const detailGlsl =
         detailMode === 1
           ? /* glsl */ `
-          // World-space Studio Ghibli painted meadow brushwork (crisp at eye level, zero stretched mud!)
+          // World-space Studio Ghibli painted meadow brushwork (luminous & airy)
           float gMacro = ghibliValueNoise(vWorldPos.xz * 0.14);
           float gMid = ghibliValueNoise(vWorldPos.xz * 0.65 + vec2(3.1, 7.4));
           float gFine = ghibliValueNoise(vWorldPos.xz * 2.8);
           float gStroke = ghibliValueNoise(vec2(vWorldPos.x * 5.2, vWorldPos.z * 1.9 + gMid * 1.2));
-          vec3 gTint = mix(vec3(0.84, 0.94, 0.80), vec3(1.14, 1.15, 0.92), gMacro * 0.65 + gMid * 0.35);
-          diffuseColor.rgb *= gTint * (0.91 + 0.17 * (gFine * 0.55 + gStroke * 0.45));
-          // Subtle scattered fallen sakura petals on courtyard lawn
+          vec3 gTint = mix(vec3(0.93, 0.98, 0.91), vec3(1.09, 1.10, 0.96), gMacro * 0.65 + gMid * 0.35);
+          diffuseColor.rgb *= gTint * (0.95 + 0.10 * (gFine * 0.55 + gStroke * 0.45));
           float pFleck = smoothstep(0.84, 0.94, ghibliValueNoise(vWorldPos.xz * 3.6 + vec2(11.0, 5.0)));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.72, 0.80), pFleck * 0.24);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.72, 0.80), pFleck * 0.22);
           `
           : detailMode === 2
             ? /* glsl */ `
-          // World-space crisp Japanese stone/flagstone painterly grain + subtle warm-cool mineral nuance
+          // World-space crisp Japanese stone/flagstone painterly grain (lifted, non-darkening)
           float sMacro = ghibliValueNoise(vWorldPos.xz * 0.38 + vWorldPos.y * 0.32);
           float sMid = ghibliValueNoise(vWorldPos.xz * 1.65 + vWorldPos.y * 1.45);
           float sFine = ghibliValueNoise(vWorldPos.xz * 6.2 + vWorldPos.y * 5.5);
-          vec3 sVar = mix(vec3(0.91, 0.92, 0.96), vec3(1.08, 1.05, 0.98), sMacro * 0.6 + sMid * 0.4);
-          diffuseColor.rgb *= sVar * (0.94 + 0.12 * sFine);
+          vec3 sVar = mix(vec3(0.95, 0.96, 0.99), vec3(1.06, 1.04, 0.99), sMacro * 0.6 + sMid * 0.4);
+          diffuseColor.rgb *= sVar * (0.96 + 0.08 * sFine);
           `
             : detailMode === 3
               ? /* glsl */ `
           // Subtle Studio Ghibli hand-painted gouache brushwork for castle plaster, wood & kawara tiles
           float aBrush = ghibliValueNoise(vWorldPos.xz * 1.1 + vWorldPos.y * 1.3);
           float aGrain = ghibliValueNoise(vWorldPos.xz * 4.5 + vWorldPos.y * 4.2);
-          diffuseColor.rgb *= mix(0.94, 1.07, aBrush * 0.65 + aGrain * 0.35);
+          diffuseColor.rgb *= mix(0.96, 1.05, aBrush * 0.65 + aGrain * 0.35);
           `
               : '';
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -643,7 +642,7 @@ export function createGhibliMaterial({
 
         float step1 = smoothstep(uTerminator - uSoftness, uTerminator + uSoftness, halfLambert);
         float step2 = smoothstep(uTerminator + 0.16 - uSoftness, uTerminator + 0.16 + uSoftness, halfLambert);
-        float toonBand = mix(0.40, 1.0, step1 * 0.66 + step2 * 0.34) * shadowMod;
+        float toonBand = mix(0.60, 1.0, step1 * 0.66 + step2 * 0.34) * shadowMod;
 
         vec3 tintedLight = mix(uShadowTint, uWarmTint, step1);
         reflectedLight.directDiffuse += directLight.color * toonBand * tintedLight * BRDF_Lambert(material.diffuseColor);

@@ -1053,10 +1053,10 @@ if (renderer) {
   const sunPos = new THREE.Vector3(54, 72, 58);
   const sunDir = sunPos.clone().normalize();
 
-  const hemi = new THREE.HemisphereLight(0xbce2ff, 0x849e72, 1.05);
+  const hemi = new THREE.HemisphereLight(0xcbe6ff, 0x9cb58c, 1.42);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight(0xfff1cf, 2.15);
+  const sun = new THREE.DirectionalLight(0xfff1cf, 1.88);
   sun.position.copy(sunPos);
   sun.target.position.set(0, 6, 22);
   scene.add(sun.target);
@@ -1196,7 +1196,7 @@ if (renderer) {
       const cubeCam = new THREE.CubeCamera(0.1, 400, cubeRT);
       cubeCam.update(renderer, envScene);
       const lightProbe = await LightProbeGenerator.fromCubeRenderTarget(renderer, cubeRT);
-      lightProbe.intensity = 0.92;
+      lightProbe.intensity = 1.15;
       scene.add(lightProbe);
       cubeRT.dispose();
 
