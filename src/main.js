@@ -1542,16 +1542,15 @@ if (renderer) {
       dotFields.tick(t);
     }
 
-    // DSLR Depth-of-Field Blur synced 1:1 with page visibility:
-    //   - On a page ('idle'): lush distance bokeh behind the sharp page (very close objects stay sharper)
-    //   - Page fading out ('fading-out'): blur racks smoothly to 0 along with the page!
-    //   - Camera walking ('moving') or Overview / Intro Scan: 0 blur (100% razor-sharp world!)
-    //   - Page arriving ('fading-in'): blur racks back in smoothly right as the next page appears!
-    const isPotView = STATIONS[activeStationIdx]?.id === 'prize-pot';
-    const dofTargetScale = isPotView ? 0.65 : 1.0;
+    // Tasteful medium background blur creeping from back -> front synced with page fade-in/out:
+    //   - Hero (Crimson Torii) & Money Pot (Shogunate Treasury): NO blur (100% crisp!)
+    //   - Camera walking ('moving'), Overview, or Intro Scan: NO blur (100% crisp!)
+    //   - All other content pages: smooth creeping medium blur synchronized 1:1 with page UI fade!
+    const activeId = STATIONS[activeStationIdx]?.id;
+    const allowPageBlur = activeId !== 'hero' && activeId !== 'prize-pot';
     const dofStrength =
-      introPhase === 'done' && !exploreMode && overviewBlend < 0.05
-        ? currentPageAlpha * dofTargetScale
+      allowPageBlur && introPhase === 'done' && !exploreMode && overviewBlend < 0.05
+        ? currentPageAlpha
         : 0.0;
 
     // Render 3D scene: use post-pipeline whenever postProcess OR DSLR DoF blur is active

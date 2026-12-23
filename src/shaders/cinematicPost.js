@@ -93,17 +93,13 @@ export class CinematicPostPipeline {
     this.bloomScene = new THREE.Scene();
     this.bloomScene.add(new THREE.Mesh(this.fsGeo, this.bloomMat));
 
-    // Pass 2 (Half-Res): Creamy 12-Tap Golden-Angle DSLR Bokeh Blur (only runs when dofStrength > 0.01)
+    // Pass 2 (Half-Res): Tasteful uniform medium 12-Tap Golden-Angle circular blur
+    // Softens low-poly background details into a dreamy painterly backdrop while keeping silhouettes clear!
     this.dofMat = new THREE.ShaderMaterial({
       uniforms: {
         tScene: { value: this.sceneRT.texture },
-        tDepth: { value: this.sceneRT.depthTexture },
         uTexel: { value: new THREE.Vector2(1 / this.width, 1 / this.height) },
-        uCameraNear: { value: 0.2 },
-        uCameraFar: { value: 520.0 },
-        uFocusNear: { value: 7.5 },
-        uFocusFar: { value: 18.0 },
-        uBlurRadius: { value: 7.5 },
+        uBlurRadius: { value: 4.6 },
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -114,46 +110,27 @@ export class CinematicPostPipeline {
       `,
       fragmentShader: /* glsl */ `
         uniform sampler2D tScene;
-        uniform sampler2D tDepth;
         uniform vec2 uTexel;
-        uniform float uCameraNear;
-        uniform float uCameraFar;
-        uniform float uFocusNear;
-        uniform float uFocusFar;
         uniform float uBlurRadius;
         varying vec2 vUv;
 
-        float getLinearDepth(vec2 uv) {
-          float z = texture2D(tDepth, uv).x * 2.0 - 1.0;
-          return (2.0 * uCameraNear * uCameraFar) / max(0.0001, (uCameraFar + uCameraNear - z * (uCameraFar - uCameraNear)));
-        }
-
         void main() {
-          float centerDepth = getLinearDepth(vUv);
-          float centerCoc = smoothstep(uFocusNear, uFocusFar, centerDepth);
-          float rad = uBlurRadius * (0.25 + centerCoc * 0.75);
-
-          // 12-tap Golden-Angle Poisson disc for creamy circular DSLR bokeh
           const float GOLDEN_ANGLE = 2.39996323;
-          vec3 acc = texture2D(tScene, vUv).rgb * 0.14;
-          float totalW = 0.14;
+          vec3 acc = texture2D(tScene, vUv).rgb * 0.16;
+          float totalW = 0.16;
 
           for (int i = 1; i <= 12; i++) {
             float fi = float(i);
-            float r = sqrt(fi / 12.0) * rad;
+            float r = sqrt(fi / 12.0) * uBlurRadius;
             float ang = fi * GOLDEN_ANGLE;
             vec2 offset = vec2(cos(ang), sin(ang)) * uTexel * r;
             vec2 suv = clamp(vUv + offset, vec2(0.002), vec2(0.998));
-
-            float sDepth = getLinearDepth(suv);
-            float sCoc = smoothstep(uFocusNear, uFocusFar, sDepth);
-            // Foreground protection: keep sharp close objects from bleeding heavily into far bokeh
-            float w = mix(0.28, 1.0, sCoc);
+            float w = 1.0 - (fi / 16.0) * 0.35;
             acc += texture2D(tScene, suv).rgb * w;
             totalW += w;
           }
 
-          gl_FragColor = vec4(acc / max(0.001, totalW), centerCoc);
+          gl_FragColor = vec4(acc / totalW, 1.0);
         }
       `,
       depthTest: false,
@@ -162,7 +139,7 @@ export class CinematicPostPipeline {
     this.dofScene = new THREE.Scene();
     this.dofScene.add(new THREE.Mesh(this.fsGeo, this.dofMat));
 
-    // Pass 3 (Composite): Blend crisp foreground + creamy DSLR distance bokeh + bloom + vignette + grain
+    // Pass 3 (Composite): Blend crisp world + back-to-front creeping medium blur + bloom + vignette + grain
     this.compositeMat = new THREE.ShaderMaterial({
       uniforms: {
         tScene: { value: this.sceneRT.texture },
@@ -176,8 +153,6 @@ export class CinematicPostPipeline {
         uDofStrength: { value: 0.0 },
         uCameraNear: { value: 0.2 },
         uCameraFar: { value: 520.0 },
-        uFocusNear: { value: 7.5 },
-        uFocusFar: { value: 18.0 },
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -198,8 +173,6 @@ export class CinematicPostPipeline {
         uniform float uDofStrength;
         uniform float uCameraNear;
         uniform float uCameraFar;
-        uniform float uFocusNear;
-        uniform float uFocusFar;
         varying vec2 vUv;
 
         float hash12(vec2 p) {
@@ -217,14 +190,18 @@ export class CinematicPostPipeline {
           vec3 sharpCol = texture2D(tScene, vUv).rgb;
           vec3 col = sharpCol;
 
-          // Real DSLR distance bokeh: very close foreground stays sharper, everything behind melts into bokeh!
+          // Back-to-front creeping uniform medium blur:
+          // As uDofStrength rises 0 -> 1, the blur creeps smoothly from distant background forward to the camera,
+          // settling into a clean uniform medium blur across the whole 3D scene behind the sharp Washi page!
           if (uDofStrength > 0.005) {
             float linD = getLinearDepth(vUv);
-            // Keep very close objects (< 7.5m) lightly blurred/sharp; ramp smoothly to full bokeh by 18m
-            float distCoc = smoothstep(uFocusNear, uFocusFar, linD);
-            vec4 dofSample = texture2D(tDof, vUv);
-            float mixAmt = clamp(max(distCoc, dofSample.a * 0.45) * uDofStrength, 0.0, 1.0);
-            col = mix(sharpCol, dofSample.rgb, mixAmt);
+            // Creep plane sweeps smoothly from 140m (far back) down to -12m (entire screen blurred uniformly at uDofStrength = 1)
+            float creepFront = mix(125.0, -14.0, uDofStrength);
+            float creepMask = smoothstep(creepFront - 18.0, creepFront + 22.0, linD);
+            // Smooth overall fade combined with the back-to-front wave
+            float mixAmt = clamp(creepMask * smoothstep(0.0, 0.85, uDofStrength), 0.0, 1.0);
+            vec3 blurCol = texture2D(tDof, vUv).rgb;
+            col = mix(sharpCol, blurCol, mixAmt);
           }
 
           // Additive warm half-res selective bloom
@@ -291,11 +268,9 @@ export class CinematicPostPipeline {
     this.renderer.setRenderTarget(this.sceneRT);
     this.renderer.render(scene, camera);
 
-    // 2. Half-res DSLR bokeh blur pass (skipped completely while camera is walking!)
+    // 2. Half-res uniform medium blur pass (skipped completely on Hero, Money Pot & while walking!)
     if (dofStrength > 0.01) {
-      this.dofMat.uniforms.uCameraNear.value = camera.near;
-      this.dofMat.uniforms.uCameraFar.value = camera.far;
-      this.dofMat.uniforms.uBlurRadius.value = preset?.id === 'low' ? 5.5 : 8.5;
+      this.dofMat.uniforms.uBlurRadius.value = preset?.id === 'low' ? 3.8 : 4.8;
       this.renderer.setRenderTarget(this.dofRT);
       this.renderer.render(this.dofScene, this.fsCamera);
     }
