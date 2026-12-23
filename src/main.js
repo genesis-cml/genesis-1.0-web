@@ -1024,7 +1024,7 @@ if (renderer) {
   let activePreset = qualityManager.getPreset();
   let maxDpr = Math.min(devicePixelRatio || 1, activePreset.dprMax);
   let minDpr = activePreset.dprMin;
-  let currentDpr = Math.min(maxDpr, Math.max(minDpr, isMobileDevice ? 0.95 : 1.25));
+  let currentDpr = Math.min(maxDpr, Math.max(minDpr, isMobileDevice ? 1.2 : 1.4));
   renderer.setPixelRatio(currentDpr);
   renderer.setSize(initSize.w, initSize.h, false);
   renderer.setClearColor(0x040406, 1); // Pitch-black Animus void before the 3D scan wave sweeps in!
@@ -1037,52 +1037,7 @@ if (renderer) {
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = false;
 
-  const fxLabBar = document.getElementById('fx-lab-bar');
-  const fxState = {
-    kuwahara: false,
-    diffusion: true,
-    halation: true,
-    grain: true,
-    chromatic: true,
-    inkLines: false,
-  };
-  const syncFxButtons = () => {
-    if (!fxLabBar) return;
-    const isStackOn = fxState.diffusion && fxState.halation && fxState.grain && fxState.chromatic && !fxState.kuwahara && !fxState.inkLines;
-    const isAllOff = !fxState.kuwahara && !fxState.diffusion && !fxState.halation && !fxState.grain && !fxState.chromatic && !fxState.inkLines;
-    fxLabBar.querySelectorAll('[data-fx-btn]').forEach((btn) => {
-      const k = btn.getAttribute('data-fx-btn');
-      if (k === 'stack') btn.classList.toggle('is-active', isStackOn);
-      else if (k === 'off') btn.classList.toggle('is-active', isAllOff);
-      else btn.classList.toggle('is-active', Boolean(fxState[k]));
-    });
-  };
-  fxLabBar?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-fx-btn]');
-    if (!btn) return;
-    const k = btn.getAttribute('data-fx-btn');
-    if (k === 'stack') {
-      fxState.kuwahara = false;
-      fxState.diffusion = true;
-      fxState.halation = true;
-      fxState.grain = true;
-      fxState.chromatic = true;
-      fxState.inkLines = false;
-    } else if (k === 'off') {
-      fxState.kuwahara = false;
-      fxState.diffusion = false;
-      fxState.halation = false;
-      fxState.grain = false;
-      fxState.chromatic = false;
-      fxState.inkLines = false;
-    } else if (k in fxState) {
-      fxState[k] = !fxState[k];
-    }
-    syncFxButtons();
-  });
-  syncFxButtons();
-
-  // Lightweight Half-Res Selective Bloom + Vignette + Film Grain + Cinema Filter Lab (3D only)
+  // Lightweight Half-Res Selective Bloom + 4x Hardware MSAA + FXAA 3.11 + Smooth Page Blur (3D only)
   const postPipeline = new CinematicPostPipeline(renderer, initSize.w, initSize.h);
   postPipeline.setSize(initSize.w, initSize.h, currentDpr);
 
@@ -1679,7 +1634,6 @@ if (renderer) {
       motionRegression: motionReg,
       dofStrength: smoothDof,
       reducedMotion: isReduced,
-      fx: fxState,
     });
 
     if (cssRenderer) {

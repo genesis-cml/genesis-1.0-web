@@ -128,7 +128,11 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
     const map = srcMat.map || null;
     if (map) {
       map.colorSpace = THREE.SRGBColorSpace;
-      map.anisotropy = isMobile ? 1 : 4;
+      map.generateMipmaps = true;
+      map.minFilter = THREE.LinearMipmapLinearFilter;
+      map.magFilter = THREE.LinearFilter;
+      map.anisotropy = isMobile ? 4 : 8;
+      map.needsUpdate = true;
     }
 
     // Ensure accurate bounding sphere for Three.js frustum culling (behind camera & left/right sides)
@@ -251,12 +255,12 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
         map,
         color: 0xffffff,
         warmTint: 0xfff2d6,
-        shadowTint: 0x6c6e9e,
+        shadowTint: 0x767ca8,
         rimColor: 0xffe09e,
-        rimStrength: 0.52,
+        rimStrength: 0.48,
         terminator: 0.37,
-        softness: 0.14,
-        texFloor: 0.10,
+        softness: 0.15,
+        texFloor: 0.13,
         detailMode: 3,
       });
       o.castShadow = true;
@@ -274,12 +278,12 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
       map,
       color: 0xfbf8f2,
       warmTint: 0xfff2d8,
-      shadowTint: 0x6a7199,
+      shadowTint: 0x767ea6,
       rimColor: 0xffdf9e,
       rimStrength: 0.32,
       terminator: 0.40,
-      softness: 0.14,
-      texFloor: 0.06,
+      softness: 0.15,
+      texFloor: isStoneOrPath ? 0.08 : 0.14,
       detailMode: isStoneOrPath ? 2 : 3,
     });
     o.castShadow = true;
@@ -325,11 +329,11 @@ function buildLushMeadowGrass({ isMobile = false } = {}) {
   for (const ang of bladeAngles) {
     const c = Math.cos(ang);
     const s = Math.sin(ang);
-    const w0 = 0.085;
-    const w1 = 0.048;
-    const h1 = 0.28;
-    const h2 = 0.56;
-    const bend = 0.12;
+    const w0 = 0.072;
+    const w1 = 0.040;
+    const h1 = 0.18;
+    const h2 = 0.36;
+    const bend = 0.15;
 
     // 5 vertices per curved tapered blade (bottom-L, bottom-R, mid-L, mid-R, tip)
     const pts = [

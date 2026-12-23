@@ -1663,81 +1663,8 @@ html.is-mobile .overview-card {
 }
 
 
-/* Temporary 3D Cinema Filter Lab Bar (Mobile & Desktop) */
-.fx-lab-bar {
-  position: fixed;
-  top: 66px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 44;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: calc(100vw - 16px);
-  padding: 5px 8px;
-  border-radius: 999px;
-  background: rgba(249, 244, 232, 0.84);
-  border: 1px solid rgba(114, 86, 56, 0.28);
-  box-shadow: 0 8px 22px rgba(20, 15, 10, 0.16);
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  pointer-events: auto;
-}
-
-.fx-lab-bar::-webkit-scrollbar {
-  display: none;
-}
-
-.intro-locked .fx-lab-bar {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.fx-pill {
-  flex: 0 0 auto;
-  border: 1px solid rgba(92, 66, 42, 0.26);
-  background: rgba(255, 252, 245, 0.85);
-  color: #2b2118;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 5px 11px;
-  border-radius: 999px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
-}
-
-.fx-pill:active {
-  transform: scale(0.95);
-}
-
-.fx-pill.is-active {
-  background: #b5382e;
-  border-color: #93271e;
-  color: #fdf6e9;
-  box-shadow: 0 2px 8px rgba(181, 56, 46, 0.34);
-}
-
-.fx-pill.is-preset.is-active {
-  background: linear-gradient(135deg, #b5382e, #8f261f);
-}
-
-.fx-pill.is-reset {
-  background: rgba(42, 32, 22, 0.08);
-  color: #4a3a2c;
-}
-
 @media (max-width: 760px) {
-  .fx-lab-bar {
-    top: 58px;
-    padding: 4px 6px;
-    gap: 5px;
-  }
-  .fx-pill {
-    font-size: 0.68rem;
-    padding: 5px 9px;
+  #sound-toggle {
+    display: none !important;
   }
 }

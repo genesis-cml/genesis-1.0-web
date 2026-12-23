@@ -3,9 +3,9 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 
 export const sharedGhibliUniforms = {
   uTime: { value: 0 },
-  uFogColor: { value: new THREE.Color(0xb6e2fa) },
-  uFogNear: { value: 74.0 },
-  uFogFar: { value: 230.0 },
+  uFogColor: { value: new THREE.Color(0xc8e7fc) },
+  uFogNear: { value: 64.0 },
+  uFogFar: { value: 245.0 },
   uCursorWorld: { value: new THREE.Vector3(0, -100, 0) },
   uCursorStrength: { value: 0.0 },
   uGustPulse: { value: 0.0 },
@@ -642,10 +642,12 @@ export function createGhibliMaterial({
 
         float step1 = smoothstep(uTerminator - uSoftness, uTerminator + uSoftness, halfLambert);
         float step2 = smoothstep(uTerminator + 0.16 - uSoftness, uTerminator + 0.16 + uSoftness, halfLambert);
-        float toonBand = mix(0.46, 1.0, step1 * 0.66 + step2 * 0.34) * shadowMod;
+        float toonBand = mix(0.50, 1.0, step1 * 0.66 + step2 * 0.34) * shadowMod;
 
         vec3 tintedLight = mix(uShadowTint, uWarmTint, step1);
         reflectedLight.directDiffuse += directLight.color * toonBand * tintedLight * BRDF_Lambert(material.diffuseColor);
+        // Subtle Ghibli sky-bounce ambient fill in deep shadows so dark timber pavilions never crush to jet black
+        reflectedLight.indirectDiffuse += vec3(0.055, 0.068, 0.105) * (1.0 - step1) * material.diffuseColor;
 
         // Golden Fresnel rim highlight on sunlit edges
         float fresnel = pow(1.0 - max(dot(geometryNormal, geometryViewDir), 0.0), 3.0);

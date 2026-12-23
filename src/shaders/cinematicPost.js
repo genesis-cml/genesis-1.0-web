@@ -1,17 +1,11 @@
 import * as THREE from 'three';
 
 /**
- * Lightweight Half-Resolution DSLR Depth-of-Field (Depth-Buffer Bokeh Blur)
- * + Selective Bloom + Cinematic Vignette + Subtle Film Grain Pipeline.
- *
- * - Uses hardware DepthTexture attached to sceneRT (ZERO extra geometry passes!).
- * - Tight near focus distance (objects very close stay sharp/lightly blurred;
- *   everything behind smoothly melts into creamy 12-tap golden-angle DSLR bokeh).
- * - Synchronized with 3-phase page transitions:
- *     Page visible -> smooth DSLR bokeh blur behind the page
- *     Page fading out -> blur racks smoothly to 0 (crystal clear!)
- *     Camera walking -> 0 blur (skipped completely for max FPS!)
- *     Camera arrives -> DSLR bokeh racks back in as next page fades in!
+ * Clean, Anti-Flicker Studio Ghibli Post-Processing Pipeline:
+ * - WebGL2 Hardware 4x MSAA on offscreen sceneRT (kills jagged geometry & roof shimmer!)
+ * - High-quality FXAA 3.11 edge smoothing on final composite (smooths alpha-cutout sakura leaves & grass!)
+ * - Subtle warm half-res selective bloom + delicate sunlit halation (zero noisy animated static!)
+ * - Smooth variable-radius medium blur (0px -> 5.2px) synchronized with content page transitions.
  * - Affects ONLY the WebGL 3D canvas (HTML/Washi pages stay 100% razor-sharp).
  */
 export class CinematicPostPipeline {
@@ -20,12 +14,17 @@ export class CinematicPostPipeline {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
 
+    const isWebGL2 = Boolean(renderer?.capabilities?.isWebGL2);
+    const maxSamples = isWebGL2 ? Math.min(4, renderer.capabilities.maxSamples || 4) : 0;
+
+    // Hardware 4x MSAA on WebGL2! (No DepthTexture attached -> 100% compatible with MSAA on desktop & mobile GPUs)
     const rtOpts = {
       type: THREE.HalfFloatType,
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
       depthBuffer: true,
       stencilBuffer: false,
+      samples: maxSamples,
     };
     const halfOpts = {
       type: THREE.HalfFloatType,
@@ -36,8 +35,6 @@ export class CinematicPostPipeline {
     };
 
     this.sceneRT = new THREE.WebGLRenderTarget(this.width, this.height, rtOpts);
-    this.sceneRT.depthTexture = new THREE.DepthTexture(this.width, this.height);
-    this.sceneRT.depthTexture.type = THREE.UnsignedIntType;
 
     const hw = Math.max(2, Math.floor(this.width * 0.5));
     const hh = Math.max(2, Math.floor(this.height * 0.5));
@@ -52,7 +49,7 @@ export class CinematicPostPipeline {
       uniforms: {
         tDiffuse: { value: this.sceneRT.texture },
         uTexel: { value: new THREE.Vector2(1 / this.width, 1 / this.height) },
-        uThreshold: { value: 0.92 },
+        uThreshold: { value: 0.90 },
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -94,7 +91,6 @@ export class CinematicPostPipeline {
     this.bloomScene.add(new THREE.Mesh(this.fsGeo, this.bloomMat));
 
     // Pass 2 (Half-Res): Tasteful uniform medium 12-Tap Golden-Angle circular blur
-    // Softens low-poly background details into a dreamy painterly backdrop while keeping silhouettes clear!
     this.dofMat = new THREE.ShaderMaterial({
       uniforms: {
         tScene: { value: this.sceneRT.texture },
@@ -139,28 +135,17 @@ export class CinematicPostPipeline {
     this.dofScene = new THREE.Scene();
     this.dofScene.add(new THREE.Mesh(this.fsGeo, this.dofMat));
 
-    // Pass 3 (Composite): Blend crisp world + Cinema Filter Lab (Kuwahara, Pro-Mist Diffusion,
-    // 35mm Halation, Organic Grain, Radial Edge RGB, Sepia Ink Outlines) + page blur + bloom
+    // Pass 3 (Composite): FXAA 3.11 anti-aliasing + smooth page blur + warm Ghibli bloom + soft vignette
+    // (Zero moving TV-static film grain!)
     this.compositeMat = new THREE.ShaderMaterial({
       uniforms: {
         tScene: { value: this.sceneRT.texture },
-        tDepth: { value: this.sceneRT.depthTexture },
         tDof: { value: this.dofRT.texture },
         tBloom: { value: this.bloomRT.texture },
         uTexel: { value: new THREE.Vector2(1 / this.width, 1 / this.height) },
-        uTime: { value: 0 },
         uBloomStrength: { value: 0.32 },
-        uVignette: { value: 0.24 },
-        uFilmGrain: { value: 0.02 },
+        uVignette: { value: 0.16 },
         uDofStrength: { value: 0.0 },
-        uCameraNear: { value: 0.2 },
-        uCameraFar: { value: 520.0 },
-        uKuwahara: { value: 0.0 },
-        uDiffusion: { value: 0.0 },
-        uHalation: { value: 0.0 },
-        uExtraGrain: { value: 0.0 },
-        uChromatic: { value: 0.0 },
-        uInkLines: { value: 0.0 },
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -171,151 +156,81 @@ export class CinematicPostPipeline {
       `,
       fragmentShader: /* glsl */ `
         uniform sampler2D tScene;
-        uniform sampler2D tDepth;
         uniform sampler2D tDof;
         uniform sampler2D tBloom;
         uniform vec2 uTexel;
-        uniform float uTime;
         uniform float uBloomStrength;
         uniform float uVignette;
-        uniform float uFilmGrain;
         uniform float uDofStrength;
-        uniform float uCameraNear;
-        uniform float uCameraFar;
-        uniform float uKuwahara;
-        uniform float uDiffusion;
-        uniform float uHalation;
-        uniform float uExtraGrain;
-        uniform float uChromatic;
-        uniform float uInkLines;
         varying vec2 vUv;
 
-        float hash12(vec2 p) {
-          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-          p3 += dot(p3, p3.yzx + 33.33);
-          return fract((p3.x + p3.y) * p3.z);
+        float fxaaLuma(vec3 c) {
+          // Perceptual luma on compressed linear values for accurate FXAA edge detection
+          return dot(sqrt(max(c, vec3(0.0))), vec3(0.299, 0.587, 0.114));
         }
 
-        float getLinearDepth(vec2 uv) {
-          float z = texture2D(tDepth, clamp(uv, vec2(0.002), vec2(0.998))).x * 2.0 - 1.0;
-          return (2.0 * uCameraNear * uCameraFar) / max(0.0001, (uCameraFar + uCameraNear - z * (uCameraFar - uCameraNear)));
-        }
+        // Fast, crisp FXAA pass: smooths remaining alpha-cutout sakura leaves & sub-pixel edges
+        vec3 sampleFXAA(vec2 uv) {
+          vec3 rgbM  = texture2D(tScene, uv).rgb;
+          vec3 rgbNW = texture2D(tScene, uv + vec2(-1.0, -1.0) * uTexel).rgb;
+          vec3 rgbNE = texture2D(tScene, uv + vec2( 1.0, -1.0) * uTexel).rgb;
+          vec3 rgbSW = texture2D(tScene, uv + vec2(-1.0,  1.0) * uTexel).rgb;
+          vec3 rgbSE = texture2D(tScene, uv + vec2( 1.0,  1.0) * uTexel).rgb;
 
-        // Fast 4-quadrant 5x5 Painterly Kuwahara oil/watercolor brushstroke filter
-        vec3 sampleKuwahara(vec2 uv) {
-          vec3 m0 = vec3(0.0), s0 = vec3(0.0);
-          vec3 m1 = vec3(0.0), s1 = vec3(0.0);
-          vec3 m2 = vec3(0.0), s2 = vec3(0.0);
-          vec3 m3 = vec3(0.0), s3 = vec3(0.0);
-          vec2 stepUv = uTexel * 1.45;
-          for (int j = -2; j <= 0; j++) {
-            for (int i = -2; i <= 0; i++) {
-              vec3 c0 = texture2D(tScene, uv + vec2(float(i), float(j)) * stepUv).rgb;
-              m0 += c0; s0 += c0 * c0;
-              vec3 c1 = texture2D(tScene, uv + vec2(float(i + 2), float(j)) * stepUv).rgb;
-              m1 += c1; s1 += c1 * c1;
-              vec3 c2 = texture2D(tScene, uv + vec2(float(i), float(j + 2)) * stepUv).rgb;
-              m2 += c2; s2 += c2 * c2;
-              vec3 c3 = texture2D(tScene, uv + vec2(float(i + 2), float(j + 2)) * stepUv).rgb;
-              m3 += c3; s3 += c3 * c3;
-            }
-          }
-          float invN = 1.0 / 9.0;
-          m0 *= invN; s0 = abs(s0 * invN - m0 * m0);
-          m1 *= invN; s1 = abs(s1 * invN - m1 * m1);
-          m2 *= invN; s2 = abs(s2 * invN - m2 * m2);
-          m3 *= invN; s3 = abs(s3 * invN - m3 * m3);
+          float lumaM  = fxaaLuma(rgbM);
+          float lumaNW = fxaaLuma(rgbNW);
+          float lumaNE = fxaaLuma(rgbNE);
+          float lumaSW = fxaaLuma(rgbSW);
+          float lumaSE = fxaaLuma(rgbSE);
 
-          float v0 = s0.r + s0.g + s0.b;
-          float v1 = s1.r + s1.g + s1.b;
-          float v2 = s2.r + s2.g + s2.b;
-          float v3 = s3.r + s3.g + s3.b;
+          float lumaMin = min(lumaM, min(min(lumaNW, lumaNE), min(lumaSW, lumaSE)));
+          float lumaMax = max(lumaM, max(max(lumaNW, lumaNE), max(lumaSW, lumaSE)));
+          float range = lumaMax - lumaMin;
+          if (range < max(0.0312, lumaMax * 0.10)) return rgbM;
 
-          vec3 best = m0;
-          float minV = v0;
-          if (v1 < minV) { minV = v1; best = m1; }
-          if (v2 < minV) { minV = v2; best = m2; }
-          if (v3 < minV) { best = m3; }
-          return best;
+          vec2 dir;
+          dir.x = -((lumaNW + lumaNE) - (lumaSW + lumaSE));
+          dir.y =  ((lumaNW + lumaSW) - (lumaNE + lumaSE));
+
+          float dirReduce = max((lumaNW + lumaNE + lumaSW + lumaSE) * 0.03125, 0.0078125);
+          float rcpDirMin = 1.0 / (min(abs(dir.x), abs(dir.y)) + dirReduce);
+          dir = clamp(dir * rcpDirMin, vec2(-8.0), vec2(8.0)) * uTexel;
+
+          vec3 rgbA = 0.5 * (
+            texture2D(tScene, clamp(uv + dir * (1.0 / 3.0 - 0.5), vec2(0.001), vec2(0.999))).rgb +
+            texture2D(tScene, clamp(uv + dir * (2.0 / 3.0 - 0.5), vec2(0.001), vec2(0.999))).rgb
+          );
+          vec3 rgbB = rgbA * 0.5 + 0.25 * (
+            texture2D(tScene, clamp(uv + dir * -0.5, vec2(0.001), vec2(0.999))).rgb +
+            texture2D(tScene, clamp(uv + dir *  0.5, vec2(0.001), vec2(0.999))).rgb
+          );
+
+          float lumaB = fxaaLuma(rgbB);
+          if (lumaB < lumaMin || lumaB > lumaMax) return rgbA;
+          return rgbB;
         }
 
         void main() {
-          vec3 sharpCol = texture2D(tScene, vUv).rgb;
-
-          // 1. Optional Edge-Only Radial Chromatic Aberration (vintage anime camera lens RGB offset)
-          if (uChromatic > 0.01) {
-            vec2 fromCenter = vUv - 0.5;
-            float edge = smoothstep(0.18, 0.78, length(fromCenter));
-            vec2 shift = fromCenter * edge * uTexel * 3.4 * uChromatic;
-            sharpCol.r = texture2D(tScene, clamp(vUv + shift, vec2(0.002), vec2(0.998))).r;
-            sharpCol.b = texture2D(tScene, clamp(vUv - shift, vec2(0.002), vec2(0.998))).b;
-          }
-
-          // 2. Optional Painterly Kuwahara Brushstroke Filter (turns raw 3D into Ghibli gouache)
-          if (uKuwahara > 0.01) {
-            vec3 paintCol = sampleKuwahara(vUv);
-            sharpCol = mix(sharpCol, paintCol, uKuwahara * 0.85);
-          }
-
+          vec3 sharpCol = sampleFXAA(vUv);
           vec3 col = sharpCol;
 
-          // 3. Optional Always-On Black Pro-Mist Soft Lens Diffusion (melts CG harshness while keeping silhouettes!)
-          if (uDiffusion > 0.01 && uDofStrength <= 0.35) {
-            vec3 diffCol = texture2D(tDof, vUv).rgb;
-            float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-            float diffMix = (0.16 + 0.14 * smoothstep(0.25, 0.95, lum)) * uDiffusion;
-            col = mix(col, diffCol, diffMix);
-          }
-
-          // 4. Page-transition smooth variable-radius medium blur (0px -> 5.2px)
+          // Smooth variable-radius medium blur behind content pages (0px -> 5.2px)
           if (uDofStrength > 0.002) {
             vec3 blurCol = texture2D(tDof, vUv).rgb;
             float mixAmt = smoothstep(0.0, 0.35, uDofStrength);
-            col = mix(col, blurCol, mixAmt);
+            col = mix(sharpCol, blurCol, mixAmt);
           }
 
-          // 5. Optional Soft Sepia-Ink Depth Contour Outlines (2D anime illustration feel)
-          if (uInkLines > 0.01) {
-            float dC = getLinearDepth(vUv);
-            if (dC < 180.0) {
-              vec2 t = uTexel * 1.15;
-              float dL = getLinearDepth(vUv - vec2(t.x, 0.0));
-              float dR = getLinearDepth(vUv + vec2(t.x, 0.0));
-              float dU = getLinearDepth(vUv + vec2(0.0, t.y));
-              float dD = getLinearDepth(vUv - vec2(0.0, t.y));
-              float grad = (abs(dR - dL) + abs(dU - dD)) / max(1.0, dC * 0.16);
-              float ink = smoothstep(0.55, 1.45, grad) * (1.0 - smoothstep(95.0, 175.0, dC));
-              col = mix(col, vec3(0.15, 0.11, 0.09), ink * 0.34 * uInkLines);
-            }
-          }
-
-          // 6. Additive warm half-res selective bloom + optional 35mm Anime Film Halation
-          if (uBloomStrength > 0.005 || uHalation > 0.01) {
+          // Additive warm half-res selective bloom + subtle golden Ghibli daylight glow
+          if (uBloomStrength > 0.005) {
             vec3 bloom = texture2D(tBloom, vUv).rgb;
-            if (uBloomStrength > 0.005) {
-              col += bloom * vec3(1.06, 0.98, 0.90) * uBloomStrength;
-            }
-            if (uHalation > 0.01) {
-              // Warm rosy-amber 35mm Kodak film halation bleeding softly around sunlit edges
-              col += bloom * vec3(1.25, 0.74, 0.54) * (0.42 * uHalation);
-            }
+            col += bloom * vec3(1.08, 0.96, 0.86) * uBloomStrength;
           }
 
-          // 7. Gentle cinematic edge vignette
+          // Soft atmospheric corner vignette (never gloomy)
           vec2 d = (vUv - 0.5) * vec2(1.18, 1.0);
-          float vig = 1.0 - smoothstep(0.42, 0.98, dot(d, d)) * uVignette;
+          float vig = 1.0 - smoothstep(0.46, 1.02, dot(d, d)) * uVignette;
           col *= vig;
-
-          // 8. Organic 35mm Film Grain + subtle watercolor paper tooth
-          float totalGrain = uFilmGrain + uExtraGrain * 0.055;
-          if (totalGrain > 0.001) {
-            float lum = dot(col, vec3(0.299, 0.587, 0.114));
-            float shadowWeight = mix(1.35, 0.45, smoothstep(0.15, 0.85, lum));
-            float g = (hash12(vUv * 920.0 + fract(uTime * 13.7)) - 0.5) * totalGrain * shadowWeight;
-            // Subtle static watercolor paper weave when Film Grain FX is enabled
-            float paper = (hash12(floor(vUv * 520.0)) - 0.5) * (0.018 * uExtraGrain);
-            col += g + paper;
-          }
 
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
@@ -349,66 +264,43 @@ export class CinematicPostPipeline {
     scene,
     camera,
     {
-      timeSec = 0,
       preset,
       motionRegression = 0,
       dofStrength = 0,
-      reducedMotion = false,
-      fx = null,
     } = {}
   ) {
-    const settleFactor = 1.0 - motionRegression * 0.72;
-    const bloom = (preset?.bloomStrength || 0) * settleFactor;
-    const vignette = preset?.vignette || 0;
-    const grain = reducedMotion ? 0 : (preset?.filmGrain || 0) * settleFactor;
+    const settleFactor = 1.0 - motionRegression * 0.65;
+    const bloom = (preset?.bloomStrength || 0.22) * settleFactor;
+    const vignette = Math.min(0.18, preset?.vignette || 0.14);
 
-    const kuwahara = fx?.kuwahara ? 1.0 : 0.0;
-    const diffusion = fx?.diffusion ? 1.0 : 0.0;
-    const halation = fx?.halation ? 1.0 : 0.0;
-    const extraGrain = fx?.grain ? 1.0 : 0.0;
-    const chromatic = fx?.chromatic ? 1.0 : 0.0;
-    const inkLines = fx?.inkLines ? 1.0 : 0.0;
-
-    // 1. Render 3D scene + hardware DepthTexture in 1 pass
+    // 1. Render 3D scene into 4x MSAA sceneRT
     this.renderer.setRenderTarget(this.sceneRT);
     this.renderer.render(scene, camera);
 
-    // 2. Half-res blur pass (runs for page blur OR always-on Black Pro-Mist lens diffusion!)
-    if (dofStrength > 0.002 || diffusion > 0.01) {
+    // 2. Half-res variable-radius medium blur pass (only when page blur active)
+    if (dofStrength > 0.002) {
       const maxRad = preset?.id === 'low' ? 4.0 : 5.2;
-      const effRad = Math.max(maxRad * dofStrength, diffusion > 0.01 ? 3.8 : 0.0);
-      this.dofMat.uniforms.uBlurRadius.value = effRad;
+      this.dofMat.uniforms.uBlurRadius.value = maxRad * dofStrength;
       this.renderer.setRenderTarget(this.dofRT);
       this.renderer.render(this.dofScene, this.fsCamera);
     }
 
-    // 3. Half-res selective bloom / halation pass
-    if (bloom > 0.01 || halation > 0.01) {
+    // 3. Half-res selective bloom pass
+    if (bloom > 0.01) {
       this.renderer.setRenderTarget(this.bloomRT);
       this.renderer.render(this.bloomScene, this.fsCamera);
     }
 
-    // 4. Final composite to screen
-    this.compositeMat.uniforms.uTime.value = timeSec;
+    // 4. Final FXAA + bloom + vignette composite to screen
     this.compositeMat.uniforms.uBloomStrength.value = bloom;
     this.compositeMat.uniforms.uVignette.value = vignette;
-    this.compositeMat.uniforms.uFilmGrain.value = grain;
     this.compositeMat.uniforms.uDofStrength.value = dofStrength;
-    this.compositeMat.uniforms.uCameraNear.value = camera.near;
-    this.compositeMat.uniforms.uCameraFar.value = camera.far;
-    this.compositeMat.uniforms.uKuwahara.value = kuwahara;
-    this.compositeMat.uniforms.uDiffusion.value = diffusion;
-    this.compositeMat.uniforms.uHalation.value = halation;
-    this.compositeMat.uniforms.uExtraGrain.value = extraGrain;
-    this.compositeMat.uniforms.uChromatic.value = chromatic;
-    this.compositeMat.uniforms.uInkLines.value = inkLines;
 
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.compositeScene, this.fsCamera);
   }
 
   dispose() {
-    this.sceneRT?.depthTexture?.dispose();
     this.sceneRT?.dispose();
     this.bloomRT?.dispose();
     this.dofRT?.dispose();
