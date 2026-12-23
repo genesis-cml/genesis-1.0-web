@@ -642,7 +642,7 @@ export function createGhibliMaterial({
 
         float step1 = smoothstep(uTerminator - uSoftness, uTerminator + uSoftness, halfLambert);
         float step2 = smoothstep(uTerminator + 0.16 - uSoftness, uTerminator + 0.16 + uSoftness, halfLambert);
-        float toonBand = mix(0.60, 1.0, step1 * 0.66 + step2 * 0.34) * shadowMod;
+        float toonBand = mix(0.46, 1.0, step1 * 0.66 + step2 * 0.34) * shadowMod;
 
         vec3 tintedLight = mix(uShadowTint, uWarmTint, step1);
         reflectedLight.directDiffuse += directLight.color * toonBand * tintedLight * BRDF_Lambert(material.diffuseColor);
