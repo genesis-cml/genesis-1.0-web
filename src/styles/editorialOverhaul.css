@@ -1264,6 +1264,43 @@ textarea:focus-visible {
   color: var(--ed-ink-soft) !important;
 }
 
+/* Desktop panoramic Tracks layout inside the wide 3D scroll parchment (larger typography + 2-column grid!) */
+@media (min-width: 761px) {
+  .world-panel.is-scroll-stand.is-domains .world-panel-scroll {
+    padding: 18px 26px 24px !important;
+  }
+  .world-panel.is-scroll-stand .kj-head-title {
+    font-size: 2.2rem !important;
+  }
+  .world-panel.is-scroll-stand .kj-head-hint {
+    font-size: 0.94rem !important;
+  }
+  .world-panel.is-scroll-stand .kakejiku-rack {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px 24px !important;
+  }
+  .world-panel.is-scroll-stand .kakejiku-scroll {
+    padding: 14px 10px !important;
+    border-bottom: 1px solid rgba(112, 82, 48, 0.26) !important;
+  }
+  .world-panel.is-scroll-stand .kakejiku-scroll:last-child {
+    grid-column: 1 / -1;
+  }
+  .world-panel.is-scroll-stand .kj-title {
+    font-size: 1.24rem !important;
+    margin-bottom: 4px !important;
+  }
+  .world-panel.is-scroll-stand .kj-tagline {
+    font-size: 0.95rem !important;
+    line-height: 1.5 !important;
+  }
+  .world-panel.is-scroll-stand .kj-cue {
+    font-size: 0.84rem !important;
+    margin-top: 8px !important;
+  }
+}
+
 /* Mobile printed-on-parchment adjustments */
 @media (max-width: 760px) {
   .world-panel.is-scroll-stand .merged-hub-tabs {

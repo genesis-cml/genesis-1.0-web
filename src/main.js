@@ -2068,12 +2068,12 @@ if (renderer) {
       }
     }
 
-    // Mobile Post-Unfurl Smooth Zoom-In:
-    //   - On 'idle': smoothly zoom in so the parchment fills the phone screen.
+    // Post-Unfurl Smooth Zoom-In (BOTH Mobile & PC — slightly less tight on PC so the wooden stand still frames the parchment!):
+    //   - On 'idle': smoothly zoom in once the scroll finishes unfurling so the printed UI is large & crisp!
     //   - On 'fading-out': FREEZE zoom in place (NEVER back off or zoom out before leaving!).
     //   - On 'moving': walkOriginPos already captured the zoomed-in pose -> zero backoff, direct forward glide!
     const curStationObj = STATIONS[activeStationIdx];
-    if (isMobileDevice && !exploreMode && introPhase === 'done') {
+    if (!exploreMode && introPhase === 'done') {
       if (transitionPhase === 'idle' && curStationObj?.scrollStand) {
         mobileZoomBlend += (1 - mobileZoomBlend) * (1 - Math.exp(-4.4 * dt));
       } else if (transitionPhase === 'fading-out') {
@@ -2088,9 +2088,10 @@ if (renderer) {
     if (mobileZoomBlend > 0.002 && curStationObj?.scrollStand) {
       const stand = scrollStands.standsById.get(curStationObj.id);
       if (stand) {
-        const zoomDist = 5.25;
+        // Mobile: 5.25m (full-screen tight reading); PC: 5.85m (almost same close zoom, keeps stand & village gently visible!)
+        const zoomDist = isMobileDevice ? 5.25 : 5.85;
         const zoomPosX = curStationObj.panelPos[0] + stand.frontNormal.x * zoomDist;
-        const zoomPosY = curStationObj.panelPos[1] - 0.08;
+        const zoomPosY = curStationObj.panelPos[1] - (isMobileDevice ? 0.08 : 0.04);
         const zoomPosZ = curStationObj.panelPos[2] + stand.frontNormal.z * zoomDist;
         camPos.x = THREE.MathUtils.lerp(camPos.x, zoomPosX, mobileZoomBlend);
         camPos.y = THREE.MathUtils.lerp(camPos.y, zoomPosY, mobileZoomBlend);
