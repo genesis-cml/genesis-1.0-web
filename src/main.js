@@ -2209,8 +2209,12 @@ if (renderer) {
       camPos.y += Math.cos(t * 53.0) * potState.shakeAmp * 0.75;
     }
 
+    const potPlaqueEl = document.querySelector('#prize-pot .pot-jackpot-plaque');
+    if (potPlaqueEl) {
+      potPlaqueEl.style.opacity = isPotStation && !treasuryPrizesOpen ? potState.counterAlpha.toFixed(3) : '0';
+    }
     if (potCounterEl && isPotStation) {
-      // Exact 1:1 sync with 3-phase cash flow (slow-mo -> rapid surge -> gentle final sprinkle!)
+      // Exact 1:1 sync with 3-phase cash flow — counter appears & counts ONLY after cash touches the cube!
       const p = potState.fillProgress;
       const val = potState.isFinished ? 100000 : Math.min(99950, Math.floor(p * 100000));
       if (val !== lastDisplayedPool) {

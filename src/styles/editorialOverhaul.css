@@ -1424,7 +1424,8 @@ textarea:focus-visible {
 .track-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 120;
+  pointer-events: auto !important;
   display: grid;
   place-items: center;
   padding: 20px;

@@ -374,7 +374,7 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
       tStart: Math.max(0, tStart),
       fallDur,
       spawnX: landX * 0.55 + (rand() - 0.5) * 1.6,
-      spawnY: 8.5 + rand() * 4.5,
+      spawnY: 12.2 + rand() * 4.5,
       spawnZ: landZ * 0.55 + (rand() - 0.5) * 1.2,
       landX,
       landY: Math.min(2.74, landY),
@@ -395,6 +395,9 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
   let simTime = 0;
   let tiltBoost = 0;
   let fillProgress = 0;
+  let hasTouchedCube = false;
+  let touchSimTime = 0;
+  let counterAlpha = 0;
   let isFinished = false;
   let lastRenderedSimTime = -1;
 
@@ -402,6 +405,9 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
     pourWallElapsed = 0;
     simTime = 0;
     fillProgress = 0;
+    hasTouchedCube = false;
+    touchSimTime = 0;
+    counterAlpha = 0;
     isFinished = false;
     lastRenderedSimTime = -1;
     if (stackInstanced) {
@@ -432,7 +438,7 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
       group.visible = false;
       potScanUniforms.uPotScanActive.value = 1.0;
       potScanUniforms.uPotScanWave.value = -2.2;
-      return { tiltBoost: 0, fillProgress: 0, shakeAmp: 0, isFinished: false };
+      return { tiltBoost: 0, fillProgress: 0, shakeAmp: 0, isFinished: false, counterAlpha: 0 };
     }
 
     group.visible = true;
@@ -458,49 +464,67 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
     if (isActive && scanProgress >= 0.92) {
       pourWallElapsed += dt;
 
-      // NO initial normal speed! Starts IMMEDIATELY in dramatic slow-mo (0.30x) -> surges rapidly (1.32x) -> tapers on final sprinkle!
-      let timeScale = 0.30;
-      if (pourWallElapsed < 0.95) {
-        timeScale = 0.30;
-      } else if (pourWallElapsed < 2.25) {
-        const u = (pourWallElapsed - 0.95) / 1.30;
+      // Exact 3-Stage Cash Drop Speed Curve:
+      //   1. Overhead Entry (0.00s -> 0.42s): drops from ABOVE top of camera at natural NORMAL speed (1.05x)
+      //   2. Mid-Air Slow-Mo (0.42s -> 1.48s): right between top of camera & cube rim, eases into SLOW-MO (0.26x)
+      //   3. Rapid Avalanche (1.48s -> 2.65s+): surges rapidly (1.38x) filling the cube, then gently tapers on sprinkle!
+      let timeScale = 1.05;
+      if (pourWallElapsed < 0.36) {
+        timeScale = 1.05;
+      } else if (pourWallElapsed < 0.62) {
+        const u = (pourWallElapsed - 0.36) / 0.26;
         const ease = u * u * (3 - 2 * u);
-        timeScale = 0.30 + 1.02 * ease; // 0.30x -> 1.32x rapid surge!
+        timeScale = 1.05 - 0.79 * ease; // 1.05x -> 0.26x mid-air slow-mo!
+      } else if (pourWallElapsed < 1.48) {
+        timeScale = 0.26;
+      } else if (pourWallElapsed < 2.55) {
+        const u = (pourWallElapsed - 1.48) / 1.07;
+        const ease = u * u * (3 - 2 * u);
+        timeScale = 0.26 + 1.12 * ease; // 0.26x -> 1.38x rapid surge!
       } else {
-        timeScale = 1.32;
+        timeScale = 1.38;
       }
 
       if (!isFinished) {
         simTime = Math.min(physDuration, simTime + dt * timeScale);
-        // True 3-phase cash-flow progress curve:
-        //   - Early slow-mo (u: 0 -> 0.14): climbs slowly
-        //   - Main avalanche surge (u: 0.14 -> 0.72): rockets up rapidly matching the torrent of stacks
-        //   - Final sprinkle (u: 0.72 -> 1.00): tapers smoothly & slowly as the last bills settle into ₹1,00,000!
-        const uSim = THREE.MathUtils.clamp(simTime / Math.max(0.01, physDuration), 0, 1);
-        if (uSim <= 0.72) {
-          const tMain = uSim / 0.72;
-          // Smoothly ramps from slow initial trickle to rapid avalanche surge -> reaches 0.91 at end of torrent
-          fillProgress = 0.91 * Math.pow(tMain, 1.18);
+
+        if (hasTouchedCube) {
+          counterAlpha = Math.min(1, counterAlpha + dt * 3.4);
+          const span = Math.max(0.1, physDuration - touchSimTime);
+          const uSim = THREE.MathUtils.clamp((simTime - touchSimTime) / span, 0, 1);
+          if (uSim <= 0.72) {
+            const tMain = uSim / 0.72;
+            fillProgress = 0.91 * Math.pow(tMain, 1.18);
+          } else {
+            const tSprinkle = (uSim - 0.72) / 0.28;
+            const easedSprinkle = 1 - Math.pow(1 - tSprinkle, 2.4);
+            fillProgress = 0.91 + 0.09 * easedSprinkle;
+          }
+          if (simTime < physDuration * 0.80) {
+            shakeAmp = 0.024 * (0.35 + 0.65 * (timeScale / 1.38));
+          }
         } else {
-          // Final sprinkle phase: decelerating ease-out curve from 0.91 -> 1.00!
-          const tSprinkle = (uSim - 0.72) / 0.28;
-          const easedSprinkle = 1 - Math.pow(1 - tSprinkle, 2.4);
-          fillProgress = 0.91 + 0.09 * easedSprinkle;
+          fillProgress = 0;
         }
 
-        if (simTime > 0.25 && simTime < physDuration * 0.78) {
-          shakeAmp = 0.024 * (0.35 + 0.65 * (timeScale / 1.32));
-        }
         if (simTime >= physDuration) {
           isFinished = true;
+          hasTouchedCube = true;
+          counterAlpha = 1;
           fillProgress = 1.0;
         }
       } else {
+        counterAlpha = 1;
         fillProgress = 1.0;
       }
 
       if (Math.abs(simTime - lastRenderedSimTime) > 0.0004) {
         lastRenderedSimTime = simTime;
+
+        // Smooth overhead entry lift so stacks ALWAYS spawn strictly ABOVE the top of the camera view
+        // and fall cleanly down through the frame before hitting the glass cube!
+        const entryFrac = THREE.MathUtils.clamp(1.0 - simTime / 0.68, 0, 1);
+        const overheadLift = entryFrac * entryFrac * 7.6;
 
         // 1. Play back 520 real Blender Bullet rigid-body cash stacks (lerp pos + slerp quat!)
         if (stackInstanced && physData && physNumKf > 1) {
@@ -519,8 +543,12 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
 
             const y0 = physData[o0 + 1] * 0.001;
             const y1 = physData[o1 + 1] * 0.001;
-            const py = y0 + (y1 - y0) * alpha;
-            if (py > 11.2) {
+            const py = y0 + (y1 - y0) * alpha + overheadLift;
+            if (!hasTouchedCube && py <= 2.75) {
+              hasTouchedCube = true;
+              touchSimTime = simTime;
+            }
+            if (py > 15.8) {
               stackInstanced.setMatrixAt(i, zeroMat);
               continue;
             }
@@ -582,7 +610,7 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
       }
     }
 
-    return { tiltBoost, fillProgress, shakeAmp, isFinished };
+    return { tiltBoost, fillProgress, shakeAmp, isFinished, counterAlpha };
   }
 
   return { group, setActive, resetRain, update };

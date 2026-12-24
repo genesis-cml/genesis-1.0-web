@@ -669,6 +669,8 @@ function bindDomains(section, signal) {
   const modalContent = modalBackdrop.querySelector('.track-modal-content');
   const modalCloseBtn = modalBackdrop.querySelector('.track-modal-close');
 
+  let modalOpenedAt = 0;
+
   const closeModal = () => {
     modalBackdrop.classList.remove('is-open');
     modalBackdrop.hidden = true;
@@ -692,14 +694,20 @@ function bindDomains(section, signal) {
       <ul class="track-modal-prompts">${promptsHtml}</ul>
       <div class="track-modal-tags">${tagsHtml}</div>
     `;
+    modalOpenedAt = performance.now();
     modalBackdrop.hidden = false;
     requestAnimationFrame(() => modalBackdrop.classList.add('is-open'));
   };
 
-  modalCloseBtn?.addEventListener('click', closeModal, { signal });
+  modalCloseBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeModal();
+  }, { signal });
   modalBackdrop.addEventListener(
     'pointerdown',
     (e) => {
+      // Ignore synthetic/same-tap events within 220ms of opening so the opening tap NEVER closes the modal!
+      if (performance.now() - modalOpenedAt < 220) return;
       if (!modalCard.contains(e.target)) closeModal();
     },
     { signal }
@@ -712,17 +720,17 @@ function bindDomains(section, signal) {
     { signal }
   );
 
-  let lastTouchEndTs = 0;
   let touchDragMoved = false;
   let touchStartX = 0;
   let touchStartY = 0;
   let touchStartTs = 0;
 
-  // Mobile scroll-safe tap gesture guard:
-  // If finger moves >= 10px (scrolling/swiping), NEVER open the modal!
-  rack.addEventListener(
+  // Document-level delegation ensures clicks/taps work 100% reliably inside CSS3DRenderer on BOTH Mobile & PC!
+  document.addEventListener(
     'touchstart',
     (e) => {
+      const card = e.target?.closest?.('.kakejiku-scroll');
+      if (!card) return;
       const t = e.touches[0];
       if (!t) return;
       touchStartX = t.clientX;
@@ -733,46 +741,45 @@ function bindDomains(section, signal) {
     { signal, passive: true }
   );
 
-  rack.addEventListener(
+  document.addEventListener(
     'touchmove',
     (e) => {
+      if (touchDragMoved) return;
       const t = e.touches[0];
       if (!t) return;
-      if (Math.abs(t.clientX - touchStartX) >= 10 || Math.abs(t.clientY - touchStartY) >= 10) {
+      if (Math.abs(t.clientX - touchStartX) >= 12 || Math.abs(t.clientY - touchStartY) >= 12) {
         touchDragMoved = true;
       }
     },
     { signal, passive: true }
   );
 
-  rack.addEventListener(
+  document.addEventListener(
     'touchend',
     (e) => {
-      lastTouchEndTs = performance.now();
-      if (touchDragMoved || lastTouchEndTs - touchStartTs > 360) return;
-      const card = e.target.closest('.kakejiku-scroll');
-      if (!card || !rack.contains(card)) return;
+      const card = e.target?.closest?.('.kakejiku-scroll');
+      if (!card || touchDragMoved || performance.now() - touchStartTs > 420) return;
       openModalForDomain(card.dataset.domainId);
     },
     { signal, passive: true }
   );
 
-  rack.addEventListener(
+  document.addEventListener(
     'click',
     (e) => {
-      if (performance.now() - lastTouchEndTs < 450) return;
-      const card = e.target.closest('.kakejiku-scroll');
-      if (!card || !rack.contains(card)) return;
+      const card = e.target?.closest?.('.kakejiku-scroll');
+      if (!card) return;
+      if (performance.now() - modalOpenedAt < 280) return;
       openModalForDomain(card.dataset.domainId);
     },
     { signal }
   );
 
-  rack.addEventListener(
+  document.addEventListener(
     'keydown',
     (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
-      const card = e.target.closest('.kakejiku-scroll');
+      const card = e.target?.closest?.('.kakejiku-scroll');
       if (!card) return;
       e.preventDefault();
       openModalForDomain(card.dataset.domainId);
