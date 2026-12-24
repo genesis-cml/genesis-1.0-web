@@ -1,0 +1,742 @@
+/* Hallmark v2.0.0 · Custom Modern Japanese Editorial System (Kenya Hara / MUJI + Emil Design Eng)
+ * Critique: Eliminates nested card-in-card boomer UI, sci-fi cyan glows, and boxed overlays over 3D.
+ * Zero 3D/camera/renderer rules — pure typography, surfaces, spacing, and tactile micro-motion.
+ */
+
+:root {
+  --ed-ink: #181512;
+  --ed-ink-soft: #4e463d;
+  --ed-ink-muted: #786e62;
+  --ed-washi: #f5eee0;
+  --ed-washi-surface: rgba(247, 241, 229, 0.92);
+  --ed-hairline: rgba(24, 21, 18, 0.13);
+  --ed-hairline-strong: rgba(24, 21, 18, 0.26);
+  --ed-hover: rgba(24, 21, 18, 0.042);
+  --ed-vermilion: #b53226;
+  --ed-vermilion-deep: #8f241b;
+  --ed-vermilion-tint: rgba(181, 50, 38, 0.08);
+  --ed-gold: #9a712a;
+  --ed-ivory: #fbf7ee;
+  --ed-font-display: 'Shippori Mincho', Georgia, serif;
+  --ed-font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --ed-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ed-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+html,
+body {
+  overflow-x: clip;
+  font-family: var(--ed-font-body);
+  color: var(--ed-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Global tactile press & instant focus ring (Emil Design Eng + Hallmark Floor) */
+button,
+a {
+  transition: transform 160ms var(--ed-ease-out), opacity 180ms var(--ed-ease-out), color 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+button:active,
+a:active {
+  transform: scale(0.97);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--ed-vermilion);
+  outline-offset: 2px;
+}
+
+/* ---- Kill all legacy floating station badges & pulsing sci-fi status dots ---- */
+.world-panel-badge,
+.v1-eyebrow-dot,
+.srj-eyebrow-dot,
+.pq-eyebrow-dot {
+  display: none !important;
+}
+
+/* ==========================================================================
+   STATION 01 · HERO (Open-Air Editorial Inside Crimson Torii — ZERO heavy box!)
+   ========================================================================== */
+.world-panel.is-hero .world-panel-scroll {
+  overflow: visible !important;
+}
+
+#hero.hero {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+#hero .hero-editorial {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 18px 20px 14px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+#hero .hero-editorial::before,
+#hero .hero-editorial::after {
+  display: none !important;
+}
+
+#hero .logo {
+  width: min(280px, 86%) !important;
+  height: auto;
+  filter: drop-shadow(0 12px 28px rgba(18, 14, 10, 0.28));
+}
+
+#hero .tag {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  font-family: var(--ed-font-display) !important;
+  font-size: 1.08rem !important;
+  font-weight: 700 !important;
+  font-style: normal !important;
+  letter-spacing: 0.02em;
+  line-height: 1.45;
+  color: var(--ed-ivory) !important;
+  text-wrap: balance;
+  text-shadow: 0 2px 16px rgba(18, 12, 8, 0.72), 0 1px 4px rgba(18, 12, 8, 0.58) !important;
+}
+
+#hero .cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+#hero .btn-vermilion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 24px;
+  border-radius: 999px;
+  background: var(--ed-vermilion);
+  color: var(--ed-ivory);
+  font-family: var(--ed-font-body);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  border: none;
+  box-shadow: 0 10px 26px rgba(143, 36, 27, 0.34);
+}
+
+#hero .btn-vermilion:hover {
+  background: var(--ed-vermilion-deep);
+  transform: translateY(-1px);
+}
+
+.btn-editorial-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 2px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-family: var(--ed-font-body);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ed-ivory) !important;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(251, 247, 238, 0.65) !important;
+  text-shadow: 0 2px 14px rgba(18, 12, 8, 0.75) !important;
+}
+
+.btn-editorial-link:hover {
+  color: #ffe8b0 !important;
+  border-color: #ffe8b0 !important;
+}
+
+#hero .scroll {
+  margin-top: 4px;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  font-family: var(--ed-font-body);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(251, 247, 238, 0.88) !important;
+  text-decoration: none;
+  text-transform: none;
+  text-shadow: 0 2px 14px rgba(18, 12, 8, 0.75) !important;
+}
+
+/* ==========================================================================
+   STATION 03 · SHOGUNATE TREASURY (Pure Floating Awwwards Number — ZERO Box!)
+   ========================================================================== */
+#prize-pot.prize-pot-sec {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+#prize-pot .pot-jackpot-plaque {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 12px 16px !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+#prize-pot .pot-jackpot-plaque::before,
+#prize-pot .pot-jackpot-plaque::after {
+  display: none !important;
+}
+
+#prize-pot .pot-counter {
+  font-family: var(--ed-font-display) !important;
+  font-size: clamp(3.8rem, 7.2vw, 6.2rem) !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: -0.02em !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--ed-ivory) !important;
+  background: none !important;
+  -webkit-text-fill-color: var(--ed-ivory) !important;
+  text-shadow:
+    0 4px 24px rgba(18, 12, 8, 0.56),
+    0 2px 6px rgba(18, 12, 8, 0.42) !important;
+  transition: transform 280ms var(--ed-ease-out), text-shadow 280ms var(--ed-ease-out);
+}
+
+#prize-pot .pot-counter.is-jackpot {
+  color: #ffe9b3 !important;
+  -webkit-text-fill-color: #ffe9b3 !important;
+  transform: scale(1.04);
+  text-shadow:
+    0 6px 32px rgba(166, 118, 36, 0.62),
+    0 2px 10px rgba(18, 12, 8, 0.55) !important;
+}
+
+#prize-pot .pot-sub {
+  margin: 0 !important;
+  font-family: var(--ed-font-body) !important;
+  font-size: 0.9rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: none !important;
+  color: var(--ed-ivory) !important;
+  text-shadow: 0 2px 14px rgba(18, 12, 8, 0.65) !important;
+}
+
+#prize-pot .pot-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 6px;
+}
+
+.pot-ghost-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 6px 2px;
+  font-family: var(--ed-font-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: rgba(251, 247, 238, 0.92);
+  border-bottom: 1px solid rgba(251, 247, 238, 0.45);
+  cursor: pointer;
+  text-shadow: 0 2px 12px rgba(18, 12, 8, 0.72);
+}
+
+.pot-ghost-btn:hover {
+  color: var(--ed-ivory);
+  border-color: var(--ed-ivory);
+}
+
+.pot-ghost-btn.is-accent {
+  color: #ffe8b0;
+  border-color: rgba(255, 232, 176, 0.65);
+}
+
+/* Treasury Inline Prize Breakdown Folio */
+#prize-pot .treasury-prizes-wrap {
+  background: var(--ed-washi-surface);
+  border: 1px solid var(--ed-hairline);
+  border-radius: 16px;
+  padding: 26px 32px 28px;
+  box-shadow: 0 24px 64px rgba(20, 15, 10, 0.22);
+  animation: ed-enter 280ms var(--ed-ease-out) both;
+}
+
+.treasury-back-bar {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ed-hairline);
+}
+
+.treasury-back-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 4px 0;
+  font-family: var(--ed-font-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ed-ink-soft);
+  text-transform: none;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+}
+
+.treasury-back-btn:hover {
+  color: var(--ed-vermilion);
+}
+
+/* ==========================================================================
+   STATION 02 · BUILD TRACKS (Refined Floating Kakejiku Scrolls)
+   ========================================================================== */
+.kakejiku-stage-head {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 6px 12px 12px !important;
+  margin-bottom: 18px !important;
+}
+
+.kj-head-kicker {
+  font-family: var(--ed-font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--ed-ivory);
+  text-shadow: 0 2px 12px rgba(18, 12, 8, 0.58);
+}
+
+.kj-head-title {
+  color: var(--ed-ivory) !important;
+  text-shadow: 0 4px 22px rgba(18, 12, 8, 0.56);
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.kj-head-hint {
+  font-family: var(--ed-font-body) !important;
+  font-style: normal !important;
+  font-size: 0.86rem !important;
+  font-weight: 500 !important;
+  color: rgba(251, 247, 238, 0.88) !important;
+  text-shadow: 0 2px 12px rgba(18, 12, 8, 0.58);
+}
+
+.kj-desc {
+  font-family: var(--ed-font-body) !important;
+  font-size: 0.94rem !important;
+  font-weight: 500 !important;
+  line-height: 1.55 !important;
+  color: var(--ed-ink) !important;
+}
+
+.kj-sublabel {
+  text-transform: none !important;
+  letter-spacing: 0.02em !important;
+  font-size: 0.78rem !important;
+}
+
+.kj-tag {
+  border-radius: 999px !important;
+  border: 1px solid var(--ed-hairline) !important;
+  background: transparent !important;
+  color: var(--ed-ink-soft) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+}
+
+/* ==========================================================================
+   STATIONS 03b, 04, 05, 06 · SINGLE SERENE ARCHITECTURAL FOLIO (ZERO Card-in-Card!)
+   ========================================================================== */
+.merged-hub.panel,
+#prizes.v1-section {
+  background: var(--ed-washi-surface) !important;
+  border: 1px solid var(--ed-hairline) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 24px 64px rgba(20, 15, 10, 0.20) !important;
+  color: var(--ed-ink) !important;
+  font-family: var(--ed-font-body) !important;
+  padding: clamp(22px, 3vw, 36px) clamp(22px, 3.4vw, 40px) !important;
+  overflow: visible !important;
+}
+
+#prizes.v1-section {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.v1-section::before,
+.srj-section::before,
+.pq-section::before {
+  display: none !important;
+}
+
+/* Crisp Editorial Underline Tabs (Replaces Chunky Pills) */
+.merged-hub-tabs {
+  justify-content: flex-start !important;
+  gap: 24px !important;
+  margin-bottom: 24px !important;
+  padding-bottom: 0 !important;
+  border-bottom: 1px solid var(--ed-hairline) !important;
+}
+
+.merged-hub-tab {
+  position: relative;
+  border: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  padding: 8px 0 12px !important;
+  font-family: var(--ed-font-body) !important;
+  font-size: 0.92rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em !important;
+  color: var(--ed-ink-muted) !important;
+  box-shadow: none !important;
+}
+
+.merged-hub-tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--ed-vermilion);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 220ms var(--ed-ease-out);
+}
+
+.merged-hub-tab:hover {
+  color: var(--ed-ink) !important;
+}
+
+.merged-hub-tab.is-active {
+  color: var(--ed-ink) !important;
+}
+
+.merged-hub-tab.is-active::after {
+  transform: scaleX(1);
+}
+
+.merged-hub-pane.is-active {
+  animation: ed-enter 240ms var(--ed-ease-out) both;
+}
+
+/* Unified Headings & Copy — Kill Orbitron/Rajdhani/Cyan Glows Everywhere */
+.v1-section,
+.srj-section,
+.pq-section,
+#dashboard,
+#organizers {
+  --v1-cyan: var(--ed-vermilion);
+  --v1-ink: var(--ed-ink);
+  --v1-text: var(--ed-ink);
+  --v1-muted: var(--ed-ink-soft);
+  --v1-border: var(--ed-hairline);
+  --v1-surface: transparent;
+  --v1-card: transparent;
+  font-family: var(--ed-font-body) !important;
+  color: var(--ed-ink) !important;
+}
+
+.v1-eyebrow,
+.srj-eyebrow,
+.pq-eyebrow {
+  display: inline-block !important;
+  padding: 0 !important;
+  margin: 0 0 6px !important;
+  background: transparent !important;
+  border: none !important;
+  font-family: var(--ed-font-body) !important;
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em !important;
+  text-transform: none !important;
+  color: var(--ed-vermilion) !important;
+  text-shadow: none !important;
+}
+
+.v1-section h2,
+.srj-section h2,
+.pq-section h2,
+.merged-hub h2 {
+  font-family: var(--ed-font-display) !important;
+  font-size: clamp(1.85rem, 3vw, 2.5rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.15 !important;
+  color: var(--ed-ink) !important;
+  text-shadow: none !important;
+  text-wrap: balance;
+  margin: 0 0 8px !important;
+}
+
+.v1-lead,
+.srj-lead,
+.pq-lead {
+  font-family: var(--ed-font-body) !important;
+  font-size: 0.96rem !important;
+  font-weight: 400 !important;
+  line-height: 1.6 !important;
+  color: var(--ed-ink-soft) !important;
+  text-wrap: pretty;
+}
+
+/* ---- KILL NESTED CARD BACKGROUNDS -> CLEAN HAIRLINE EDITORIAL ROWS! ---- */
+.v1-glow-card,
+.v1-prize-card,
+.v1-bounty-card,
+.v1-rule-card,
+.v1-milestone,
+.v1-faq-item,
+.v1-checklist-box,
+.v1-coming-soon-banner,
+.v1-spotlight,
+.srj-card,
+.srj-tier,
+.srj-notice,
+.pq-card,
+.pq-panel,
+.pq-stat-card {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-top: 1px solid var(--ed-hairline) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--ed-ink) !important;
+  padding: 16px 6px !important;
+  transition: background-color 180ms ease, border-color 180ms ease !important;
+}
+
+.v1-glow-card:hover,
+.v1-prize-card:hover,
+.v1-milestone:hover,
+.v1-faq-item:hover,
+.srj-card:hover {
+  background: var(--ed-hover) !important;
+  transform: none !important;
+}
+
+/* Selected / Active states use clean vermilion top rule instead of glowing neon boxes */
+.v1-prize-card.is-selected,
+.v1-milestone.is-active {
+  border-top: 2px solid var(--ed-vermilion) !important;
+  background: var(--ed-vermilion-tint) !important;
+}
+
+/* Prize Pool Editorial Typography */
+.v1-prize-amount {
+  font-family: var(--ed-font-display) !important;
+  font-size: clamp(2rem, 3.4vw, 2.75rem) !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--ed-ink) !important;
+  text-shadow: none !important;
+}
+
+.v1-prize-card.is-first .v1-prize-amount {
+  color: var(--ed-vermilion) !important;
+}
+
+.v1-prize-rank,
+.v1-phase,
+.v1-rule-cat {
+  font-family: var(--ed-font-body) !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em !important;
+  text-transform: none !important;
+  color: var(--ed-ink-muted) !important;
+}
+
+.v1-prize-label,
+.v1-milestone-title,
+.v1-faq-trigger,
+.v1-rule-title {
+  font-family: var(--ed-font-display) !important;
+  font-size: 1.08rem !important;
+  font-weight: 700 !important;
+  color: var(--ed-ink) !important;
+}
+
+.v1-faq-answer p,
+.v1-milestone-summary,
+.v1-rule-body,
+.v1-spotlight p {
+  font-family: var(--ed-font-body) !important;
+  font-size: 0.92rem !important;
+  line-height: 1.6 !important;
+  color: var(--ed-ink-soft) !important;
+}
+
+/* Clean Minimal Controls & Tags (No clunky pill clutter) */
+.v1-pill-btn,
+.v1-tab,
+.srj-btn,
+.pq-btn,
+.pq-team-btn {
+  font-family: var(--ed-font-body) !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em !important;
+  text-transform: none !important;
+  color: var(--ed-ink) !important;
+  background: transparent !important;
+  border: 1px solid var(--ed-hairline-strong) !important;
+  border-radius: 999px !important;
+  padding: 7px 16px !important;
+  box-shadow: none !important;
+}
+
+.v1-pill-btn:hover,
+.v1-tab:hover,
+.srj-btn:hover,
+.pq-btn:hover {
+  border-color: var(--ed-vermilion) !important;
+  color: var(--ed-vermilion) !important;
+  background: var(--ed-vermilion-tint) !important;
+  transform: none !important;
+}
+
+.v1-tab.is-active,
+.v1-tab[aria-selected='true'],
+.srj-btn-primary,
+.pq-btn-primary,
+.pq-team-btn.is-active {
+  background: var(--ed-vermilion) !important;
+  border-color: var(--ed-vermilion) !important;
+  color: var(--ed-ivory) !important;
+}
+
+.v1-tag,
+.v1-tba-pill,
+.v1-cs-badge {
+  background: transparent !important;
+  border: 1px solid var(--ed-hairline) !important;
+  color: var(--ed-ink-soft) !important;
+  font-family: var(--ed-font-body) !important;
+  font-size: 0.74rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  padding: 3px 10px !important;
+  border-radius: 999px !important;
+}
+
+/* Clean Editorial Form Inputs (Sponsors Partner Form, Team Portal, Organizers) */
+.merged-hub input,
+.merged-hub textarea,
+.merged-hub select {
+  background: rgba(255, 253, 248, 0.78) !important;
+  border: 1px solid var(--ed-hairline-strong) !important;
+  border-radius: 8px !important;
+  color: var(--ed-ink) !important;
+  font-family: var(--ed-font-body) !important;
+  font-size: 0.92rem !important;
+  padding: 10px 12px !important;
+  box-shadow: none !important;
+}
+
+.merged-hub input::placeholder,
+.merged-hub textarea::placeholder {
+  color: var(--ed-ink-muted) !important;
+}
+
+/* Progress track & checklist in Guidelines */
+.v1-progress-track {
+  background: var(--ed-hairline) !important;
+  height: 3px !important;
+}
+
+.v1-progress-bar {
+  background: var(--ed-vermilion) !important;
+  box-shadow: none !important;
+}
+
+.v1-check-item {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid var(--ed-hairline) !important;
+  border-radius: 0 !important;
+  color: var(--ed-ink) !important;
+}
+
+.v1-check-box {
+  border-color: var(--ed-hairline-strong) !important;
+  color: var(--ed-vermilion) !important;
+}
+
+/* Subtle, crisp editorial entrance animation (Emil Kowalski: scale(0.97), never scale(0)!) */
+@keyframes ed-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .merged-hub-pane.is-active,
+  #prize-pot .treasury-prizes-wrap {
+    animation: none !important;
+  }
+  button,
+  a {
+    transition: none !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .merged-hub.panel,
+  #prize-pot .treasury-prizes-wrap {
+    padding: 18px 16px 20px !important;
+    border-radius: 14px !important;
+  }
+  .merged-hub-tabs {
+    gap: 16px !important;
+    margin-bottom: 16px !important;
+  }
+  #prize-pot .pot-counter {
+    font-size: 3.6rem !important;
+  }
+}

@@ -28,6 +28,7 @@ import { QualityManager } from './utils/qualityManager.js';
 import { soundEngine } from './utils/soundEngine.js';
 import { DotFieldManager } from './utils/dotFieldUi.js';
 import { decorateWashiPaper } from './utils/washiBotanicals.js';
+import './styles/editorialOverhaul.css';
 
 const dotFields = new DotFieldManager();
 
@@ -108,19 +109,10 @@ function mountPages() {
   const prizePotSec = document.getElementById('prize-pot');
   const prizesSec = document.getElementById('prizes');
   if (prizePotSec && prizesSec) {
-    const plaque = prizePotSec.querySelector('.pot-jackpot-plaque');
-    if (plaque) {
-      const openBtn = document.createElement('button');
-      openBtn.type = 'button';
-      openBtn.id = 'treasury-open-prizes-btn';
-      openBtn.className = 'treasury-prizes-toggle';
-      openBtn.textContent = 'View Prize Breakdown ↓';
-      plaque.appendChild(openBtn);
-    }
     const wrap = document.createElement('div');
     wrap.className = 'treasury-prizes-wrap';
     wrap.innerHTML =
-      '<div class="treasury-back-bar"><button type="button" id="treasury-back-pot-btn" class="treasury-back-btn">↑ Back to Treasure Pot</button></div>';
+      '<div class="treasury-back-bar"><button type="button" id="treasury-back-pot-btn" class="treasury-back-btn">Back to treasure pot</button></div>';
     wrap.appendChild(prizesSec);
     prizePotSec.appendChild(wrap);
   }
@@ -502,26 +494,24 @@ if (renderer && css3dContainer) {
     scrollBox.appendChild(secEl);
     wrapper.appendChild(scrollBox);
 
-    // Apply thick Japanese Khadi/Washi handmade paper texture + unique botanical variety per page
-    // (Domains uses 5 independent floating Kakejiku hanging scrolls with their own Washi sheets — NO outer box!)
+    // Apply thick Japanese Khadi/Washi handmade paper texture ONLY on the folio hubs (Handbook, Sponsors, Portal)!
+    // Hero, Domains (floating Kakejiku scrolls), and Treasury Pot (pure floating Awwwards number) stay open-air in 3D!
     const paperHost =
-      station.id === 'domains'
+      station.id === 'domains' || station.id === 'hero' || station.id === 'prize-pot'
         ? null
-        : station.id === 'hero'
-          ? secEl.querySelector('.hero-editorial')
-          : station.id === 'prize-pot'
-            ? secEl.querySelector('.pot-jackpot-plaque')
-            : secEl.matches('.panel, #dashboard, #organizers')
-              ? secEl
-              : secEl.querySelector('.panel, #dashboard, #organizers');
+        : secEl.matches('.panel, #dashboard, #organizers')
+          ? secEl
+          : secEl.querySelector('.panel, #dashboard, #organizers');
 
-    // Mount sleek integrated 4px RED scroll progress line directly on the TOP EDGE of the page box (or Domains floating header)
+    // Mount sleek integrated 4px RED scroll progress line directly on the TOP EDGE of the page box (or floating stage)
     let edgeBar = null;
     let edgeFill = null;
     const lineHost =
       station.id === 'domains'
         ? secEl.querySelector('.kakejiku-stage-head') || scrollBox
-        : paperHost || scrollBox;
+        : station.id === 'prize-pot'
+          ? secEl.querySelector('.treasury-prizes-wrap') || scrollBox
+          : paperHost || scrollBox;
     if (lineHost) {
       edgeBar = document.createElement('div');
       edgeBar.className = 'page-top-progress';
@@ -1403,42 +1393,107 @@ if (renderer) {
       loaderEl?.classList.add('done');
     });
 
-  // ---- Pointer Parallax (Desktop) & High-Sensitivity Zero-Waste Gyroscope 3D Parallax (Mobile) ----
+  // ---- Pointer Parallax (Desktop) & Bed-Safe Gimbal-Free Gyroscope Parallax (Mobile) ----
+  // Uses phone-local `devicemotion` rotationRate (ZERO Euler gimbal lock even lying upside-down in bed!)
+  // High sensitivity (responds to tiny wrist tilts) + Subtle refined amplitude (max ~0.34m — NEVER 5m!)
   const mouse = { x: 0, y: 0 };
-  const gyroRawSensor = { beta: 0, gamma: 0, hasSample: false };
+  const gyroAccum = { x: 0, y: 0 };
   const gyroSmooth = { x: 0, y: 0 };
   let gyroActive = false;
-  let gyroBaseBeta = null;
-  let gyroBaseGamma = null;
+  let gyroUsingMotion = false;
+  let lastMotionTs = 0;
 
-  // Ultra-lightweight 120Hz sensor listener: stores ONLY 2 raw numbers (zero math inside sensor interrupt!)
-  const onDeviceOrientation = (e) => {
-    if (e.beta == null || e.gamma == null) return;
-    gyroRawSensor.beta = e.beta;
-    gyroRawSensor.gamma = e.gamma;
-    gyroRawSensor.hasSample = true;
+  // Quaternion fallback for rare Android browsers that only expose deviceorientation (still gimbal-safe!)
+  const gyroQCur = new THREE.Quaternion();
+  const gyroQBase = new THREE.Quaternion();
+  const gyroQDelta = new THREE.Quaternion();
+  const gyroEulerTmp = new THREE.Euler(0, 0, 0, 'YXZ');
+  const gyroDeltaEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+  let gyroHasQuatBase = false;
+
+  const onDeviceMotion = (e) => {
+    const r = e.rotationRate;
+    if (!r || (r.alpha == null && r.beta == null && r.gamma == null)) return;
+    const now = performance.now();
+    const dtM = lastMotionTs ? Math.min(0.05, Math.max(0.001, (now - lastMotionTs) / 1000)) : 0.016;
+    lastMotionTs = now;
+
+    // Phone-local angular velocity (deg/s): works identically upright, sideways, or face-down in bed!
+    const angle = Number(screen.orientation?.angle ?? window.orientation ?? 0);
+    let rotYaw = r.beta || 0;   // rotating phone left/right around portrait vertical axis
+    let rotPitch = r.alpha || 0; // tilting phone top/bottom around portrait horizontal axis
+    if (angle === 90) {
+      rotYaw = r.alpha || 0;
+      rotPitch = -(r.beta || 0);
+    } else if (angle === -90 || angle === 270) {
+      rotYaw = -(r.alpha || 0);
+      rotPitch = r.beta || 0;
+    }
+
+    // Dead-zone 1.8 deg/s filters micro hand tremor while keeping tiny intentional tilts razor-responsive
+    if (Math.abs(rotYaw) < 1.8) rotYaw = 0;
+    if (Math.abs(rotPitch) < 1.8) rotPitch = 0;
+
+    // High sensitivity: just ~6–8° wrist tilt reaches full subtle parallax range [-1, 1]
+    gyroAccum.x = THREE.MathUtils.clamp(gyroAccum.x + (rotYaw * dtM) / 7.5, -1.25, 1.25);
+    gyroAccum.y = THREE.MathUtils.clamp(gyroAccum.y - (rotPitch * dtM) / 7.5, -1.25, 1.25);
+    gyroUsingMotion = true;
     gyroActive = true;
   };
 
-  if (isMobileDevice && typeof window !== 'undefined' && 'DeviceOrientationEvent' in window) {
-    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-      // iOS Safari 13+: request gyro permission cleanly on first user tap
+  const onDeviceOrientation = (e) => {
+    if (gyroUsingMotion) return; // prefer zero-gimbal-lock rotationRate whenever available!
+    if (e.alpha == null || e.beta == null || e.gamma == null) return;
+    const deg2rad = Math.PI / 180;
+    gyroEulerTmp.set(e.beta * deg2rad, e.alpha * deg2rad, -e.gamma * deg2rad, 'YXZ');
+    gyroQCur.setFromEuler(gyroEulerTmp);
+    if (!gyroHasQuatBase) {
+      gyroQBase.copy(gyroQCur);
+      gyroHasQuatBase = true;
+      return;
+    }
+    gyroQDelta.copy(gyroQBase).invert().multiply(gyroQCur);
+    gyroDeltaEuler.setFromQuaternion(gyroQDelta, 'YXZ');
+    // Slowly re-center quaternion baseline so any holding posture stays centered
+    gyroQBase.slerp(gyroQCur, 0.012);
+    const nx = THREE.MathUtils.clamp(-gyroDeltaEuler.z / 0.14, -1, 1);
+    const ny = THREE.MathUtils.clamp(gyroDeltaEuler.x / 0.14, -1, 1);
+    gyroAccum.x = Math.abs(nx) < 0.04 ? 0 : nx;
+    gyroAccum.y = Math.abs(ny) < 0.04 ? 0 : ny;
+    gyroActive = true;
+  };
+
+  if (isMobileDevice && typeof window !== 'undefined') {
+    const attachSensors = () => {
+      if ('DeviceMotionEvent' in window) {
+        window.addEventListener('devicemotion', onDeviceMotion, { passive: true });
+      }
+      if ('DeviceOrientationEvent' in window) {
+        window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
+      }
+    };
+    const needsIosPerm =
+      (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') ||
+      (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function');
+    if (needsIosPerm) {
       const requestIosGyro = () => {
-        DeviceOrientationEvent.requestPermission()
-          .then((res) => {
-            if (res === 'granted') {
-              window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
-            }
-          })
-          .catch(() => {});
+        const reqs = [];
+        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+          reqs.push(DeviceMotionEvent.requestPermission().catch(() => 'denied'));
+        }
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          reqs.push(DeviceOrientationEvent.requestPermission().catch(() => 'denied'));
+        }
+        Promise.all(reqs).then((res) => {
+          if (res.includes('granted')) attachSensors();
+        });
         window.removeEventListener('touchend', requestIosGyro);
         window.removeEventListener('pointerdown', requestIosGyro);
       };
       window.addEventListener('touchend', requestIosGyro, { passive: true, once: true });
       window.addEventListener('pointerdown', requestIosGyro, { passive: true, once: true });
     } else {
-      // Android Chrome & standard browsers (requires HTTPS!)
-      window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
+      attachSensors();
     }
   }
 
@@ -1793,50 +1848,30 @@ if (renderer) {
       headBobY = Math.sin(walkCycle) * 0.045 * moveBell;
     }
 
-    // Once-per-frame high-sensitivity Gyroscope 3D Parallax processing (dead-zone 0.5°, ±9.5° full range, snappy 11x damp!)
-    if (gyroActive && gyroRawSensor.hasSample) {
-      const angle = Number(screen.orientation?.angle ?? window.orientation ?? 0);
-      let tiltX = gyroRawSensor.gamma;
-      let tiltY = gyroRawSensor.beta;
-      if (angle === 90) {
-        tiltX = gyroRawSensor.beta;
-        tiltY = -gyroRawSensor.gamma;
-      } else if (angle === -90 || angle === 270) {
-        tiltX = -gyroRawSensor.beta;
-        tiltY = gyroRawSensor.gamma;
+    // Bed-safe, high-sensitivity, subtle-amplitude Gyroscope spring settle (runs once per animation frame!)
+    if (gyroActive) {
+      if (gyroUsingMotion) {
+        // Soft natural return-to-center so holding any angle never drifts off-screen!
+        const decay = Math.exp(-2.6 * dt);
+        gyroAccum.x *= decay;
+        gyroAccum.y *= decay;
       }
-      if (gyroBaseBeta === null || gyroBaseGamma === null) {
-        gyroBaseGamma = tiltX;
-        gyroBaseBeta = tiltY;
-      }
-      // Ultra-slow posture adaptation (0.14/s) so holding angle naturally re-centers without fighting intentional tilts
-      const drift = 1 - Math.exp(-0.14 * dt);
-      gyroBaseGamma += (tiltX - gyroBaseGamma) * drift;
-      gyroBaseBeta += (tiltY - gyroBaseBeta) * drift;
-
-      let degX = tiltX - gyroBaseGamma;
-      let degY = tiltY - gyroBaseBeta;
-      // 0.5° dead-zone kills finger tremor while keeping subtle tilts crisp
-      degX = Math.abs(degX) < 0.5 ? 0 : degX - Math.sign(degX) * 0.5;
-      degY = Math.abs(degY) < 0.5 ? 0 : degY - Math.sign(degY) * 0.5;
-
-      // 2.5x higher sensitivity: just ±9.5° gentle wrist tilt gives full 3D spatial depth!
-      const nx = THREE.MathUtils.clamp(degX / 9.5, -1, 1);
-      const ny = THREE.MathUtils.clamp(degY / 9.0, -1, 1);
-      const tx = Math.sign(nx) * (1 - Math.pow(1 - Math.abs(nx), 1.55));
-      const ty = Math.sign(ny) * (1 - Math.pow(1 - Math.abs(ny), 1.55));
-      const gDamp = 1 - Math.exp(-11.0 * dt);
+      // Smooth soft-saturation tanh curve -> crisp response to tiny tilts, hard-bounded subtle amplitude!
+      const tx = Math.tanh(gyroAccum.x * 1.15);
+      const ty = Math.tanh(gyroAccum.y * 1.15);
+      const gDamp = 1 - Math.exp(-12.5 * dt);
       gyroSmooth.x += (tx - gyroSmooth.x) * gDamp;
       gyroSmooth.y += (ty - gyroSmooth.y) * gDamp;
     }
 
-    // Subtle human-scale breathing + True Camera-Local 3D Window Parallax (Mouse on Desktop, Gyroscope on Mobile!)
+    // Subtle human-scale breathing + True Camera-Local 3D Window Parallax (Mouse on Desktop, Gyro on Mobile!)
+    // Refined subtle amplitude on mobile (max ~0.34m — noticeable & crisp, NEVER 5m!)
     const useGyro = isMobileDevice && gyroActive && !isReduced;
     const useMouse = !isMobileDevice && !exploreMode && !isReduced;
     const pInX = useGyro ? gyroSmooth.x : useMouse ? mouse.x : 0;
     const pInY = useGyro ? gyroSmooth.y : useMouse ? mouse.y : 0;
-    const pScaleX = useGyro ? (exploreMode ? 4.2 : 1.38) : useMouse ? 0.38 : 0;
-    const pScaleY = useGyro ? (exploreMode ? 2.2 : 0.64) : useMouse ? 0.10 : 0;
+    const pScaleX = useGyro ? (exploreMode ? 0.95 : 0.34) : useMouse ? 0.38 : 0;
+    const pScaleY = useGyro ? (exploreMode ? 0.50 : 0.16) : useMouse ? 0.10 : 0;
 
     if (pScaleX > 0.001) {
       parallaxFwdVec.subVectors(camLook, camPos);
@@ -1921,21 +1956,21 @@ if (renderer) {
     }
 
     camera.position.copy(camPos);
-    const lookShiftX = useGyro ? (exploreMode ? 1.6 : 0.95) : useMouse ? 0.32 : 0;
-    const lookShiftY = useGyro ? (exploreMode ? 1.1 : 0.62) : useMouse ? 0.22 : 0;
+    const lookShiftX = useGyro ? (exploreMode ? 0.55 : 0.28) : useMouse ? 0.32 : 0;
+    const lookShiftY = useGyro ? (exploreMode ? 0.35 : 0.18) : useMouse ? 0.22 : 0;
     camera.lookAt(
       camLook.x + parallaxRightVec.x * (pInX * lookShiftX),
       camLook.y + potState.tiltBoost - pInY * lookShiftY,
       camLook.z + parallaxRightVec.z * (pInX * lookShiftX)
     );
 
-    // Subtle Camera Banking Roll on turns (1°–2.4° smooth tilt) + responsive Gyro tilt feel on mobile!
+    // Subtle Camera Banking Roll on turns (1°–2.4° smooth tilt) + refined subtle Gyro roll on mobile (~0.7°)!
     camera.getWorldDirection(curCamFwd);
     const curYaw = Math.atan2(curCamFwd.x, curCamFwd.z);
     const yawRate = Math.atan2(Math.sin(curYaw - prevYaw), Math.cos(curYaw - prevYaw)) / Math.max(0.004, dt);
     prevYaw = curYaw;
 
-    const gyroRoll = useGyro && !exploreMode ? -gyroSmooth.x * 0.038 : 0;
+    const gyroRoll = useGyro && !exploreMode ? -gyroSmooth.x * 0.012 : 0;
     const targetRoll = isReduced || exploreMode ? 0 : THREE.MathUtils.clamp(-yawRate * 0.022 + gyroRoll, -0.045, 0.045);
     smoothRoll += (targetRoll - smoothRoll) * (1 - Math.exp(-7.5 * dt));
     if (Math.abs(smoothRoll) > 0.0004) {
