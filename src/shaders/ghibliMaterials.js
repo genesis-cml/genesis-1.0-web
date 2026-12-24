@@ -845,25 +845,12 @@ export function createSkyDomeMaterial(_skyTex, sunDirection) {
         sky += vec3(1.0, 0.95, 0.84) * pow(sunDot, 14.0) * 0.22;
         sky += vec3(1.0, 0.99, 0.93) * pow(sunDot, 140.0) * 0.55;
 
-        // 5. Pitch-black void -> synchronized close-to-far white scan wave sweeping sky top -> horizon in 1:1 lockstep with land!
+        // 5. Imperceptible smooth fade-in from pitch-black void behind the 3D castle scan wave (NO sky swipe line!)
         if (uScanActive > 0.5) {
           vec3 darkVoid = vec3(0.015, 0.015, 0.02);
-          if (uScanProgress <= 0.002) {
-            gl_FragColor = vec4(darkVoid, 1.0);
-            return;
-          }
-          // Perspective-matched curve (pow 0.72) so the sky closes into the horizon at the EXACT same beat as the castle keep!
-          float skyLinear = clamp(1.0 - vLocalDir.y / 0.54, 0.0, 1.0);
-          float skyCoord = pow(skyLinear, 0.72);
-          float sweepFront = uScanProgress * 1.24 - 0.02;
-          float skyEdge = skyCoord - sweepFront;
-          if (skyEdge > 0.08) {
-            gl_FragColor = vec4(darkVoid, 1.0);
-            return;
-          }
-          float reveal = 1.0 - smoothstep(-0.09, 0.05, skyEdge);
-          float arcGlow = exp(-abs(skyEdge) * 28.0) * smoothstep(0.0, 0.06, uScanProgress);
-          sky = mix(darkVoid, sky, reveal) + vec3(0.95, 0.97, 1.0) * arcGlow * 0.45;
+          float fade = smoothstep(0.08, 0.96, uScanProgress);
+          fade = fade * fade * (3.0 - 2.0 * fade);
+          sky = mix(darkVoid, sky, fade);
         }
 
         gl_FragColor = vec4(sky, 1.0);
@@ -906,16 +893,17 @@ export function createMountainMaterial(baseColorHex, peakColorHex, horizonColorH
       varying float vElev;
       varying vec3 vWorldNormal;
       void main() {
-        if (uScanActive > 0.5) {
-          if (uScanProgress <= 0.002) discard;
-          float mtnCoord = clamp(0.14 + vElev * 0.62, 0.0, 1.0);
-          if (mtnCoord > uScanProgress * 1.12 + 0.04) discard;
-        }
         float sunLit = smoothstep(-0.2, 0.8, dot(normalize(vWorldNormal), uSunDir));
         vec3 col = mix(uBaseColor, uPeakColor, smoothstep(0.12, 0.86, vElev));
         col *= mix(0.86, 1.12, sunLit);
         // Soft atmospheric mist near ridge foot so mountains melt seamlessly into valley horizon
         col = mix(uHorizonColor, col, smoothstep(0.04, 0.46, vElev));
+        if (uScanActive > 0.5) {
+          vec3 darkVoid = vec3(0.015, 0.015, 0.02);
+          float fade = smoothstep(0.10, 0.96, uScanProgress);
+          fade = fade * fade * (3.0 - 2.0 * fade);
+          col = mix(darkVoid, col, fade);
+        }
         gl_FragColor = vec4(col, 1.0);
       }
     `,

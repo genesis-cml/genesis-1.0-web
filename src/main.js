@@ -52,17 +52,105 @@ function mountPages() {
   if (pqMod?.initPortalsQr && pqMount) {
     pqMod.initPortalsQr(pqMount);
   }
+
+  // ---- Build 6-Station Merged Washi Hubs (keeps all existing event listeners & JS state intact!) ----
+  function createMergedHub(hubId, tabs) {
+    const hub = document.createElement('section');
+    hub.id = hubId;
+    hub.className = 'panel merged-hub';
+    const tabBar = document.createElement('div');
+    tabBar.className = 'merged-hub-tabs';
+    tabBar.setAttribute('role', 'tablist');
+    const panes = [];
+
+    tabs.forEach(({ id, label }, i) => {
+      const src = document.getElementById(id);
+      if (!src) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `merged-hub-tab${i === 0 ? ' is-active' : ''}`;
+      btn.dataset.hubTab = id;
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', String(i === 0));
+      btn.textContent = label;
+      tabBar.appendChild(btn);
+
+      const pane = document.createElement('div');
+      pane.className = `merged-hub-pane${i === 0 ? ' is-active' : ''}`;
+      pane.dataset.hubPane = id;
+      pane.appendChild(src);
+      panes.push(pane);
+    });
+
+    hub.appendChild(tabBar);
+    panes.forEach((p) => hub.appendChild(p));
+
+    const activateTab = (targetId) => {
+      tabBar.querySelectorAll('.merged-hub-tab').forEach((b) => {
+        const on = b.dataset.hubTab === targetId;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      panes.forEach((p) => p.classList.toggle('is-active', p.dataset.hubPane === targetId));
+    };
+
+    tabBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('.merged-hub-tab');
+      if (btn) activateTab(btn.dataset.hubTab);
+    });
+
+    hub._activateTab = activateTab;
+    mainEl?.appendChild(hub);
+    return hub;
+  }
+
+  // Merge #prizes directly into #prize-pot (Station 03) so scrolling at the Treasury Pot reveals Prize Pool details right there!
+  const prizePotSec = document.getElementById('prize-pot');
+  const prizesSec = document.getElementById('prizes');
+  if (prizePotSec && prizesSec) {
+    const plaque = prizePotSec.querySelector('.pot-jackpot-plaque');
+    if (plaque) {
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.id = 'treasury-open-prizes-btn';
+      openBtn.className = 'treasury-prizes-toggle';
+      openBtn.textContent = 'View Prize Breakdown ↓';
+      plaque.appendChild(openBtn);
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'treasury-prizes-wrap';
+    wrap.innerHTML =
+      '<div class="treasury-back-bar"><button type="button" id="treasury-back-pot-btn" class="treasury-back-btn">↑ Back to Treasure Pot</button></div>';
+    wrap.appendChild(prizesSec);
+    prizePotSec.appendChild(wrap);
+  }
+
+  createMergedHub('handbook', [
+    { id: 'guidelines', label: 'Guidelines' },
+    { id: 'timeline', label: 'Timeline' },
+    { id: 'faq', label: 'FAQ' },
+  ]);
+  createMergedHub('sponsors-hub', [
+    { id: 'sponsors', label: 'Sponsors' },
+    { id: 'registration', label: 'Registration' },
+    { id: 'jury', label: 'Jury' },
+  ]);
+  createMergedHub('portal-hub', [
+    { id: 'dashboard', label: 'Team Portal' },
+    { id: 'organizers', label: 'Organizers' },
+  ]);
 }
 mountPages();
 const potCounterEl = document.getElementById('pot-counter');
 const potReplayBtn = document.getElementById('pot-replay-btn');
+const treasuryOpenPrizesBtn = document.getElementById('treasury-open-prizes-btn');
+const treasuryBackPotBtn = document.getElementById('treasury-back-pot-btn');
 
-// ---- 12 Exact Red-Line IRL Footpath & Real Diagonal-Staircase Stations ----
+// ---- 6 High-Impact Shogunate Castle Stations Following the Exact IRL Footpath & Diagonal White Stairs ----
 // Raycast-verified stone heights:
 //   - Lower courtyard footpath: ground Y = 0.0m -> human eye-level camY = 2.0m
 //   - REAL diagonal white stone staircase: along Z = 23.0, climbing X = -12.0 (Y=0.0) -> X = +1.0 (Y=7.6)
 //   - Upper terrace courtyard: ground Y = 7.6m -> human eye-level camY = 9.6m
-// Pure piecewise-linear footpath walking + pure horizontal yaw head-turns (ZERO floating, ZERO vertical turn wobble!)
 const STATIONS = [
   {
     id: 'hero',
@@ -77,119 +165,68 @@ const STATIONS = [
   },
   {
     id: 'domains',
-    title: 'Domains',
+    title: 'Build Tracks',
     sub: 'West Courtyard Pavilion',
     label: '02 · West Courtyard Pavilion',
     camPos: [0.0, 2.0, 62.5],
     camLook: [-11.5, 3.2, 59.5],
     panelPos: [-8.6, 3.2, 60.2],
     panelLook: [0.0, 2.0, 62.5],
-    width: 960,
+    width: 1180,
   },
   {
     id: 'prize-pot',
-    title: '₹1 Lakh Pool',
-    sub: 'Treasury Pot Reveal',
+    title: 'Prize Pool · ₹1L',
+    sub: 'Shogunate Treasury',
     label: '03 · Shogunate Treasury',
     camPos: [0.0, 2.6, 61.5],
     camLook: [0.0, 3.3, 52.0],
     panelPos: [0.0, 5.55, 52.0],
     panelLook: [0.0, 2.6, 61.5],
     width: 480,
+    // Exact stone courtyard footpath bend when walking from Station 03 -> Station 04
+    walkToNext: [
+      { pos: [0.0, 2.0, 49.0], look: [-10.5, 2.6, 47.8] },
+      { pos: [-10.5, 2.0, 47.8], look: [-15.8, 2.8, 36.0] },
+    ],
   },
   {
-    id: 'prizes',
-    title: 'Prizes · ₹60K',
-    sub: 'East Courtyard Pavilion',
-    label: '04 · East Courtyard Pavilion',
-    camPos: [0.0, 2.0, 49.0],
-    camLook: [12.0, 3.2, 46.8],
-    panelPos: [9.0, 3.2, 47.4],
-    panelLook: [0.0, 2.0, 49.0],
-    width: 960,
-  },
-  {
-    id: 'guidelines',
-    title: 'Guidelines',
-    sub: 'West Stone Footpath',
-    label: '05 · West Stone Footpath',
-    camPos: [-10.5, 2.0, 47.8],
-    camLook: [-16.2, 3.2, 37.0],
-    panelPos: [-14.5, 3.2, 40.0],
-    panelLook: [-10.5, 2.0, 47.8],
-    width: 960,
-  },
-  {
-    id: 'timeline',
-    title: 'Timeline',
-    sub: 'West Avenue Walk',
-    label: '06 · West Avenue Walk',
+    id: 'handbook',
+    title: 'Handbook',
+    sub: 'Guidelines · Timeline · FAQ',
+    label: '04 · Inner Stone Avenue',
     camPos: [-15.8, 2.0, 36.0],
     camLook: [-14.5, 3.1, 25.0],
     panelPos: [-14.8, 3.1, 28.0],
     panelLook: [-15.8, 2.0, 36.0],
-    width: 940,
+    width: 960,
+    // Exact IRL approach & climb up the REAL diagonal white stone staircase (04 -> 05)!
+    walkToNext: [
+      { pos: [-13.2, 2.05, 23.6], look: [-3.5, 5.8, 23.0] },
+      { pos: [-6.2, 5.55, 23.0], look: [2.8, 9.6, 22.4] },
+    ],
   },
   {
-    id: 'faq',
-    title: 'FAQ',
-    sub: 'Foot of Grand Stairs',
-    label: '07 · Foot of the Grand Stairs',
-    camPos: [-13.2, 2.05, 23.6],
-    camLook: [-3.5, 5.8, 23.0],
-    panelPos: [-6.4, 4.6, 23.1],
-    panelLook: [-13.2, 2.05, 23.6],
-    width: 940,
-  },
-  {
-    id: 'sponsors',
-    title: 'Sponsors',
-    sub: 'Climbing the Grand Stairs',
-    label: '08 · Climbing the Grand Stairs',
-    camPos: [-6.2, 5.55, 23.0],
-    camLook: [2.8, 9.6, 22.4],
-    panelPos: [-0.2, 8.3, 22.6],
-    panelLook: [-6.2, 5.55, 23.0],
-    width: 980,
-  },
-  {
-    id: 'registration',
-    title: 'Registration',
+    id: 'sponsors-hub',
+    title: 'Sponsors & Reg',
     sub: 'Top of Grand Stairs',
-    label: '09 · Top of the Grand Stairs',
+    label: '05 · Top of the Grand Stairs',
     camPos: [1.0, 9.6, 21.0],
     camLook: [0.8, 10.6, 11.2],
     panelPos: [0.9, 10.6, 13.8],
     panelLook: [1.0, 9.6, 21.0],
-    width: 940,
+    width: 960,
+    // Upper terrace stroll from top of stairs -> Main Shogunate Keep (05 -> 06)
+    walkToNext: [
+      { pos: [0.8, 9.6, 14.5], look: [-5.8, 10.2, 11.0] },
+      { pos: [-5.8, 9.6, 11.0], look: [-8.6, 12.2, 4.0] },
+    ],
   },
   {
-    id: 'jury',
-    title: 'Jury',
-    sub: 'East Keep Watchtower',
-    label: '10 · East Keep Watchtower',
-    camPos: [0.8, 9.6, 14.5],
-    camLook: [11.5, 10.8, 13.5],
-    panelPos: [8.4, 10.6, 13.8],
-    panelLook: [0.8, 9.6, 14.5],
-    width: 940,
-  },
-  {
-    id: 'dashboard',
-    title: 'Team Portal',
-    sub: 'Upper Terrace Path',
-    label: '11 · Upper Terrace Path',
-    camPos: [-5.8, 9.6, 11.0],
-    camLook: [-15.2, 10.8, 9.8],
-    panelPos: [-12.2, 10.6, 10.2],
-    panelLook: [-5.8, 9.6, 11.0],
-    width: 980,
-  },
-  {
-    id: 'organizers',
-    title: 'Organizers',
+    id: 'portal-hub',
+    title: 'Portal & Ops',
     sub: 'Main Shogunate Keep',
-    label: '12 · The Main Shogunate Keep',
+    label: '06 · The Main Shogunate Keep',
     camPos: [-8.6, 9.8, 7.6],
     camLook: [-8.6, 15.2, -5.0],
     panelPos: [-8.6, 12.8, 0.2],
@@ -198,42 +235,71 @@ const STATIONS = [
   },
 ];
 
-// Precompute exact (yaw, pitch) at every station for pure horizontal IRL head-turns (zero vertical wobble!)
-const STATION_ANGLES = STATIONS.map((s) => {
-  const dx = s.camLook[0] - s.camPos[0];
-  const dy = s.camLook[1] - s.camPos[1];
-  const dz = s.camLook[2] - s.camPos[2];
-  const horiz = Math.hypot(dx, dz) || 0.001;
-  return {
-    yaw: Math.atan2(dx, dz),
-    pitch: Math.atan2(dy, horiz),
-  };
-});
+// Map any legacy section ID (e.g., #prizes, #faq, #sponsors, #organizers) to its merged 6-station hub + tab!
+const SECTION_ROUTE_MAP = {
+  hero: { stationId: 'hero' },
+  domains: { stationId: 'domains' },
+  'prize-pot': { stationId: 'prize-pot', prizesOpen: false },
+  prizes: { stationId: 'prize-pot', prizesOpen: true },
+  handbook: { stationId: 'handbook' },
+  guidelines: { stationId: 'handbook', tab: 'guidelines' },
+  timeline: { stationId: 'handbook', tab: 'timeline' },
+  faq: { stationId: 'handbook', tab: 'faq' },
+  'sponsors-hub': { stationId: 'sponsors-hub' },
+  sponsors: { stationId: 'sponsors-hub', tab: 'sponsors' },
+  registration: { stationId: 'sponsors-hub', tab: 'registration' },
+  jury: { stationId: 'sponsors-hub', tab: 'jury' },
+  'portal-hub': { stationId: 'portal-hub' },
+  dashboard: { stationId: 'portal-hub', tab: 'dashboard' },
+  organizers: { stationId: 'portal-hub', tab: 'organizers' },
+};
 
-// Evaluate exact ground/stair footpath position & pure-horizontal interpolated look direction
+function computeYawPitch(pos, look) {
+  const dx = look[0] - pos[0];
+  const dy = look[1] - pos[1];
+  const dz = look[2] - pos[2];
+  const horiz = Math.hypot(dx, dz) || 0.001;
+  return { yaw: Math.atan2(dx, dz), pitch: Math.atan2(dy, horiz) };
+}
+
+// Precompute exact (yaw, pitch) at every station for pure horizontal IRL head-turns (zero vertical wobble!)
+const STATION_ANGLES = STATIONS.map((s) => computeYawPitch(s.camPos, s.camLook));
+
+// Evaluate exact ground/stair footpath position & pure-horizontal interpolated look direction (honoring walkToNext!)
 function sampleFootpathPose(smoothStation, outPos, outLook) {
   const maxIdx = STATIONS.length - 1;
   const clamped = THREE.MathUtils.clamp(smoothStation, 0, maxIdx);
   const i0 = Math.floor(clamped);
   const i1 = Math.min(maxIdx, i0 + 1);
   const frac = clamped - i0;
-  // Smooth ease so walking starts & stops naturally on each footpath segment without overshooting corners
-  const u = frac * frac * (3 - 2 * frac);
 
-  const a = STATIONS[i0].camPos;
-  const b = STATIONS[i1].camPos;
+  const st0 = STATIONS[i0];
+  const st1 = STATIONS[i1];
+  const mids = i0 < i1 && st0.walkToNext ? st0.walkToNext : [];
+  const knots = [
+    { pos: st0.camPos, ang: STATION_ANGLES[i0] },
+    ...mids.map((m) => ({ pos: m.pos, ang: computeYawPitch(m.pos, m.look) })),
+    { pos: st1.camPos, ang: STATION_ANGLES[i1] },
+  ];
+
+  const segCount = Math.max(1, knots.length - 1);
+  const scaled = frac * segCount;
+  const sIdx = Math.min(segCount - 1, Math.floor(scaled));
+  const localF = scaled - sIdx;
+  const u = localF * localF * (3 - 2 * localF);
+
+  const kA = knots[sIdx];
+  const kB = knots[sIdx + 1];
   outPos.set(
-    THREE.MathUtils.lerp(a[0], b[0], u),
-    THREE.MathUtils.lerp(a[1], b[1], u),
-    THREE.MathUtils.lerp(a[2], b[2], u)
+    THREE.MathUtils.lerp(kA.pos[0], kB.pos[0], u),
+    THREE.MathUtils.lerp(kA.pos[1], kB.pos[1], u),
+    THREE.MathUtils.lerp(kA.pos[2], kB.pos[2], u)
   );
 
   // Shortest pure-horizontal yaw turn + smooth pitch (eliminates vertical dipping during 90°/180° turns!)
-  const angA = STATION_ANGLES[i0];
-  const angB = STATION_ANGLES[i1];
-  const dYaw = Math.atan2(Math.sin(angB.yaw - angA.yaw), Math.cos(angB.yaw - angA.yaw));
-  const yaw = angA.yaw + dYaw * u;
-  const pitch = THREE.MathUtils.lerp(angA.pitch, angB.pitch, u);
+  const dYaw = Math.atan2(Math.sin(kB.ang.yaw - kA.ang.yaw), Math.cos(kB.ang.yaw - kA.ang.yaw));
+  const yaw = kA.ang.yaw + dYaw * u;
+  const pitch = THREE.MathUtils.lerp(kA.ang.pitch, kB.ang.pitch, u);
 
   const dist = 14.0;
   const cosP = Math.cos(pitch);
@@ -650,7 +716,10 @@ function beginCameraMove(fromIdx, toIdx, { fromCurrentPose = false } = {}) {
     jumpArcHeight = fromCurrentPose ? 0 : Math.min(11.0, Math.max(2.2, dist * 0.16));
     moveDuration = THREE.MathUtils.clamp(1.35 + dist * 0.012, 1.45, 2.25);
   } else {
-    moveDuration = 1.65;
+    // Give multi-segment footpath walks (e.g., climbing the real diagonal white stairs 04->05) natural pacing!
+    const fromSt = STATIONS[Math.min(Math.round(fromIdx), Math.round(toIdx))];
+    const extraSegs = fromSt?.walkToNext?.length || 0;
+    moveDuration = 1.65 + extraSegs * 0.65;
   }
   setActiveStationUi(toIdx);
   targetScrollT = toIdx / (STATIONS.length - 1);
@@ -723,10 +792,63 @@ function scrollToStation(idx, { fromOverview = false } = {}) {
   }
 }
 
+let treasuryPrizesOpen = false;
+
+function setTreasuryPrizesOpen(open) {
+  treasuryPrizesOpen = Boolean(open);
+  const sec = document.getElementById('prize-pot');
+  const wp = worldPanels.find((p) => p.station.id === 'prize-pot');
+  sec?.classList.toggle('is-prizes-open', treasuryPrizesOpen);
+  if (wp) {
+    wp.wrapper.classList.toggle('is-prizes-open', treasuryPrizesOpen);
+    const { w, h } = getSize();
+    const effStation = treasuryPrizesOpen ? { ...wp.station, width: 940 } : wp.station;
+    const isMob = w <= 760;
+    const cssW = isMob ? (treasuryPrizesOpen ? 390 : 350) : treasuryPrizesOpen ? 940 : wp.station.width;
+    wp.wrapper.style.width = `${cssW}px`;
+    const camV = new THREE.Vector3(...wp.station.camPos);
+    const panV = new THREE.Vector3(...wp.station.panelPos);
+    const dist = camV.distanceTo(panV) * CSS_UNIT;
+    const aspect = w / Math.max(1, h);
+    const visH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+    const visW = visH * aspect;
+    const targetW = isMob
+      ? treasuryPrizesOpen
+        ? Math.min(visW * 0.80, visH * 0.64)
+        : Math.min(visW * 0.72, visH * 0.50)
+      : treasuryPrizesOpen
+        ? Math.min(visW * 0.58, visH * 0.94)
+        : Math.min(visW * 0.34, visH * 0.56);
+    wp.baseScale = targetW / cssW;
+    if (wp.obj) wp.obj.scale.setScalar(wp.baseScale);
+    if (wp.scrollBox) wp.scrollBox.scrollTop = 0;
+  }
+  resetEdgeBars();
+}
+
+treasuryOpenPrizesBtn?.addEventListener('click', () => setTreasuryPrizesOpen(true));
+treasuryBackPotBtn?.addEventListener('click', () => setTreasuryPrizesOpen(false));
+
 function stepStation(delta) {
   if (transitionPhase !== 'idle') return false;
+  // At Station 03 (Shogunate Treasury): scrolling down reveals full Prize Pool right here instead of walking to another building!
+  if (STATIONS[activeStationIdx]?.id === 'prize-pot') {
+    if (delta > 0 && !treasuryPrizesOpen) {
+      setTreasuryPrizesOpen(true);
+      if (!isMobileDevice) soundEngine.playStep(1);
+      return true;
+    }
+    if (delta < 0 && treasuryPrizesOpen) {
+      setTreasuryPrizesOpen(false);
+      if (!isMobileDevice) soundEngine.playStep(-1);
+      return true;
+    }
+  }
   const next = Math.max(0, Math.min(STATIONS.length - 1, activeStationIdx + delta));
   if (next === activeStationIdx) return false;
+  if (STATIONS[activeStationIdx]?.id === 'prize-pot' && treasuryPrizesOpen) {
+    setTreasuryPrizesOpen(false);
+  }
   scrollToStation(next);
   return true;
 }
@@ -909,8 +1031,17 @@ if (isMobileDevice) {
 }
 
 function scrollToSectionId(id, opts) {
-  const idx = STATIONS.findIndex((s) => s.id === id);
-  if (idx >= 0) scrollToStation(idx, opts);
+  const route = SECTION_ROUTE_MAP[id] || { stationId: id };
+  const idx = STATIONS.findIndex((s) => s.id === route.stationId);
+  if (idx < 0) return;
+  if (route.tab) {
+    const hub = document.getElementById(route.stationId);
+    hub?._activateTab?.(route.tab);
+  }
+  if (route.stationId === 'prize-pot' && typeof route.prizesOpen === 'boolean') {
+    setTreasuryPrizesOpen(route.prizesOpen);
+  }
+  scrollToStation(idx, opts);
 }
 
 if (waypointRail) {
@@ -942,7 +1073,7 @@ document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]');
   if (!a || a.hasAttribute('data-nav-section')) return;
   const id = a.getAttribute('href').slice(1);
-  if (STATIONS.some((s) => s.id === id)) {
+  if (STATIONS.some((s) => s.id === id) || id in SECTION_ROUTE_MAP) {
     e.preventDefault();
     scrollToSectionId(id);
   }
@@ -1272,41 +1403,20 @@ if (renderer) {
       loaderEl?.classList.add('done');
     });
 
-  // ---- Pointer Parallax (Desktop) & Auto-Calibrated Gyroscope 3D Parallax (Mobile) ----
+  // ---- Pointer Parallax (Desktop) & High-Sensitivity Zero-Waste Gyroscope 3D Parallax (Mobile) ----
   const mouse = { x: 0, y: 0 };
-  const gyroRaw = { x: 0, y: 0 };
+  const gyroRawSensor = { beta: 0, gamma: 0, hasSample: false };
   const gyroSmooth = { x: 0, y: 0 };
   let gyroActive = false;
   let gyroBaseBeta = null;
   let gyroBaseGamma = null;
 
+  // Ultra-lightweight 120Hz sensor listener: stores ONLY 2 raw numbers (zero math inside sensor interrupt!)
   const onDeviceOrientation = (e) => {
     if (e.beta == null || e.gamma == null) return;
-    const angle = Number(screen.orientation?.angle ?? window.orientation ?? 0);
-    // Remap beta/gamma cleanly for both portrait and landscape orientations
-    let tiltX = e.gamma;
-    let tiltY = e.beta;
-    if (angle === 90) {
-      tiltX = e.beta;
-      tiltY = -e.gamma;
-    } else if (angle === -90 || angle === 270) {
-      tiltX = -e.beta;
-      tiltY = e.gamma;
-    }
-
-    if (gyroBaseBeta === null || gyroBaseGamma === null) {
-      gyroBaseGamma = tiltX;
-      gyroBaseBeta = tiltY;
-    }
-    // Slowly re-center baseline to user's comfortable holding angle so shifting posture never pegs the edge
-    gyroBaseGamma += (tiltX - gyroBaseGamma) * 0.008;
-    gyroBaseBeta += (tiltY - gyroBaseBeta) * 0.008;
-
-    const dx = THREE.MathUtils.clamp((tiltX - gyroBaseGamma) / 22, -1, 1);
-    const dy = THREE.MathUtils.clamp((tiltY - gyroBaseBeta) / 20, -1, 1);
-    // Soft cubic ease-out curve near extremes for silky Apple Spatial-style depth
-    gyroRaw.x = Math.sign(dx) * (1 - Math.pow(1 - Math.abs(dx), 1.8));
-    gyroRaw.y = Math.sign(dy) * (1 - Math.pow(1 - Math.abs(dy), 1.8));
+    gyroRawSensor.beta = e.beta;
+    gyroRawSensor.gamma = e.gamma;
+    gyroRawSensor.hasSample = true;
     gyroActive = true;
   };
 
@@ -1461,9 +1571,9 @@ if (renderer) {
     if (!exploreMode || isMobileDevice || overviewCardEls.length === 0) return;
     const { w, h } = getSize();
     const placed = [];
-    // Slight horizontal offsets for upper castle terrace cluster so all 12 cards read cleanly with zero overlap
-    const xNudge = [0, 120, -105, 105, -90, -125, 100, -130, 115, 225, -210, 0];
-    const yNudge = [0, 0, 0, 0, 0, 0, 0, 12, -18, 18, -32, -56];
+    // 6 clean Overview cards spread cleanly across the castle map with zero overlap
+    const xNudge = [0, -95, 105, -110, 95, 0];
+    const yNudge = [10, 0, -6, 0, -12, -44];
     for (let i = 0; i < STATIONS.length; i++) {
       const st = STATIONS[i];
       const el = overviewCardEls[i];
@@ -1537,7 +1647,7 @@ if (renderer) {
       updateWorldPanels(smoothStation, dt);
 
       if (posterBackdrop) {
-        posterBackdrop.classList.toggle('is-deep', activeStationIdx >= 6);
+        posterBackdrop.classList.toggle('is-deep', activeStationIdx >= 3);
         const inputX = isMobileDevice ? gyroSmooth.x : mouse.x;
         const inputY = isMobileDevice ? gyroSmooth.y : mouse.y;
         const px = isReduced ? 0 : inputX * (isMobileDevice ? -18 : -14);
@@ -1599,17 +1709,14 @@ if (renderer) {
       }
     }
 
-    // Advance Synchronized Assassin's Creed–style 3D World-Materialization Scan Wave (wall-clock 3.2s):
-    // Land (bottom -> horizon) & Sky (top -> horizon) sweep together in exact 1:1 lockstep from 0% -> 100%!
+    // Advance Assassin's Creed–style 3D Castle Scan Wave (wall-clock 3.2s):
+    // White scan wave sweeps ONLY across the 3D castle/land while the sky & mountains silently fade in behind it!
     if (introPhase === 'scanning') {
       scanElapsed = Math.max(0, (performance.now() - scanStartTs) / 1000);
       const sp = THREE.MathUtils.clamp(scanElapsed / SCAN_DURATION_SEC, 0, 1);
       const landEased = sp * sp * (3 - 2 * sp);
-      // Both start together at sp = 0, but sky reaches the horizon slightly faster (~80%) while land finishes smoothly right after!
-      const skyRaw = THREE.MathUtils.clamp(sp / 0.80, 0, 1);
-      const skyEased = skyRaw * skyRaw * (3 - 2 * skyRaw);
       sharedGhibliUniforms.uScanRadius.value = landEased * 122.0;
-      sharedGhibliUniforms.uScanProgress.value = skyEased;
+      sharedGhibliUniforms.uScanProgress.value = sp;
       // Shaders handle smooth synchronized reveal along the exact scan front — zero delay, zero pop!
       skyLifeGroup.visible = sp > 0.01;
       sunbeamsGroup.visible = activePreset.sunbeams && sp > 0.01;
@@ -1686,11 +1793,41 @@ if (renderer) {
       headBobY = Math.sin(walkCycle) * 0.045 * moveBell;
     }
 
-    // Smooth low-pass filter for Mobile Gyroscope 3D Parallax (zero hand jitter!)
-    if (gyroActive) {
-      const gDamp = 1 - Math.exp(-7.5 * dt);
-      gyroSmooth.x += (gyroRaw.x - gyroSmooth.x) * gDamp;
-      gyroSmooth.y += (gyroRaw.y - gyroSmooth.y) * gDamp;
+    // Once-per-frame high-sensitivity Gyroscope 3D Parallax processing (dead-zone 0.5°, ±9.5° full range, snappy 11x damp!)
+    if (gyroActive && gyroRawSensor.hasSample) {
+      const angle = Number(screen.orientation?.angle ?? window.orientation ?? 0);
+      let tiltX = gyroRawSensor.gamma;
+      let tiltY = gyroRawSensor.beta;
+      if (angle === 90) {
+        tiltX = gyroRawSensor.beta;
+        tiltY = -gyroRawSensor.gamma;
+      } else if (angle === -90 || angle === 270) {
+        tiltX = -gyroRawSensor.beta;
+        tiltY = gyroRawSensor.gamma;
+      }
+      if (gyroBaseBeta === null || gyroBaseGamma === null) {
+        gyroBaseGamma = tiltX;
+        gyroBaseBeta = tiltY;
+      }
+      // Ultra-slow posture adaptation (0.14/s) so holding angle naturally re-centers without fighting intentional tilts
+      const drift = 1 - Math.exp(-0.14 * dt);
+      gyroBaseGamma += (tiltX - gyroBaseGamma) * drift;
+      gyroBaseBeta += (tiltY - gyroBaseBeta) * drift;
+
+      let degX = tiltX - gyroBaseGamma;
+      let degY = tiltY - gyroBaseBeta;
+      // 0.5° dead-zone kills finger tremor while keeping subtle tilts crisp
+      degX = Math.abs(degX) < 0.5 ? 0 : degX - Math.sign(degX) * 0.5;
+      degY = Math.abs(degY) < 0.5 ? 0 : degY - Math.sign(degY) * 0.5;
+
+      // 2.5x higher sensitivity: just ±9.5° gentle wrist tilt gives full 3D spatial depth!
+      const nx = THREE.MathUtils.clamp(degX / 9.5, -1, 1);
+      const ny = THREE.MathUtils.clamp(degY / 9.0, -1, 1);
+      const tx = Math.sign(nx) * (1 - Math.pow(1 - Math.abs(nx), 1.55));
+      const ty = Math.sign(ny) * (1 - Math.pow(1 - Math.abs(ny), 1.55));
+      const gDamp = 1 - Math.exp(-11.0 * dt);
+      gyroSmooth.x += (tx - gyroSmooth.x) * gDamp;
+      gyroSmooth.y += (ty - gyroSmooth.y) * gDamp;
     }
 
     // Subtle human-scale breathing + True Camera-Local 3D Window Parallax (Mouse on Desktop, Gyroscope on Mobile!)
@@ -1698,8 +1835,8 @@ if (renderer) {
     const useMouse = !isMobileDevice && !exploreMode && !isReduced;
     const pInX = useGyro ? gyroSmooth.x : useMouse ? mouse.x : 0;
     const pInY = useGyro ? gyroSmooth.y : useMouse ? mouse.y : 0;
-    const pScaleX = useGyro ? (exploreMode ? 2.4 : 0.72) : useMouse ? 0.38 : 0;
-    const pScaleY = useGyro ? (exploreMode ? 1.2 : 0.34) : useMouse ? 0.10 : 0;
+    const pScaleX = useGyro ? (exploreMode ? 4.2 : 1.38) : useMouse ? 0.38 : 0;
+    const pScaleY = useGyro ? (exploreMode ? 2.2 : 0.64) : useMouse ? 0.10 : 0;
 
     if (pScaleX > 0.001) {
       parallaxFwdVec.subVectors(camLook, camPos);
@@ -1784,21 +1921,21 @@ if (renderer) {
     }
 
     camera.position.copy(camPos);
-    const lookShiftX = useGyro ? (exploreMode ? 0.8 : 0.45) : useMouse ? 0.32 : 0;
-    const lookShiftY = useGyro ? (exploreMode ? 0.6 : 0.32) : useMouse ? 0.22 : 0;
+    const lookShiftX = useGyro ? (exploreMode ? 1.6 : 0.95) : useMouse ? 0.32 : 0;
+    const lookShiftY = useGyro ? (exploreMode ? 1.1 : 0.62) : useMouse ? 0.22 : 0;
     camera.lookAt(
       camLook.x + parallaxRightVec.x * (pInX * lookShiftX),
       camLook.y + potState.tiltBoost - pInY * lookShiftY,
       camLook.z + parallaxRightVec.z * (pInX * lookShiftX)
     );
 
-    // Subtle Camera Banking Roll on turns (1°–2.4° smooth tilt) + gentle Gyro tilt feel on mobile!
+    // Subtle Camera Banking Roll on turns (1°–2.4° smooth tilt) + responsive Gyro tilt feel on mobile!
     camera.getWorldDirection(curCamFwd);
     const curYaw = Math.atan2(curCamFwd.x, curCamFwd.z);
     const yawRate = Math.atan2(Math.sin(curYaw - prevYaw), Math.cos(curYaw - prevYaw)) / Math.max(0.004, dt);
     prevYaw = curYaw;
 
-    const gyroRoll = useGyro && !exploreMode ? -gyroSmooth.x * 0.026 : 0;
+    const gyroRoll = useGyro && !exploreMode ? -gyroSmooth.x * 0.038 : 0;
     const targetRoll = isReduced || exploreMode ? 0 : THREE.MathUtils.clamp(-yawRate * 0.022 + gyroRoll, -0.045, 0.045);
     smoothRoll += (targetRoll - smoothRoll) * (1 - Math.exp(-7.5 * dt));
     if (Math.abs(smoothRoll) > 0.0004) {
@@ -1844,7 +1981,7 @@ if (renderer) {
     //   - Camera walking ('moving'), Overview, or Intro Scan: NO blur (100% crisp!)
     //   - ALWAYS renders via postPipeline on WebGL tiers so switching blur 0 -> 1 NEVER shifts sky color!
     const activeId = STATIONS[activeStationIdx]?.id;
-    const allowPageBlur = activeId !== 'hero' && activeId !== 'prize-pot';
+    const allowPageBlur = activeId !== 'hero' && (activeId !== 'prize-pot' || treasuryPrizesOpen);
     const targetDof =
       allowPageBlur && introPhase === 'done' && !exploreMode && overviewBlend < 0.05
         ? currentPageAlpha

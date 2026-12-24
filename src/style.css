@@ -1668,3 +1668,135 @@ html.is-mobile .overview-card {
     display: none !important;
   }
 }
+
+
+/* ==========================================================================
+   Merged 6-Station Washi Hubs & Inline Treasury Pot -> Prize Breakdown
+   ========================================================================== */
+.merged-hub {
+  position: relative;
+  width: 100%;
+  padding: 20px 24px 24px;
+  border-radius: 22px;
+  color: #1f1b16;
+}
+
+.merged-hub-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed rgba(102, 74, 46, 0.28);
+}
+
+.merged-hub-tab {
+  border: 1px solid rgba(92, 66, 42, 0.28);
+  background: rgba(255, 250, 240, 0.72);
+  color: #36281c;
+  font-family: 'Shippori Mincho', serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 7px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.24s ease, color 0.24s ease, border-color 0.24s ease, transform 0.18s ease;
+}
+
+.merged-hub-tab:hover {
+  border-color: #b5382e;
+  color: #b5382e;
+}
+
+.merged-hub-tab.is-active {
+  background: #b5382e;
+  border-color: #93271e;
+  color: #fdf6e9;
+  box-shadow: 0 4px 12px rgba(181, 56, 46, 0.28);
+}
+
+.merged-hub-pane {
+  display: none;
+}
+
+.merged-hub-pane.is-active {
+  display: block;
+}
+
+/* Strip duplicate outer box chrome on inner sections inside a merged Washi hub */
+.merged-hub-pane > .panel,
+.merged-hub-pane > section {
+  margin: 0 !important;
+  padding: 6px 4px 4px !important;
+  width: 100% !important;
+  max-width: none !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Treasury Station (03): Smooth swap between Cash-Rain Pot Plaque <-> Full Prize Breakdown right in place! */
+.treasury-prizes-toggle {
+  margin-top: 10px;
+  border: 1px solid rgba(181, 56, 46, 0.42);
+  background: rgba(181, 56, 46, 0.12);
+  color: #8f241c;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.treasury-prizes-toggle:hover {
+  background: #b5382e;
+  color: #fdf6e9;
+}
+
+#prize-pot .treasury-prizes-wrap {
+  display: none;
+}
+
+#prize-pot.is-prizes-open .pot-jackpot-plaque {
+  display: none;
+}
+
+#prize-pot.is-prizes-open .treasury-prizes-wrap {
+  display: block;
+}
+
+.treasury-back-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.treasury-back-btn {
+  border: 1px solid rgba(92, 66, 42, 0.32);
+  background: rgba(255, 250, 240, 0.85);
+  color: #36281c;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.world-panel.is-prize-pot.is-prizes-open {
+  width: 940px !important;
+}
+
+.is-mobile .world-panel.is-prize-pot.is-prizes-open {
+  width: 390px !important;
+}
