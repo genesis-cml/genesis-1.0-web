@@ -150,22 +150,23 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
       return;
     }
 
-    // mesh_01: Sakura tree foliage canopies (alphaTest cutout avoids transparent sorting overdraw)
+    // mesh_01: Sakura tree foliage canopies (lush multi-tone Ghibli blossom clusters + backlit glow)
     if (name === 'mesh_1') {
       o.material = createGhibliMaterial({
         map,
-        color: 0xffe4ee,
-        alphaTest: 0.42,
+        color: 0xffedf4,
+        alphaTest: 0.44,
         side: THREE.DoubleSide,
-        warmTint: 0xfff0e6,
-        shadowTint: 0x9b669e,
-        rimColor: 0xffe0eb,
-        rimStrength: 0.56,
-        translucency: 0.48,
-        backlitColor: 0xffb8d4,
-        terminator: 0.34,
-        softness: 0.22,
-        windStrength: 0.34,
+        warmTint: 0xfff5ec,
+        shadowTint: 0x8e5694,
+        rimColor: 0xffe8f2,
+        rimStrength: 0.64,
+        translucency: 0.56,
+        backlitColor: 0xffb6d6,
+        terminator: 0.32,
+        softness: 0.24,
+        windStrength: 0.26,
+        detailMode: 4,
       });
       o.castShadow = true;
       o.receiveShadow = false;
@@ -669,27 +670,84 @@ export function buildShrineLanterns() {
   const group = new THREE.Group();
   group.name = 'shrine_lanterns';
 
+  // Each entry: [lanternX, lanternY, lanternZ, groundY, armDirX]
+  // EVERY single lantern hangs from a grounded Japanese cedar timber lantern post (ZERO floating lamps!)
   const placements = [
     // Flanking the Crimson Torii Gate
-    [-4.3, 4.9, 74.1],
-    [4.3, 4.9, 74.1],
-    // Along the center stone road & crossroads (kept clear of Station 02 Build Tracks scroll sightline!)
-    [-4.6, 3.1, 67.5],
-    [4.2, 3.1, 61.5],
-    [-4.2, 3.1, 49.0],
-    [4.2, 3.1, 49.0],
+    [-4.3, 4.9, 74.1, 0.0, 1],
+    [4.3, 4.9, 74.1, 0.0, -1],
+    // Along the center stone road & crossroads (clear of Station 02 Build Tracks scroll sightline)
+    [-4.6, 3.1, 67.5, 0.0, 1],
+    [4.2, 3.1, 61.5, 0.0, -1],
+    [-4.2, 3.1, 49.0, 0.0, 1],
+    [4.2, 3.1, 49.0, 0.0, -1],
     // West stone footpath leading to the grand stairs
-    [-13.5, 3.1, 47.0],
-    [-18.2, 3.1, 36.5],
+    [-13.5, 3.1, 47.0, 0.0, 1],
+    [-18.2, 3.1, 36.5, 0.0, 1],
     // Ascending the real diagonal white stone staircase (Z = 23.0, Y = 0 -> 7.6)
-    [-12.2, 3.0, 24.4],
-    [-6.2, 6.5, 24.4],
-    [3.8, 10.4, 22.8],
-    // Upper terrace & Main Shogunate Keep approach (flanking sides, clear of Stations 05 & 06 scrolls!)
-    [5.8, 10.6, 14.5],
-    [-4.8, 10.6, 12.2],
-    [-13.4, 11.4, 4.6],
+    [-12.2, 3.0, 24.4, 0.0, 1],
+    [-6.2, 6.5, 24.4, 3.5, 1],
+    [3.8, 10.4, 22.8, 7.6, -1],
+    // Upper terrace & Main Shogunate Keep approach (flanking sides, clear of Stations 05 & 06 scrolls)
+    [5.8, 10.6, 14.5, 7.6, -1],
+    [-4.8, 10.6, 12.2, 7.6, 1],
+    [-13.4, 11.4, 4.6, 7.6, 1],
   ];
+
+  // 0. Grounded Japanese Cedar Lantern Posts + Stone Bases + Hanging Arms (Instanced — 3 tiny draw calls!)
+  const woodPostMat = createGhibliMaterial({
+    color: 0x563523,
+    warmTint: 0x80553c,
+    shadowTint: 0x2e1e26,
+    rimColor: 0xd9a874,
+    rimStrength: 0.28,
+  });
+  const stonePlinthMat = createGhibliMaterial({
+    color: 0x8b867e,
+    warmTint: 0xbcb5aa,
+    shadowTint: 0x55586c,
+    rimColor: 0xe6dcc8,
+    rimStrength: 0.18,
+  });
+
+  const postGeo = new THREE.BoxGeometry(0.16, 1.0, 0.16);
+  const armGeo = new THREE.BoxGeometry(0.72, 0.11, 0.12);
+  const baseGeo = new THREE.CylinderGeometry(0.16, 0.24, 0.34, 4);
+  baseGeo.rotateY(Math.PI * 0.25);
+
+  const postsInst = new THREE.InstancedMesh(postGeo, woodPostMat, placements.length);
+  const armsInst = new THREE.InstancedMesh(armGeo, woodPostMat, placements.length);
+  const basesInst = new THREE.InstancedMesh(baseGeo, stonePlinthMat, placements.length);
+  const pDummy = new THREE.Object3D();
+
+  placements.forEach(([x, y, z, gY, armDir], i) => {
+    const postX = x - armDir * 0.56;
+    const armY = y + 0.44;
+    const postH = Math.max(1.2, armY - gY + 0.18);
+
+    pDummy.position.set(postX, gY + postH * 0.5, z);
+    pDummy.rotation.set(0, 0, 0);
+    pDummy.scale.set(1, postH, 1);
+    pDummy.updateMatrix();
+    postsInst.setMatrixAt(i, pDummy.matrix);
+
+    pDummy.position.set(postX + armDir * 0.30, armY, z);
+    pDummy.scale.set(1, 1, 1);
+    pDummy.updateMatrix();
+    armsInst.setMatrixAt(i, pDummy.matrix);
+
+    pDummy.position.set(postX, gY + 0.17, z);
+    pDummy.scale.set(1, 1, 1);
+    pDummy.updateMatrix();
+    basesInst.setMatrixAt(i, pDummy.matrix);
+  });
+  postsInst.instanceMatrix.needsUpdate = true;
+  armsInst.instanceMatrix.needsUpdate = true;
+  basesInst.instanceMatrix.needsUpdate = true;
+  postsInst.frustumCulled = false;
+  armsInst.frustumCulled = false;
+  basesInst.frustumCulled = false;
+  group.add(postsInst, armsInst, basesInst);
 
   // 1. Lantern body (warm glowing paper cylinder with dark top/bottom caps)
   const bodyGeo = new THREE.CylinderGeometry(0.24, 0.22, 0.62, 10);

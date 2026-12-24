@@ -218,36 +218,38 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
     }
   }
 
-  // Crisp inner glass-edge refraction specular line
+  // Crisp inner glass-edge refraction specular line (synced to horizontal Animus X-ray scan wave!)
   const rimEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(gw, gh, gd));
   const rimMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     uniforms: {
-      uPotScanY: potScanUniforms.uPotScanY,
+      uPotScanWave: potScanUniforms.uPotScanWave,
       uPotScanActive: potScanUniforms.uPotScanActive,
     },
     vertexShader: /* glsl */ `
-      varying float vPotWorldY;
+      varying vec3 vPotWorldPos;
       void main() {
         vec4 wp = modelMatrix * vec4(position, 1.0);
-        vPotWorldY = wp.y;
+        vPotWorldPos = wp.xyz;
         gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform float uPotScanY;
+      uniform float uPotScanWave;
       uniform float uPotScanActive;
-      varying float vPotWorldY;
+      varying vec3 vPotWorldPos;
       void main() {
         float a = 0.68;
         vec3 col = vec3(0.92, 0.98, 1.0);
         if (uPotScanActive > 0.5) {
-          float dy = vPotWorldY - uPotScanY;
-          if (dy > 0.12) discard;
-          float glow = exp(-abs(dy) * 24.0);
-          col = mix(col, vec3(1.2, 1.25, 1.3), glow);
-          a = min(1.0, a + glow * 0.45);
+          float scanCoord = vPotWorldPos.x + vPotWorldPos.y * 0.26;
+          float delta = scanCoord - uPotScanWave;
+          if (delta > 2.35) discard;
+          float glow = exp(-abs(delta) * 5.0);
+          float fade = delta > 0.0 ? clamp(1.0 - delta / 2.35, 0.0, 1.0) : 1.0;
+          col = mix(col, vec3(1.2, 1.25, 1.32), glow);
+          a = min(1.0, (a + glow * 0.45) * fade);
         }
         gl_FragColor = vec4(col, a);
       }

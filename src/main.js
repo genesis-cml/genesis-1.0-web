@@ -1018,12 +1018,22 @@ addEventListener(
       return;
     }
 
-    if (canScrollInner) {
+        if (canScrollInner) {
       const atTop = touchScrollBox.scrollTop <= 4;
       const atBottom = touchScrollBox.scrollTop + touchScrollBox.clientHeight >= touchScrollBox.scrollHeight - 16;
       if ((dyStep < 0 && !atTop) || (dyStep > 0 && !atBottom)) {
         if (edgeProgress !== 0) resetEdgeBars();
-        return; // natural scroll inside current page
+        // Guarantee smooth touch scrolling even inside CSS3DRenderer matrix3d on mobile browsers!
+        const prevTop = touchScrollBox.scrollTop;
+        requestAnimationFrame(() => {
+          if (touchScrollBox && Math.abs(touchScrollBox.scrollTop - prevTop) < 0.5) {
+            touchScrollBox.scrollTop = Math.max(
+              0,
+              Math.min(touchScrollBox.scrollHeight - touchScrollBox.clientHeight, prevTop + dyStep * 1.15)
+            );
+          }
+        });
+        return; // scroll inside current page
       }
     }
 
@@ -1749,7 +1759,8 @@ if (renderer) {
           wp.obj.scale.setScalar(wp.baseScale);
         }
         const clipBottomPct = Math.max(0, (1 - wp.scrollOpen) * 100);
-        wp.wrapper.style.clipPath = `inset(0 0 ${clipBottomPct.toFixed(2)}% 0)`;
+        // Clear clipPath completely once fully open so mobile Chrome touch-scroll hit-testing stays 100% native!
+        wp.wrapper.style.clipPath = wp.scrollOpen >= 0.992 ? 'none' : `inset(0 0 ${clipBottomPct.toFixed(2)}% 0)`;
         const inkOpacity = Math.min(1, wp.scrollOpen / 0.14);
         wp.wrapper.style.opacity = inkOpacity.toFixed(3);
         wp.wrapper.classList.toggle('is-active', transitionPhase === 'idle' && wp.scrollOpen > 0.92);

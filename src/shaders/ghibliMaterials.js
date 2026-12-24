@@ -585,7 +585,31 @@ export function createGhibliMaterial({
           float aGrain = ghibliValueNoise(vWorldPos.xz * 4.5 + vWorldPos.y * 4.2);
           diffuseColor.rgb *= mix(0.96, 1.05, aBrush * 0.65 + aGrain * 0.35);
           `
-              : '';
+              : detailMode === 4
+                ? /* glsl */ `
+          // Lush Studio Ghibli Hand-Painted Sakura Blossom Canopy Detail:
+          // Multi-scale sculpted blossom puffs, sunlit ivory crowns, rose midtones, deep plum inner crevices & petal flecks!
+          float skMacro = ghibliValueNoise(vWorldPos.xz * 0.52 + vec2(vWorldPos.y * 0.45, -vWorldPos.y * 0.25));
+          float skCluster = ghibliValueNoise(vWorldPos.xz * 2.35 + vec2(vWorldPos.y * 2.1, vWorldPos.z * 1.4));
+          float skPetal = ghibliValueNoise(vWorldPos.xz * 7.8 + vec2(vWorldPos.y * 7.4, -vWorldPos.x * 5.2));
+          float skFleck = smoothstep(0.68, 0.92, ghibliValueNoise(vWorldPos.xz * 14.5 + vWorldPos.y * 12.0));
+
+          vec3 sakuraDeep = vec3(0.68, 0.36, 0.54);   // Rich plum-rose inner canopy depth
+          vec3 sakuraMid = vec3(0.98, 0.68, 0.79);    // Classic Japanese cherry blossom pink
+          vec3 sakuraCrown = vec3(1.00, 0.92, 0.95);  // Sunlit cream-blush outer petals
+
+          float puffGrad = clamp(skMacro * 0.50 + skCluster * 0.35 + skPetal * 0.15, 0.0, 1.0);
+          vec3 paintedSakura = mix(sakuraDeep, sakuraMid, smoothstep(0.18, 0.58, puffGrad));
+          paintedSakura = mix(paintedSakura, sakuraCrown, smoothstep(0.55, 0.88, puffGrad));
+          // Delicate dark cherry twig & blossom-core accents for crisp leaf separation up close
+          float coreCrevice = smoothstep(0.32, 0.12, skCluster * 0.6 + skPetal * 0.4);
+          paintedSakura = mix(paintedSakura, vec3(0.46, 0.22, 0.36), coreCrevice * 0.42);
+          // Sun-kissed ivory petal highlights
+          paintedSakura = mix(paintedSakura, vec3(1.0, 0.97, 0.98), skFleck * 0.38);
+
+          diffuseColor.rgb = mix(diffuseColor.rgb * 0.45 + paintedSakura * 0.55, paintedSakura, 0.58);
+          `
+                : '';
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <map_fragment>',
         /* glsl */ `
