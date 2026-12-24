@@ -5,17 +5,18 @@
    ========================================================================== */
 
 :root {
-  /* Core Modern Tokyo Design Tokens */
-  --tk-black: #161616;
-  --tk-charcoal: #202020;
-  --tk-elevated: #282828;
-  --tk-ink: #f0e9dc;
-  --tk-ink-soft: rgba(240, 233, 220, 0.78);
-  --tk-ink-muted: rgba(240, 233, 220, 0.56);
-  --tk-line: rgba(240, 233, 220, 0.16);
-  --tk-line-strong: rgba(240, 233, 220, 0.34);
+  /* Core Warm Matte-Charcoal Modern Tokyo Design Tokens */
+  --tk-black: #252321;      /* Main parchment background */
+  --tk-charcoal: #2e2b28;   /* Secondary UI surface / tabs / bars */
+  --tk-card: #34312e;       /* Internal card background (clear tonal lift over #252321!) */
+  --tk-elevated: #3d3935;   /* Hover / active card lift */
+  --tk-ink: #f0e9dc;        /* Primary text & headlines */
+  --tk-ink-soft: #bebbb5;   /* Secondary readable text */
+  --tk-ink-muted: #96928c;  /* Muted captions & labels */
+  --tk-line: #45413d;       /* Crisp warm charcoal borders */
+  --tk-line-strong: #5a544f;
 
-  /* Brand & Track Accents (One Dominant Accent Per Card/Section) */
+  /* Brand & Track Accents (Preserved Vibrant Modern Tokyo Accents) */
   --tk-red: #ff4935;
   --tk-red-deep: #d93524;
   --tk-lime: #dfff00;
@@ -27,9 +28,9 @@
   --tk-font-display: 'Barlow Condensed', 'Noto Sans JP', Impact, sans-serif;
   --tk-font-body: 'Space Grotesk', 'Noto Sans JP', system-ui, sans-serif;
 
-  /* Angular Clipped Poster Corners */
-  --tk-clip-card: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
-  --tk-clip-btn: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+  /* Angular Clipped Poster Corners (for non-CSS3D buttons/modals; CSS3D cards use sharp 2px radius for 100% hit-testing!) */
+  --tk-clip-card: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  --tk-clip-btn: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
   --tk-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Override Legacy Editorial Tokens Globally */
@@ -40,10 +41,10 @@
   --ed-washi-surface: var(--tk-black);
   --ed-hairline: var(--tk-line);
   --ed-hairline-strong: var(--tk-line-strong);
-  --ed-hover: rgba(240, 233, 220, 0.06);
+  --ed-hover: rgba(240, 233, 220, 0.08);
   --ed-vermilion: var(--tk-red);
   --ed-vermilion-deep: var(--tk-red-deep);
-  --ed-vermilion-tint: rgba(255, 73, 53, 0.12);
+  --ed-vermilion-tint: rgba(255, 73, 53, 0.14);
   --ed-gold: var(--tk-lime);
   --ed-ivory: var(--tk-ink);
   --ed-font-display: var(--tk-font-display);
@@ -51,14 +52,13 @@
 }
 
 /* ==========================================================================
-   1. OPENING LOADER — MATTE-BLACK TOKYO POSTER TITLE CARD
+   1. OPENING LOADER — WARM MATTE-CHARCOAL TOKYO POSTER TITLE CARD (#252321)
    ========================================================================== */
 #loader.intro-loader {
   background:
-    radial-gradient(circle at 82% 18%, rgba(255, 73, 53, 0.12) 0%, transparent 42%),
-    radial-gradient(rgba(240, 233, 220, 0.055) 1px, transparent 1px),
-    #161616 !important;
-  background-size: auto, 18px 18px, auto !important;
+    radial-gradient(rgba(240, 233, 220, 0.05) 1px, transparent 1px),
+    #252321 !important;
+  background-size: 16px 16px, auto !important;
   color: var(--tk-ink) !important;
 }
 
@@ -143,11 +143,11 @@
    2. NAVIGATION BAR, WAYPOINT RAIL & CASTLE MAP (TOKYO URBAN WAYFINDING)
    ========================================================================== */
 .nav {
-  background: rgba(22, 22, 22, 0.86) !important;
+  background: rgba(37, 35, 33, 0.92) !important;
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
   border-bottom: 1px solid var(--tk-line) !important;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22) !important;
 }
 
 .nav .brand-seal {
@@ -468,7 +468,7 @@
 }
 
 .world-panel.is-scroll-stand .merged-hub-tabs {
-  background: linear-gradient(180deg, rgba(22, 22, 22, 0.96) 78%, rgba(22, 22, 22, 0) 100%) !important;
+  background: var(--tk-charcoal) !important;
   border-bottom: 1.5px solid var(--tk-line) !important;
   gap: 20px !important;
 }
@@ -590,19 +590,23 @@
   font-weight: 600 !important;
 }
 
-/* Angular Streetwear Track Cards with Per-Track Colored Outlines & Duotone SVG Graphics */
+/* Warm Matte-Charcoal Track Cards (#34312E) with Per-Track Colored Outlines — NO clip-path inside CSS3D so clicks ALWAYS hit! */
 .world-panel.is-scroll-stand .kakejiku-scroll {
   position: relative;
-  background: var(--tk-charcoal) !important;
-  border: 1.5px solid var(--kj-accent, var(--tk-red)) !important;
+  background: var(--tk-card) !important;
+  border: 1.5px solid var(--tk-line) !important;
   border-left: 5px solid var(--kj-accent, var(--tk-red)) !important;
-  clip-path: var(--tk-clip-card);
+  border-radius: 3px !important;
+  clip-path: none !important;
   padding: 14px 16px !important;
-  transition: transform 180ms var(--tk-ease), background-color 180ms ease !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  transition: transform 180ms var(--tk-ease), background-color 180ms ease, border-color 180ms ease !important;
 }
 
 .world-panel.is-scroll-stand .kakejiku-scroll:hover {
-  background: #272727 !important;
+  background: var(--tk-elevated) !important;
+  border-color: var(--kj-accent, var(--tk-red)) !important;
   transform: translateX(4px) !important;
 }
 
@@ -851,19 +855,19 @@
 }
 
 .ed-bento-card {
-  background: rgba(22, 22, 22, 0.94) !important;
-  backdrop-filter: blur(18px) !important;
-  -webkit-backdrop-filter: blur(18px) !important;
-  border: 1.5px solid var(--tk-line-strong) !important;
+  background: var(--tk-card) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1.5px solid var(--tk-line) !important;
   border-left: 4px solid var(--tk-lime) !important;
-  border-radius: 0 !important;
-  clip-path: var(--tk-clip-card);
+  border-radius: 4px !important;
+  clip-path: none !important;
   color: var(--tk-ink) !important;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42) !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34) !important;
 }
 
 .ed-bento-card.is-hero-card {
-  background: #161616 !important;
+  background: var(--tk-charcoal) !important;
   border: 1.5px solid var(--tk-red) !important;
   border-left: 6px solid var(--tk-red) !important;
 }
@@ -922,28 +926,75 @@
 }
 
 /* ==========================================================================
-   7. ARCHIVES, ALLIANCES, SHOGUN'S KEEP REGISTRATION & ADMIN CONSOLE
+   7. ARCHIVES, ALLIANCES, SHOGUN'S KEEP REGISTRATION & ADMIN CONSOLE (#34312E Cards!)
    ========================================================================== */
 .world-panel.is-scroll-stand .v1-rule-card,
 .world-panel.is-scroll-stand .v1-milestone,
 .world-panel.is-scroll-stand .v1-faq-item,
+.world-panel.is-scroll-stand .v1-checklist-box,
+.world-panel.is-scroll-stand .v1-coming-soon-banner,
+.world-panel.is-scroll-stand .v1-spotlight,
 .world-panel.is-scroll-stand .srj-tier-card,
 .world-panel.is-scroll-stand .srj-jury-card,
+.world-panel.is-scroll-stand .srj-sponsor-bar,
+.world-panel.is-scroll-stand .srj-form-shell,
+.world-panel.is-scroll-stand .srj-card,
+.world-panel.is-scroll-stand .srj-notice,
 .world-panel.is-scroll-stand .pq-card,
-.world-panel.is-scroll-stand .pq-panel {
-  background: var(--tk-charcoal) !important;
+.world-panel.is-scroll-stand .pq-panel,
+.world-panel.is-scroll-stand .pq-stat-card {
+  background: var(--tk-card) !important;
   border: 1px solid var(--tk-line) !important;
   border-left: 3px solid var(--tk-line-strong) !important;
-  border-radius: 0 !important;
+  border-radius: 3px !important;
   padding: 14px 16px !important;
   margin-bottom: 10px !important;
+  color: var(--tk-ink) !important;
+}
+
+.world-panel.is-scroll-stand .srj-slot-placeholder {
+  background: var(--tk-charcoal) !important;
+  border: 1px dashed var(--tk-line-strong) !important;
+  color: var(--tk-ink-soft) !important;
+}
+
+.world-panel.is-scroll-stand .srj-slot-placeholder strong {
+  color: var(--tk-ink) !important;
+}
+
+.world-panel.is-scroll-stand .srj-status-pill,
+.world-panel.is-scroll-stand .v1-tba-pill,
+.world-panel.is-scroll-stand .v1-cs-badge,
+.world-panel.is-scroll-stand .v1-tag {
+  background: var(--tk-charcoal) !important;
+  border: 1px solid var(--tk-line-strong) !important;
+  color: var(--tk-ink) !important;
+}
+
+.world-panel.is-scroll-stand .v1-check-item {
+  background: var(--tk-charcoal) !important;
+  border: 1px solid var(--tk-line) !important;
+  border-radius: 2px !important;
+  padding: 10px 12px !important;
+  margin-bottom: 6px !important;
+  color: var(--tk-ink) !important;
+}
+
+.world-panel.is-scroll-stand .v1-faq-answer p,
+.world-panel.is-scroll-stand .v1-rule-body,
+.world-panel.is-scroll-stand .v1-milestone-summary,
+.world-panel.is-scroll-stand .srj-tier-perks li,
+.world-panel.is-scroll-stand .pq-sub,
+.world-panel.is-scroll-stand label {
+  color: var(--tk-ink-soft) !important;
 }
 
 .world-panel.is-scroll-stand .v1-milestone.is-active,
 .world-panel.is-scroll-stand .srj-tier-card.is-gold,
 .world-panel.is-scroll-stand .srj-jury-card.is-selected {
   border-left-color: var(--tk-red) !important;
-  background: rgba(255, 73, 53, 0.08) !important;
+  border-color: rgba(255, 73, 53, 0.45) !important;
+  background: #3a3330 !important;
 }
 
 .world-panel.is-scroll-stand .v1-pill-btn,
@@ -954,8 +1005,8 @@
 .world-panel.is-scroll-stand .pq-team-btn {
   background: var(--tk-charcoal) !important;
   border: 1px solid var(--tk-line-strong) !important;
-  border-radius: 0 !important;
-  clip-path: var(--tk-clip-btn);
+  border-radius: 2px !important;
+  clip-path: none !important;
   color: var(--tk-ink) !important;
   font-family: var(--tk-font-display) !important;
   font-size: 0.92rem !important;
@@ -979,7 +1030,7 @@
 .world-panel.is-scroll-stand select {
   background: var(--tk-charcoal) !important;
   border: 1.5px solid var(--tk-line-strong) !important;
-  border-radius: 0 !important;
+  border-radius: 2px !important;
   color: var(--tk-ink) !important;
   font-family: var(--tk-font-body) !important;
 }

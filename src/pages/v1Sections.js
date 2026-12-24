@@ -751,6 +751,19 @@ function bindDomains(section, signal) {
     { signal, passive: true }
   );
 
+  // Direct per-card click binding + document fallback ensures clicking ANY track card ALWAYS opens the modal!
+  cards.forEach((card) => {
+    card.addEventListener(
+      'click',
+      (e) => {
+        e.stopPropagation();
+        if (performance.now() - modalOpenedAt < 280) return;
+        openModalForDomain(card.dataset.domainId);
+      },
+      { signal }
+    );
+  });
+
   document.addEventListener(
     'click',
     (e) => {

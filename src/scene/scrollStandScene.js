@@ -133,42 +133,42 @@ function createScrollStandTextures(maxAnisotropy = 4) {
   stoneTex.wrapT = THREE.RepeatWrapping;
   stoneTex.anisotropy = maxAnisotropy;
 
-  // 3. Premium Matte-Black Streetwear Parchment / Woven Banner Texture (1024x1024, Non-Glossy!)
+  // 3. Premium Warm Matte-Charcoal Printed Paper Parchment (#252321, Subtle Fine Paper Grain — ZERO Pitch-Black!)
   const paperCanvas = document.createElement('canvas');
   paperCanvas.width = 1024;
   paperCanvas.height = 1024;
   const pCtx = paperCanvas.getContext('2d');
   const rngP = mulberry32(9917);
 
-  // Deep matte charcoal-black base (#161616) with subtle organic fabric/paper tonal variation
-  pCtx.fillStyle = '#161616';
+  // Exact warm matte charcoal paper base (#252321)
+  pCtx.fillStyle = '#252321';
   pCtx.fillRect(0, 0, 1024, 1024);
 
-  // Subtle organic matte fabric/paper clouding (keeps it tactile, NOT a flat digital LCD screen!)
-  for (let i = 0; i < 95; i++) {
+  // Subtle warm paper tonal mottling (no heavy vignette, no pure-black gradients!)
+  for (let i = 0; i < 85; i++) {
     const x = rngP() * 1024;
     const y = rngP() * 1024;
-    const rx = 55 + rngP() * 150;
-    const ry = 45 + rngP() * 130;
+    const rx = 60 + rngP() * 150;
+    const ry = 50 + rngP() * 130;
     pCtx.fillStyle =
       rngP() < 0.55
-        ? `rgba(38, 36, 34, ${(0.12 + rngP() * 0.14).toFixed(3)})`
-        : `rgba(10, 10, 10, ${(0.14 + rngP() * 0.16).toFixed(3)})`;
+        ? `rgba(52, 49, 46, ${(0.18 + rngP() * 0.16).toFixed(3)})`
+        : `rgba(30, 28, 26, ${(0.14 + rngP() * 0.14).toFixed(3)})`;
     pCtx.beginPath();
     pCtx.ellipse(x, y, rx, ry, rngP() * Math.PI, 0, Math.PI * 2);
     pCtx.fill();
   }
 
-  // Fine woven mulberry/cotton paper fibers & screen-print speckle grain
-  for (let i = 0; i < 820; i++) {
+  // Fine-grain cotton/washi paper fibers & warm tactile speckle
+  for (let i = 0; i < 1200; i++) {
     const x = rngP() * 1024;
     const y = rngP() * 1024;
-    const len = 8 + rngP() * 28;
+    const len = 6 + rngP() * 22;
     const ang = rngP() * Math.PI * 2;
     pCtx.strokeStyle =
-      rngP() < 0.65
-        ? `rgba(240, 233, 220, ${(0.025 + rngP() * 0.032).toFixed(3)})`
-        : `rgba(6, 6, 6, ${(0.18 + rngP() * 0.18).toFixed(3)})`;
+      rngP() < 0.62
+        ? `rgba(240, 233, 220, ${(0.035 + rngP() * 0.045).toFixed(3)})`
+        : `rgba(20, 18, 16, ${(0.16 + rngP() * 0.16).toFixed(3)})`;
     pCtx.lineWidth = 0.7 + rngP() * 1.1;
     pCtx.beginPath();
     pCtx.moveTo(x, y);
@@ -176,8 +176,8 @@ function createScrollStandTextures(maxAnisotropy = 4) {
     pCtx.stroke();
   }
 
-  // Subtle top-right Tokyo rising-sun halftone dot screen-print accent (very restrained)
-  pCtx.fillStyle = 'rgba(255, 73, 53, 0.10)';
+  // Subtle top-right Tokyo rising-sun halftone dot screen-print motif
+  pCtx.fillStyle = 'rgba(255, 73, 53, 0.12)';
   const sunCx = 875;
   const sunCy = 155;
   for (let gy = 48; gy < 310; gy += 16) {
@@ -192,14 +192,13 @@ function createScrollStandTextures(maxAnisotropy = 4) {
     }
   }
 
-  // Modern Tokyo streetwear editorial border + precision graphic registration corner marks
+  // Crisp #45413D editorial frame + Tokyo Red & Lime graphic corner registration marks
   const m = 34;
   const c = 38;
-  pCtx.strokeStyle = 'rgba(240, 233, 220, 0.18)';
-  pCtx.lineWidth = 2.0;
+  pCtx.strokeStyle = '#45413d';
+  pCtx.lineWidth = 2.2;
   pCtx.strokeRect(m, m, 1024 - m * 2, 1024 - m * 2);
 
-  // Crisp Tokyo Red & Warm Off-White corner brackets
   pCtx.lineWidth = 3.6;
   const drawCornerMark = (cx, cy, sx, sy, col) => {
     pCtx.save();
@@ -214,22 +213,22 @@ function createScrollStandTextures(maxAnisotropy = 4) {
     pCtx.restore();
   };
   drawCornerMark(m - 2, m - 2, 1, 1, '#ff4935');
-  drawCornerMark(1024 - m + 2, m - 2, -1, 1, 'rgba(240, 233, 220, 0.72)');
-  drawCornerMark(m - 2, 1024 - m + 2, 1, -1, 'rgba(240, 233, 220, 0.72)');
+  drawCornerMark(1024 - m + 2, m - 2, -1, 1, '#f0e9dc');
+  drawCornerMark(m - 2, 1024 - m + 2, 1, -1, '#f0e9dc');
   drawCornerMark(1024 - m + 2, 1024 - m + 2, -1, -1, '#dfff00');
 
-  // Subtle top & bottom shadow where the black cloth/paper meets the darkened wooden rollers
-  const topRollShadow = pCtx.createLinearGradient(0, 0, 0, 52);
-  topRollShadow.addColorStop(0, 'rgba(0, 0, 0, 0.58)');
-  topRollShadow.addColorStop(1, 'rgba(0, 0, 0, 0.0)');
+  // Very gentle subtle top/bottom roller crease shading (never darkens the reading area!)
+  const topRollShadow = pCtx.createLinearGradient(0, 0, 0, 28);
+  topRollShadow.addColorStop(0, 'rgba(18, 16, 14, 0.34)');
+  topRollShadow.addColorStop(1, 'rgba(18, 16, 14, 0.0)');
   pCtx.fillStyle = topRollShadow;
-  pCtx.fillRect(0, 0, 1024, 52);
+  pCtx.fillRect(0, 0, 1024, 28);
 
-  const botRollShadow = pCtx.createLinearGradient(0, 976, 0, 1024);
-  botRollShadow.addColorStop(0, 'rgba(0, 0, 0, 0.0)');
-  botRollShadow.addColorStop(1, 'rgba(0, 0, 0, 0.45)');
+  const botRollShadow = pCtx.createLinearGradient(0, 1000, 0, 1024);
+  botRollShadow.addColorStop(0, 'rgba(18, 16, 14, 0.0)');
+  botRollShadow.addColorStop(1, 'rgba(18, 16, 14, 0.28)');
   pCtx.fillStyle = botRollShadow;
-  pCtx.fillRect(0, 976, 1024, 48);
+  pCtx.fillRect(0, 1000, 1024, 24);
 
   const paperTex = new THREE.CanvasTexture(paperCanvas);
   paperTex.colorSpace = THREE.SRGBColorSpace;
@@ -237,15 +236,15 @@ function createScrollStandTextures(maxAnisotropy = 4) {
   paperTex.wrapT = THREE.ClampToEdgeWrapping;
   paperTex.anisotropy = maxAnisotropy;
 
-  // 4. Matte-Black rolled parchment texture for the upper cylindrical roll
+  // 4. Warm Matte-Charcoal rolled parchment texture for the upper cylindrical roll
   const rollPaperCanvas = document.createElement('canvas');
   rollPaperCanvas.width = 256;
   rollPaperCanvas.height = 256;
   const rCtx = rollPaperCanvas.getContext('2d');
-  rCtx.fillStyle = '#1b1a19';
+  rCtx.fillStyle = '#2b2825';
   rCtx.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 160; i++) {
-    rCtx.fillStyle = i % 2 === 0 ? 'rgba(240, 233, 220, 0.045)' : 'rgba(6, 6, 6, 0.24)';
+    rCtx.fillStyle = i % 2 === 0 ? 'rgba(240, 233, 220, 0.055)' : 'rgba(20, 18, 16, 0.20)';
     rCtx.fillRect(0, (i / 160) * 256, 256, 1.5);
   }
   const rollPaperTex = new THREE.CanvasTexture(rollPaperCanvas);
@@ -399,8 +398,23 @@ function createSingleScrollStand({
       }
     });
 
-    // Shogun's Keep: Twin sliding Japanese Shoji/Cedar Ceremonial Keep Doors that part open on arrival!
+    // Shogun's Keep: Grounded Cedar Door Jamb Pillars resting solidly on the TOP of the Keep stairs + Twin Sliding Doors!
     if (structure === 'keep-doors') {
+      const jambX = halfW + pillarW * 1.02;
+      const jambH = Math.max(2.4, beamCenterY - groundLocalY);
+      const jambGeo = new THREE.BoxGeometry(pillarW * 0.92, jambH, pillarW * 0.92);
+      const jambBaseGeo = new THREE.CylinderGeometry(pillarW * 0.72, pillarW * 1.04, 0.36, 4);
+      jambBaseGeo.rotateY(Math.PI * 0.25);
+      [-jambX, jambX].forEach((jx) => {
+        const jp = new THREE.Mesh(jambGeo, materials.wood);
+        jp.position.set(jx, groundLocalY + jambH * 0.5, 0);
+        jp.castShadow = true;
+        frameGroup.add(jp);
+        const jb = new THREE.Mesh(jambBaseGeo, materials.stone);
+        jb.position.set(jx, groundLocalY + 0.18, 0);
+        frameGroup.add(jb);
+      });
+
       const doorW = halfW * 1.01;
       const doorH = paperHeight + 0.16;
       const buildKeepDoor = (side) => {
@@ -599,7 +613,8 @@ function createSingleScrollStand({
   // Top edge feeds cleanly from the front underside of the roller
   parchmentMesh.position.set(0, halfH, 0.0);
   parchmentMesh.castShadow = true;
-  parchmentMesh.receiveShadow = true;
+  // Disable receiving environmental shadows so the #252321 warm charcoal parchment keeps consistent brightness & readability!
+  parchmentMesh.receiveShadow = false;
   parchmentMesh.frustumCulled = false;
   root.add(parchmentMesh);
 
@@ -788,26 +803,27 @@ export function buildScrollStandSystem(standConfigs, { isMobile = false } = {}) 
       terminator: 0.35,
       softness: 0.14,
     }),
+    // True-brightness matte warm-charcoal (#252321) parchment: neutral tints prevent double-darkening to pitch-black!
     paper: createGhibliMaterial({
       map: paperTex,
       color: 0xffffff,
       side: THREE.DoubleSide,
-      warmTint: 0x2a2826,
-      shadowTint: 0x101010,
-      rimColor: 0x4a4540,
-      rimStrength: 0.14,
-      terminator: 0.26,
-      softness: 0.34,
+      warmTint: 0xffffff,
+      shadowTint: 0xebe4da,
+      rimColor: 0xfff4e6,
+      rimStrength: 0.08,
+      terminator: 0.0,
+      softness: 0.45,
     }),
     rollPaper: createGhibliMaterial({
       map: rollPaperTex,
       color: 0xffffff,
-      warmTint: 0x2c2a28,
-      shadowTint: 0x111111,
-      rimColor: 0x524c46,
-      rimStrength: 0.20,
-      terminator: 0.30,
-      softness: 0.26,
+      warmTint: 0xffffff,
+      shadowTint: 0xd8d0c6,
+      rimColor: 0xfff0dc,
+      rimStrength: 0.14,
+      terminator: 0.22,
+      softness: 0.30,
     }),
     roofTile: createGhibliMaterial({
       color: 0x3b4252,
