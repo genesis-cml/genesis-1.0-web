@@ -768,8 +768,8 @@ function beginCameraMove(fromIdx, toIdx, { fromCurrentPose = false } = {}) {
   phaseElapsed = 0;
 }
 
-// ---- Reversible Boundary Scroll-Resistance Progress Bar (~6 scrolls PC, ~3 swipes Mobile) ----
-const EDGE_SCROLL_REQUIRED = isMobileDevice ? 490 : 980;
+// ---- Reversible Boundary Scroll-Resistance Progress Bar (Deliberate on PC trackpads/wheels, ~3 swipes Mobile) ----
+const EDGE_SCROLL_REQUIRED = isMobileDevice ? 490 : 2600;
 let edgeProgress = 0; // -1 (prev) .. 0 .. +1 (next)
 let lastEdgeWheelTs = 0;
 
@@ -961,8 +961,8 @@ addEventListener(
     if (rawDy > 0 && activeStationIdx === STATIONS.length - 1) return;
 
     lastEdgeWheelTs = performance.now();
-    // Clamp per-event delta so filling 0 -> 100% requires ~6 deliberate scrolls
-    const clampedStep = Math.sign(rawDy) * Math.min(Math.abs(rawDy), 165);
+    // Clamp per-event delta so fast PC trackpad/mouse flicks stay controlled and deliberate
+    const clampedStep = Math.sign(rawDy) * Math.min(Math.abs(rawDy), 90);
     edgeProgress = THREE.MathUtils.clamp(edgeProgress + clampedStep / EDGE_SCROLL_REQUIRED, -1, 1);
     renderActiveEdgeBar();
 
