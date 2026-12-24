@@ -1283,6 +1283,113 @@ textarea:focus-visible {
   }
 }
 
+/* ==========================================================================
+   OPEN-AIR ARTFUL PRIZE POOL BREAKDOWN (Floating Directly Over Blurred Vault — ZERO Paper Box!)
+   ========================================================================== */
+#prize-pot .treasury-prizes-wrap {
+  background: radial-gradient(ellipse at 50% 45%, rgba(16, 12, 10, 0.56) 0%, rgba(16, 12, 10, 0.28) 68%, transparent 100%) !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  max-height: 68vh !important;
+  padding: 0 !important;
+}
+
+#prize-pot .treasury-back-bar {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(251, 247, 238, 0.22) !important;
+  padding: 8px 6px 12px !important;
+}
+
+#prize-pot .treasury-back-btn {
+  color: #ffe8b0 !important;
+  text-shadow: 0 2px 14px rgba(14, 10, 8, 0.85) !important;
+}
+
+#prize-pot .treasury-bar-label {
+  color: rgba(251, 247, 238, 0.72) !important;
+  text-shadow: 0 2px 12px rgba(14, 10, 8, 0.8) !important;
+}
+
+#prize-pot .treasury-prizes-body {
+  padding: 16px 6px 20px !important;
+}
+
+#prize-pot .ed-prizes {
+  color: var(--ed-ivory) !important;
+  text-shadow: 0 2px 16px rgba(14, 10, 8, 0.78);
+}
+
+#prize-pot .ed-kicker {
+  color: #ffb89e !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.72rem !important;
+}
+
+#prize-pot .ed-prizes-head h2 {
+  color: var(--ed-ivory) !important;
+  text-shadow: 0 4px 24px rgba(14, 10, 8, 0.72) !important;
+}
+
+#prize-pot .ed-prizes-total span,
+#prize-pot .ed-group-label,
+#prize-pot .ed-prizes-foot {
+  color: rgba(251, 247, 238, 0.74) !important;
+}
+
+#prize-pot .ed-prizes-total strong {
+  color: #ffe8b0 !important;
+  text-shadow: 0 4px 24px rgba(166, 118, 36, 0.55), 0 2px 10px rgba(14, 10, 8, 0.75);
+}
+
+#prize-pot .ed-prize-row {
+  border-top: 1px solid rgba(251, 247, 238, 0.22) !important;
+  padding: 14px 4px !important;
+  background: transparent !important;
+}
+
+#prize-pot .ed-prize-row:last-child {
+  border-bottom: 1px solid rgba(251, 247, 238, 0.22) !important;
+}
+
+#prize-pot .ed-prize-row:hover {
+  background: rgba(251, 247, 238, 0.06) !important;
+}
+
+#prize-pot .ed-prize-row.is-selected {
+  border-top: 1.5px solid #ffe8b0 !important;
+  background: linear-gradient(90deg, rgba(255, 232, 176, 0.12), transparent 85%) !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+}
+
+#prize-pot .ed-prize-idx {
+  color: rgba(251, 247, 238, 0.65) !important;
+}
+
+#prize-pot .ed-prize-row.is-first .ed-prize-idx,
+#prize-pot .ed-prize-row.is-selected .ed-prize-idx {
+  color: #ffe8b0 !important;
+}
+
+#prize-pot .ed-prize-rank {
+  color: var(--ed-ivory) !important;
+}
+
+#prize-pot .ed-prize-sub,
+#prize-pot .ed-prize-detail {
+  color: rgba(251, 247, 238, 0.84) !important;
+}
+
+#prize-pot .ed-prize-amt {
+  color: var(--ed-ivory) !important;
+}
+
+#prize-pot .ed-prize-row.is-first .ed-prize-amt {
+  color: #ffe8b0 !important;
+}
+
 /* Ultra-Lite 2.5D Fallback: keep readable washi surface when WebGL is disabled */
 html.is-ultra-lite .world-panel.is-scroll-stand {
   height: auto !important;

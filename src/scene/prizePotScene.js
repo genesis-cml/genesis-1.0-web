@@ -15,21 +15,23 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
   group.position.set(0, 0.02, 52.0);
   group.visible = false;
 
-  // Shared Assassin's Creed local-Y scan wave uniforms for the entire glass case + cash!
+  // Shared Assassin's Creed Horizontal Holographic X-Ray Scan Wave uniforms!
+  //   - Enter: sweeps left -> right: glowing X-ray wireframe teases geometry first, texture materializes behind it!
+  //   - Exit:  sweeps right -> left: texture dissolves back into glowing X-ray hologram, then fades smoothly out!
   const potScanUniforms = {
-    uPotScanY: { value: -0.5 },
+    uPotScanWave: { value: -6.0 },
     uPotScanActive: { value: 1.0 },
   };
 
   function applyPotScanShader(mat, cacheTag) {
-    mat.customProgramCacheKey = () => `pot_ac_scan_${cacheTag}`;
+    mat.customProgramCacheKey = () => `pot_ac_xray_v2_${cacheTag}`;
     mat.onBeforeCompile = (shader) => {
-      shader.uniforms.uPotScanY = potScanUniforms.uPotScanY;
+      shader.uniforms.uPotScanWave = potScanUniforms.uPotScanWave;
       shader.uniforms.uPotScanActive = potScanUniforms.uPotScanActive;
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
-          `#include <common>\nvarying float vPotWorldY;`
+          `#include <common>\nvarying vec3 vPotWorldPos;\nvarying vec3 vPotViewDir;`
         )
         .replace(
           '#include <worldpos_vertex>',
@@ -39,25 +41,48 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
              potWp = instanceMatrix * potWp;
            #endif
            potWp = modelMatrix * potWp;
-           vPotWorldY = potWp.y;`
+           vPotWorldPos = potWp.xyz;
+           vPotViewDir = normalize(cameraPosition - potWp.xyz);`
         );
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
           `#include <common>
-           uniform float uPotScanY;
+           uniform float uPotScanWave;
            uniform float uPotScanActive;
-           varying float vPotWorldY;`
+           varying vec3 vPotWorldPos;
+           varying vec3 vPotViewDir;`
         )
         .replace(
           '#include <dithering_fragment>',
           `if (uPotScanActive > 0.5) {
-             float dy = vPotWorldY - uPotScanY;
-             if (dy > 0.14) discard;
-             float scanLine = exp(-abs(dy) * 26.0);
-             gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.15, 1.18, 1.24), scanLine * 0.88);
-             if (dy > 0.0) {
-               gl_FragColor.a *= clamp(1.0 - dy / 0.14, 0.0, 1.0);
+             // Smooth diagonal-horizontal Animus scan coordinate across the vault
+             float scanCoord = vPotWorldPos.x + vPotWorldPos.y * 0.26;
+             float delta = scanCoord - uPotScanWave;
+             float xraySpan = 2.35;
+             float texSpan = 1.35;
+             if (delta > xraySpan) discard;
+
+             // Subtle Animus holographic wireframe grid + edge shimmer
+             vec3 gCoord = abs(fract(vPotWorldPos * 3.8) - 0.5);
+             float gridLine = 1.0 - smoothstep(0.0, 0.065, min(min(gCoord.x, gCoord.y), gCoord.z));
+             float scanPulse = exp(-abs(delta) * 5.5);
+             vec3 xrayCol = mix(vec3(0.72, 0.94, 1.05), vec3(1.25, 1.28, 1.35), gridLine * 0.72 + scanPulse * 0.5);
+
+             if (delta > 0.0) {
+               // Leading X-Ray Tease Zone: shows holographic model silhouette & wireframe before texture arrives!
+               float teaseFade = pow(clamp(1.0 - delta / xraySpan, 0.0, 1.0), 1.35);
+               // Smooth screen-space dither fade so opaque & transparent meshes dissolve seamlessly without hard cuts
+               float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+               float visMask = teaseFade * (0.28 + 0.72 * gridLine + scanPulse * 0.45);
+               if (ign > visMask) discard;
+               gl_FragColor.rgb = xrayCol;
+               gl_FragColor.a = max(gl_FragColor.a, 0.72) * teaseFade;
+             } else {
+               // Materialized Zone: smoothly blends from luminous X-ray hologram into real full-color texture!
+               float matMix = smoothstep(0.0, -texSpan, delta);
+               gl_FragColor.rgb = mix(xrayCol, gl_FragColor.rgb, matMix);
+               gl_FragColor.rgb += vec3(0.45, 0.52, 0.60) * scanPulse * 0.55;
              }
            }
            #include <dithering_fragment>`
@@ -394,8 +419,10 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
   }
 
   function update(dt) {
-    // Assassin's Creed vertical scan wave: sweeps 0 -> 1 (bottom -> top) on enter, 1 -> 0 (top -> bottom) on exit!
-    const scanSpeed = isActive ? 1.45 : 1.75; // ~0.68s appear, ~0.57s disappear
+    // Assassin's Creed Horizontal Holographic X-Ray Scan Wave:
+    //   - Enter: sweeps left -> right (~1.05s) teasing X-ray geometry first, then materializing textures behind it!
+    //   - Exit:  sweeps right -> left (~0.85s) dissolving textures into X-ray hologram, then fading cleanly away!
+    const scanSpeed = isActive ? 0.96 : 1.18;
     if (isActive) {
       scanProgress = Math.min(1, scanProgress + dt * scanSpeed);
     } else {
@@ -405,26 +432,25 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
     if (scanProgress <= 0.001 && !isActive) {
       group.visible = false;
       potScanUniforms.uPotScanActive.value = 1.0;
-      potScanUniforms.uPotScanY.value = -0.5;
+      potScanUniforms.uPotScanWave.value = -6.8;
       return { tiltBoost: 0, fillProgress: 0, shakeAmp: 0, isFinished: false };
     }
 
     group.visible = true;
-    const VAULT_SCALE = 1.35; // Giant monumental MrBeast-style frameless glass cash vault!
+    const VAULT_SCALE = 1.24; // Giant monumental frameless glass cash vault (~5.78m wide, 100% visible on phone & PC!)
     group.scale.setScalar(VAULT_SCALE); // ZERO scale-up/scale-down pop!
 
     if (scanProgress >= 0.999 && isActive) {
-      // Once glass case has finished scanning in, turn off vertical clip so overhead falling bills render cleanly!
       potScanUniforms.uPotScanActive.value = 0.0;
-      potScanUniforms.uPotScanY.value = 24.0;
+      potScanUniforms.uPotScanWave.value = 18.0;
     } else {
       const easedScan = scanProgress * scanProgress * (3 - 2 * scanProgress);
       potScanUniforms.uPotScanActive.value = 1.0;
-      // Sweeps cleanly from y = -0.15m (below slab) up to y = 4.35m (above scaled glass rim & settled pile!)
-      potScanUniforms.uPotScanY.value = -0.15 + easedScan * 4.50;
+      // Sweeps smoothly from -6.6m (completely hidden) -> +6.4m (100% textured including X-ray & texture band!)
+      potScanUniforms.uPotScanWave.value = -6.6 + easedScan * 13.0;
     }
 
-    const targetTilt = isActive ? 1.15 : 0;
+    const targetTilt = isActive ? 0.65 : 0;
     tiltBoost += (targetTilt - tiltBoost) * (1 - Math.exp(-3.4 * dt));
 
     let shakeAmp = 0;

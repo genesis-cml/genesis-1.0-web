@@ -147,6 +147,12 @@ const potReplayBtn = document.getElementById('pot-replay-btn');
 const treasuryOpenPrizesBtn = document.getElementById('treasury-open-prizes-btn');
 const treasuryBackPotBtn = document.getElementById('treasury-back-pot-btn');
 
+const isMobileDevice =
+  window.innerWidth <= 820 ||
+  Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
+  /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+document.documentElement.classList.toggle('is-mobile', isMobileDevice);
+
 // ---- 6 High-Impact Shogunate Castle Stations Following the Exact IRL Footpath & Diagonal White Stairs ----
 // Raycast-verified stone heights:
 //   - Lower courtyard footpath: ground Y = 0.0m -> human eye-level camY = 2.0m
@@ -182,10 +188,11 @@ const STATIONS = [
     title: 'Prize Pool · ₹1L',
     sub: 'Shogunate Treasury',
     label: '03 · Shogunate Treasury',
-    camPos: [0.0, 2.55, 58.6],
-    camLook: [0.0, 3.65, 52.0],
-    panelPos: [0.0, 6.55, 52.0],
-    panelLook: [0.0, 2.55, 58.6],
+    // Framed so the giant 1.24x frameless glass vault spans ~91% width on mobile (both glass edges visible!) & looks huge on PC!
+    camPos: isMobileDevice ? [0.0, 2.75, 62.6] : [0.0, 2.65, 59.6],
+    camLook: [0.0, 3.05, 52.0],
+    panelPos: [0.0, 5.85, 52.0],
+    panelLook: isMobileDevice ? [0.0, 2.75, 62.6] : [0.0, 2.65, 59.6],
     width: 480,
     // Exact stone courtyard footpath bend when walking from Station 03 -> Station 04
     walkToNext: [
@@ -321,12 +328,6 @@ const scrollTrack = document.getElementById('scroll-track');
 if (scrollTrack) {
   scrollTrack.style.display = 'none';
 }
-
-const isMobileDevice =
-  window.innerWidth <= 820 ||
-  Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
-  /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-document.documentElement.classList.toggle('is-mobile', isMobileDevice);
 
 // Disable audio completely on phones to prevent touch-audio bugs
 if (isMobileDevice) {
@@ -573,11 +574,15 @@ if (renderer && css3dContainer) {
         station.panelPos[1] * CSS_UNIT,
         station.panelPos[2] * CSS_UNIT
       );
-      obj.lookAt(
-        station.panelLook[0] * CSS_UNIT,
-        station.panelLook[1] * CSS_UNIT,
-        station.panelLook[2] * CSS_UNIT
-      );
+      if (station.id === 'prize-pot') {
+        obj.rotation.set(0, 0, 0);
+      } else {
+        obj.lookAt(
+          station.panelLook[0] * CSS_UNIT,
+          station.panelLook[1] * CSS_UNIT,
+          station.panelLook[2] * CSS_UNIT
+        );
+      }
     }
     const baseScale = computePanelScale(station, initSize.w, initSize.h);
     obj.scale.setScalar(baseScale);
@@ -830,25 +835,34 @@ function setTreasuryPrizesOpen(open) {
   if (wp) {
     wp.wrapper.classList.toggle('is-prizes-open', treasuryPrizesOpen);
     const { w, h } = getSize();
-    const effStation = treasuryPrizesOpen ? { ...wp.station, width: 940 } : wp.station;
     const isMob = w <= 760;
-    const cssW = isMob ? (treasuryPrizesOpen ? 376 : 350) : treasuryPrizesOpen ? 940 : wp.station.width;
+    const cssW = isMob ? (treasuryPrizesOpen ? 360 : 350) : treasuryPrizesOpen ? 820 : wp.station.width;
     wp.wrapper.style.width = `${cssW}px`;
     const camV = new THREE.Vector3(...wp.station.camPos);
-    const panV = new THREE.Vector3(...wp.station.panelPos);
+    const panV = new THREE.Vector3(
+      wp.station.panelPos[0],
+      treasuryPrizesOpen ? 3.55 : wp.station.panelPos[1],
+      wp.station.panelPos[2]
+    );
     const dist = camV.distanceTo(panV) * CSS_UNIT;
     const aspect = w / Math.max(1, h);
     const visH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
     const visW = visH * aspect;
     const targetW = isMob
       ? treasuryPrizesOpen
-        ? visW * 0.92
+        ? visW * 0.88
         : Math.min(visW * 0.78, visH * 0.50)
       : treasuryPrizesOpen
-        ? Math.min(visW * 0.58, visH * 0.94)
+        ? Math.min(visW * 0.54, visH * 0.88)
         : Math.min(visW * 0.34, visH * 0.56);
     wp.baseScale = targetW / cssW;
-    if (wp.obj) wp.obj.scale.setScalar(wp.baseScale);
+    // Center upright in front of the blurred vault when breakdown is open (ZERO tilt, ZERO navbar overlap!)
+    wp.baseY = (treasuryPrizesOpen ? 3.55 : wp.station.panelPos[1]) * CSS_UNIT;
+    if (wp.obj) {
+      wp.obj.position.y = wp.baseY;
+      wp.obj.rotation.set(0, 0, 0);
+      wp.obj.scale.setScalar(wp.baseScale);
+    }
     const innerScroll = wp.wrapper.querySelector('.treasury-prizes-body') || wp.scrollBox;
     if (innerScroll) innerScroll.scrollTop = 0;
   }
@@ -922,9 +936,10 @@ addEventListener(
     }
 
     // Scroll inside the current page first whenever it has remaining content in that direction
+    // (14px bottom tolerance prevents CSS3D subpixel rounding from trapping scroll-down at the bottom of Build Tracks!)
     if (canScrollInner) {
-      const atTop = scrollBox.scrollTop <= 1;
-      const atBottom = scrollBox.scrollTop + scrollBox.clientHeight >= scrollBox.scrollHeight - 2;
+      const atTop = scrollBox.scrollTop <= 3;
+      const atBottom = scrollBox.scrollTop + scrollBox.clientHeight >= scrollBox.scrollHeight - 14;
       if ((rawDy < 0 && !atTop) || (rawDy > 0 && !atBottom)) {
         if (edgeProgress !== 0) resetEdgeBars();
         return; // natural scroll inside current page
@@ -1004,8 +1019,8 @@ addEventListener(
     }
 
     if (canScrollInner) {
-      const atTop = touchScrollBox.scrollTop <= 2;
-      const atBottom = touchScrollBox.scrollTop + touchScrollBox.clientHeight >= touchScrollBox.scrollHeight - 4;
+      const atTop = touchScrollBox.scrollTop <= 4;
+      const atBottom = touchScrollBox.scrollTop + touchScrollBox.clientHeight >= touchScrollBox.scrollHeight - 16;
       if ((dyStep < 0 && !atTop) || (dyStep > 0 && !atBottom)) {
         if (edgeProgress !== 0) resetEdgeBars();
         return; // natural scroll inside current page
@@ -1702,15 +1717,15 @@ if (renderer) {
         }
 
         if (transitionPhase === 'fading-out') {
-          // Smooth FADE OUT without rolling back up or scaling!
-          wp.scrollOpen = 1.0;
-          scrollStands.updateStand(wp.station.id, 1.0, timeSec, dt, reducedMotion, activeAlpha);
+          // Smooth FADE OUT in place without rolling back up or scaling!
+          const frozenOpen = Math.max(0.25, wp.scrollOpen || 1.0);
+          scrollStands.updateStand(wp.station.id, frozenOpen, timeSec, dt, reducedMotion, activeAlpha);
           if (wp.obj) {
             wp.obj.visible = activeAlpha > 0.008;
             wp.obj.position.y = wp.baseY;
             wp.obj.scale.setScalar(wp.baseScale);
           }
-          wp.wrapper.style.clipPath = 'inset(0 0 0% 0)';
+          wp.wrapper.style.clipPath = `inset(0 0 ${Math.max(0, (1 - frozenOpen) * 100).toFixed(2)}% 0)`;
           wp.wrapper.style.opacity = activeAlpha.toFixed(3);
           wp.wrapper.classList.remove('is-active');
           continue;
@@ -1968,30 +1983,40 @@ if (renderer) {
     }
 
     // Mobile Post-Unfurl Smooth Zoom-In:
-    // After the scroll stand finishes rolling down on phones, smoothly dolly closer so the parchment UI fills the screen!
+    //   - On 'idle': smoothly zoom in so the parchment fills the phone screen.
+    //   - On 'fading-out': FREEZE zoom in place (NEVER back off or zoom out before leaving!).
+    //   - On 'moving': blend directly forward along the footpath toward the next station!
     const curStationObj = STATIONS[activeStationIdx];
-    const wantMobileZoom =
-      isMobileDevice &&
-      !exploreMode &&
-      introPhase === 'done' &&
-      Boolean(curStationObj?.scrollStand) &&
-      transitionPhase === 'idle';
-    const zoomRate = wantMobileZoom ? 4.4 : 6.5;
-    mobileZoomBlend += ((wantMobileZoom ? 1 : 0) - mobileZoomBlend) * (1 - Math.exp(-zoomRate * dt));
-    if (mobileZoomBlend > 0.002 && curStationObj?.scrollStand) {
-      const stand = scrollStands.standsById.get(curStationObj.id);
+    const zoomStandStation =
+      transitionPhase === 'moving' ? STATIONS[prevStationIdx] : curStationObj;
+    if (isMobileDevice && !exploreMode && introPhase === 'done') {
+      if (transitionPhase === 'idle' && curStationObj?.scrollStand) {
+        mobileZoomBlend += (1 - mobileZoomBlend) * (1 - Math.exp(-4.4 * dt));
+      } else if (transitionPhase === 'fading-out') {
+        // Hold exact zoomed-in pose steady while parchment smoothly fades out!
+      } else if (transitionPhase === 'moving') {
+        // Blend zoom seamlessly to 0 ONLY as the camera travels forward toward the next destination
+        mobileZoomBlend += (0 - mobileZoomBlend) * (1 - Math.exp(-3.6 * dt));
+      } else {
+        mobileZoomBlend = 0;
+      }
+    } else {
+      mobileZoomBlend = 0;
+    }
+
+    if (mobileZoomBlend > 0.002 && zoomStandStation?.scrollStand) {
+      const stand = scrollStands.standsById.get(zoomStandStation.id);
       if (stand) {
-        // Compute tight reading camera pose directly in front of the parchment (distance ~5.25m fills ~94% mobile width!)
         const zoomDist = 5.25;
-        const zoomPosX = curStationObj.panelPos[0] + stand.frontNormal.x * zoomDist;
-        const zoomPosY = curStationObj.panelPos[1] - 0.08;
-        const zoomPosZ = curStationObj.panelPos[2] + stand.frontNormal.z * zoomDist;
+        const zoomPosX = zoomStandStation.panelPos[0] + stand.frontNormal.x * zoomDist;
+        const zoomPosY = zoomStandStation.panelPos[1] - 0.08;
+        const zoomPosZ = zoomStandStation.panelPos[2] + stand.frontNormal.z * zoomDist;
         camPos.x = THREE.MathUtils.lerp(camPos.x, zoomPosX, mobileZoomBlend);
         camPos.y = THREE.MathUtils.lerp(camPos.y, zoomPosY, mobileZoomBlend);
         camPos.z = THREE.MathUtils.lerp(camPos.z, zoomPosZ, mobileZoomBlend);
-        camLook.x = THREE.MathUtils.lerp(camLook.x, curStationObj.panelPos[0], mobileZoomBlend);
-        camLook.y = THREE.MathUtils.lerp(camLook.y, curStationObj.panelPos[1], mobileZoomBlend);
-        camLook.z = THREE.MathUtils.lerp(camLook.z, curStationObj.panelPos[2], mobileZoomBlend);
+        camLook.x = THREE.MathUtils.lerp(camLook.x, zoomStandStation.panelPos[0], mobileZoomBlend);
+        camLook.y = THREE.MathUtils.lerp(camLook.y, zoomStandStation.panelPos[1], mobileZoomBlend);
+        camLook.z = THREE.MathUtils.lerp(camLook.z, zoomStandStation.panelPos[2], mobileZoomBlend);
       }
     }
 
