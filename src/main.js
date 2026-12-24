@@ -1948,14 +1948,13 @@ if (renderer) {
     }
 
     if (potCounterEl && isPotStation) {
-      // Casino/slot-machine easing: fast thrilling roll at start, dramatic slow-down into ₹1,00,000
+      // Exact 1:1 sync with glass case filling: counter hits ₹1,00,000 at the EXACT instant the tank is full & pouring stops!
       const p = potState.fillProgress;
-      const eased = 1 - Math.pow(1 - p, 2.6);
-      const val = p >= 0.995 ? 100000 : Math.floor(eased * 100000);
+      const val = potState.isFinished ? 100000 : Math.min(99950, Math.floor(Math.pow(p, 1.12) * 100000));
       if (val !== lastDisplayedPool) {
         lastDisplayedPool = val;
         potCounterEl.textContent = `₹${val.toLocaleString('en-IN')}`;
-        potCounterEl.classList.toggle('is-jackpot', val >= 100000);
+        potCounterEl.classList.toggle('is-jackpot', potState.isFinished);
       }
     } else if (!isPotStation && lastDisplayedPool !== -1) {
       lastDisplayedPool = -1;
