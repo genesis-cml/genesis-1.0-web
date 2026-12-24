@@ -1390,6 +1390,143 @@ textarea:focus-visible {
   color: #ffe8b0 !important;
 }
 
+/* ==========================================================================
+   OPENING TITLE LOADER — JAPANESE WASHI EDITORIAL FOLIO (Studio Ghibli / MUJI)
+   ========================================================================== */
+#loader.intro-loader {
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(251, 246, 236, 0.94) 0%, rgba(238, 226, 203, 0.97) 100%),
+    url('/textures/washi_real_3.webp') center / cover no-repeat !important;
+  color: var(--ed-ink) !important;
+  transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.85s ease !important;
+}
+
+.loader-frame {
+  position: fixed;
+  inset: clamp(14px, 2.4vw, 28px);
+  border: 1px solid rgba(28, 23, 20, 0.13);
+  pointer-events: none;
+}
+
+.loader-frame::before,
+.loader-frame::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(28, 23, 20, 0.055);
+  pointer-events: none;
+}
+
+.loader-top-mark {
+  position: fixed;
+  top: clamp(32px, 5vh, 54px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.loader-hanko {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--ed-vermilion);
+  border-radius: 4px;
+  font-family: var(--ed-font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ed-vermilion);
+  background: rgba(181, 50, 38, 0.05);
+}
+
+.loader-edition {
+  font-family: var(--ed-font-body);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ed-ink-muted);
+}
+
+#loader .loader-stage {
+  width: min(86vw, 720px) !important;
+  height: 136px !important;
+}
+
+#loader .loader-slide {
+  gap: 10px !important;
+  opacity: 0;
+  transform: translateY(12px);
+  filter: blur(4px);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.7s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+#loader .loader-slide.is-active {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+
+#loader .loader-kicker {
+  font-family: var(--ed-font-body) !important;
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.22em !important;
+  text-transform: uppercase !important;
+  color: var(--ed-vermilion) !important;
+}
+
+#loader .loader-headline {
+  font-family: var(--ed-font-display) !important;
+  font-size: clamp(1.65rem, 3.8vw, 3.1rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  color: var(--ed-ink) !important;
+  line-height: 1.18 !important;
+  text-wrap: balance;
+}
+
+#loader .loader-headline.is-brand {
+  font-size: clamp(2.4rem, 5.8vw, 4.4rem) !important;
+  letter-spacing: 0.18em !important;
+}
+
+#loader .loader-progress-wrap {
+  bottom: clamp(34px, 5.5vh, 58px) !important;
+  width: min(76vw, 360px) !important;
+  gap: 10px !important;
+}
+
+#loader .loader-progress-meta {
+  font-family: var(--ed-font-body) !important;
+  font-size: 0.7rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  color: var(--ed-ink-muted) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+#loader #loader-pct {
+  color: var(--ed-ink) !important;
+}
+
+#loader .loader-bar-track {
+  height: 2px !important;
+  border-radius: 0 !important;
+  background: rgba(28, 23, 20, 0.13) !important;
+}
+
+#loader .loader-bar-fill {
+  border-radius: 0 !important;
+  background: var(--ed-vermilion) !important;
+}
+
 /* Ultra-Lite 2.5D Fallback: keep readable washi surface when WebGL is disabled */
 html.is-ultra-lite .world-panel.is-scroll-stand {
   height: auto !important;
