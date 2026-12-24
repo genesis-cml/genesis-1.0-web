@@ -1272,8 +1272,66 @@ if (renderer) {
       loaderEl?.classList.add('done');
     });
 
-  // ---- Pointer Parallax (Desktop Only) ----
+  // ---- Pointer Parallax (Desktop) & Auto-Calibrated Gyroscope 3D Parallax (Mobile) ----
   const mouse = { x: 0, y: 0 };
+  const gyroRaw = { x: 0, y: 0 };
+  const gyroSmooth = { x: 0, y: 0 };
+  let gyroActive = false;
+  let gyroBaseBeta = null;
+  let gyroBaseGamma = null;
+
+  const onDeviceOrientation = (e) => {
+    if (e.beta == null || e.gamma == null) return;
+    const angle = Number(screen.orientation?.angle ?? window.orientation ?? 0);
+    // Remap beta/gamma cleanly for both portrait and landscape orientations
+    let tiltX = e.gamma;
+    let tiltY = e.beta;
+    if (angle === 90) {
+      tiltX = e.beta;
+      tiltY = -e.gamma;
+    } else if (angle === -90 || angle === 270) {
+      tiltX = -e.beta;
+      tiltY = e.gamma;
+    }
+
+    if (gyroBaseBeta === null || gyroBaseGamma === null) {
+      gyroBaseGamma = tiltX;
+      gyroBaseBeta = tiltY;
+    }
+    // Slowly re-center baseline to user's comfortable holding angle so shifting posture never pegs the edge
+    gyroBaseGamma += (tiltX - gyroBaseGamma) * 0.008;
+    gyroBaseBeta += (tiltY - gyroBaseBeta) * 0.008;
+
+    const dx = THREE.MathUtils.clamp((tiltX - gyroBaseGamma) / 22, -1, 1);
+    const dy = THREE.MathUtils.clamp((tiltY - gyroBaseBeta) / 20, -1, 1);
+    // Soft cubic ease-out curve near extremes for silky Apple Spatial-style depth
+    gyroRaw.x = Math.sign(dx) * (1 - Math.pow(1 - Math.abs(dx), 1.8));
+    gyroRaw.y = Math.sign(dy) * (1 - Math.pow(1 - Math.abs(dy), 1.8));
+    gyroActive = true;
+  };
+
+  if (isMobileDevice && typeof window !== 'undefined' && 'DeviceOrientationEvent' in window) {
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+      // iOS Safari 13+: request gyro permission cleanly on first user tap
+      const requestIosGyro = () => {
+        DeviceOrientationEvent.requestPermission()
+          .then((res) => {
+            if (res === 'granted') {
+              window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
+            }
+          })
+          .catch(() => {});
+        window.removeEventListener('touchend', requestIosGyro);
+        window.removeEventListener('pointerdown', requestIosGyro);
+      };
+      window.addEventListener('touchend', requestIosGyro, { passive: true, once: true });
+      window.addEventListener('pointerdown', requestIosGyro, { passive: true, once: true });
+    } else {
+      // Android Chrome & standard browsers (requires HTTPS!)
+      window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
+    }
+  }
+
   addEventListener('pointermove', (e) => {
     if (!isMobileDevice) {
       mouse.x = (e.clientX / innerWidth - 0.5) * 2;
@@ -1434,6 +1492,9 @@ if (renderer) {
   const prevCamFwd = new THREE.Vector3(0, 0, -1);
   const curCamFwd = new THREE.Vector3(0, 0, -1);
   const camRightVec = new THREE.Vector3(1, 0, 0);
+  const parallaxRightVec = new THREE.Vector3(1, 0, 0);
+  const parallaxFwdVec = new THREE.Vector3(0, 0, -1);
+  const worldUpVec = new THREE.Vector3(0, 1, 0);
   const camVelVec = new THREE.Vector3();
   const smoothMotionVec = new THREE.Vector3();
   const sunWorldTarget = new THREE.Vector3();
@@ -1477,8 +1538,10 @@ if (renderer) {
 
       if (posterBackdrop) {
         posterBackdrop.classList.toggle('is-deep', activeStationIdx >= 6);
-        const px = isReduced || isMobileDevice ? 0 : mouse.x * -14;
-        const py = isReduced || isMobileDevice ? 0 : mouse.y * -8;
+        const inputX = isMobileDevice ? gyroSmooth.x : mouse.x;
+        const inputY = isMobileDevice ? gyroSmooth.y : mouse.y;
+        const px = isReduced ? 0 : inputX * (isMobileDevice ? -18 : -14);
+        const py = isReduced ? 0 : inputY * (isMobileDevice ? -12 : -8);
         const zoom = 1.04 + smoothScrollT * 0.08;
         if (posterToriiLayer) {
           posterToriiLayer.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) scale(${zoom.toFixed(3)})`;
@@ -1623,10 +1686,30 @@ if (renderer) {
       headBobY = Math.sin(walkCycle) * 0.045 * moveBell;
     }
 
-    // Subtle human-scale breathing + gentle mouse 3D parallax (desktop only, respects reduced-motion)
-    const parallaxScale = exploreMode || isMobileDevice || isReduced ? 0.0 : 0.36;
-    camPos.x += mouse.x * parallaxScale;
-    camPos.y += (isReduced ? 0 : Math.sin(t * 0.5) * 0.04) + headBobY - mouse.y * (parallaxScale * 0.25);
+    // Smooth low-pass filter for Mobile Gyroscope 3D Parallax (zero hand jitter!)
+    if (gyroActive) {
+      const gDamp = 1 - Math.exp(-7.5 * dt);
+      gyroSmooth.x += (gyroRaw.x - gyroSmooth.x) * gDamp;
+      gyroSmooth.y += (gyroRaw.y - gyroSmooth.y) * gDamp;
+    }
+
+    // Subtle human-scale breathing + True Camera-Local 3D Window Parallax (Mouse on Desktop, Gyroscope on Mobile!)
+    const useGyro = isMobileDevice && gyroActive && !isReduced;
+    const useMouse = !isMobileDevice && !exploreMode && !isReduced;
+    const pInX = useGyro ? gyroSmooth.x : useMouse ? mouse.x : 0;
+    const pInY = useGyro ? gyroSmooth.y : useMouse ? mouse.y : 0;
+    const pScaleX = useGyro ? (exploreMode ? 2.4 : 0.72) : useMouse ? 0.38 : 0;
+    const pScaleY = useGyro ? (exploreMode ? 1.2 : 0.34) : useMouse ? 0.10 : 0;
+
+    if (pScaleX > 0.001) {
+      parallaxFwdVec.subVectors(camLook, camPos);
+      parallaxFwdVec.y = 0;
+      if (parallaxFwdVec.lengthSq() < 0.0001) parallaxFwdVec.set(0, 0, -1);
+      parallaxFwdVec.normalize();
+      parallaxRightVec.crossVectors(parallaxFwdVec, worldUpVec).normalize();
+      camPos.addScaledVector(parallaxRightVec, pInX * pScaleX);
+    }
+    camPos.y += (isReduced ? 0 : Math.sin(t * 0.5) * 0.04) + headBobY - pInY * pScaleY;
 
     if (overviewBlend > 0.002) {
       // Smooth aerial top-down Shogunate Castle overview with gentle orbital drift
@@ -1701,19 +1784,22 @@ if (renderer) {
     }
 
     camera.position.copy(camPos);
+    const lookShiftX = useGyro ? (exploreMode ? 0.8 : 0.45) : useMouse ? 0.32 : 0;
+    const lookShiftY = useGyro ? (exploreMode ? 0.6 : 0.32) : useMouse ? 0.22 : 0;
     camera.lookAt(
-      camLook.x + mouse.x * (isMobileDevice || exploreMode || isReduced ? 0 : 0.32),
-      camLook.y + potState.tiltBoost - mouse.y * (isMobileDevice || exploreMode || isReduced ? 0 : 0.22),
-      camLook.z
+      camLook.x + parallaxRightVec.x * (pInX * lookShiftX),
+      camLook.y + potState.tiltBoost - pInY * lookShiftY,
+      camLook.z + parallaxRightVec.z * (pInX * lookShiftX)
     );
 
-    // Subtle Camera Banking Roll on turns (1°–2.4° smooth tilt) + Camera-Velocity Motion Blur vector!
+    // Subtle Camera Banking Roll on turns (1°–2.4° smooth tilt) + gentle Gyro tilt feel on mobile!
     camera.getWorldDirection(curCamFwd);
     const curYaw = Math.atan2(curCamFwd.x, curCamFwd.z);
     const yawRate = Math.atan2(Math.sin(curYaw - prevYaw), Math.cos(curYaw - prevYaw)) / Math.max(0.004, dt);
     prevYaw = curYaw;
 
-    const targetRoll = isReduced || exploreMode ? 0 : THREE.MathUtils.clamp(-yawRate * 0.022, -0.042, 0.042);
+    const gyroRoll = useGyro && !exploreMode ? -gyroSmooth.x * 0.026 : 0;
+    const targetRoll = isReduced || exploreMode ? 0 : THREE.MathUtils.clamp(-yawRate * 0.022 + gyroRoll, -0.045, 0.045);
     smoothRoll += (targetRoll - smoothRoll) * (1 - Math.exp(-7.5 * dt));
     if (Math.abs(smoothRoll) > 0.0004) {
       camera.rotateZ(smoothRoll);
