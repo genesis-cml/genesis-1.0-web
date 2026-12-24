@@ -354,78 +354,66 @@ export function renderDomainsSection() {
 }
 
 export function renderPrizesSection() {
-  const defaultPrize = PRIZES_DATA.podium[0];
-
   const podiumHtml = PRIZES_DATA.podium
     .map(
       (item, idx) => `
-      <button
-        type="button"
-        class="v1-glow-card v1-prize-card ${item.tierClass} ${idx === 0 ? 'is-selected' : ''}"
-        data-prize-id="${escapeHtml(item.id)}"
-        data-prize-title="${escapeHtml(`${item.rank} · ${item.amount}`)}"
-        data-prize-detail="${escapeHtml(item.spotlight)}"
-        aria-pressed="${idx === 0 ? 'true' : 'false'}"
-      >
-        <span class="v1-prize-rank">${escapeHtml(item.rank)}</span>
-        <strong class="v1-prize-amount">${escapeHtml(item.amount)}</strong>
-        <span class="v1-prize-label">${escapeHtml(item.subtitle)}</span>
-      </button>
+      <div class="ed-prize-row ${item.tierClass} ${idx === 0 ? 'is-selected' : ''}" data-prize-id="${escapeHtml(item.id)}" role="button" tabindex="0" aria-expanded="${idx === 0 ? 'true' : 'false'}">
+        <div class="ed-prize-main">
+          <span class="ed-prize-idx">0${idx + 1}</span>
+          <div class="ed-prize-copy">
+            <strong class="ed-prize-rank">${escapeHtml(item.rank)}</strong>
+            <span class="ed-prize-sub">${escapeHtml(item.subtitle)}</span>
+          </div>
+          <span class="ed-prize-amt">${escapeHtml(item.amount)}</span>
+        </div>
+        <p class="ed-prize-detail">${escapeHtml(item.spotlight)}</p>
+      </div>
     `
     )
     .join('');
 
   const bountiesHtml = PRIZES_DATA.bounties
     .map(
-      (bounty) => `
-      <button
-        type="button"
-        class="v1-glow-card v1-prize-card v1-bounty-card"
-        data-prize-id="${escapeHtml(bounty.id)}"
-        data-prize-title="${escapeHtml(`${bounty.title} · ${bounty.amount}`)}"
-        data-prize-detail="${escapeHtml(bounty.spotlight)}"
-        aria-pressed="false"
-      >
-        <span class="v1-bounty-info">
-          <span class="v1-prize-rank">${escapeHtml(bounty.rank)}</span>
-          <span class="v1-prize-label">${escapeHtml(bounty.title)}</span>
-          <span class="v1-prize-sub">${escapeHtml(bounty.subtitle)}</span>
-        </span>
-        <strong class="v1-prize-amount">${escapeHtml(bounty.amount)}</strong>
-      </button>
+      (bounty, idx) => `
+      <div class="ed-prize-row is-bounty" data-prize-id="${escapeHtml(bounty.id)}" role="button" tabindex="0" aria-expanded="false">
+        <div class="ed-prize-main">
+          <span class="ed-prize-idx">B${idx + 1}</span>
+          <div class="ed-prize-copy">
+            <strong class="ed-prize-rank">${escapeHtml(bounty.title)}</strong>
+            <span class="ed-prize-sub">${escapeHtml(bounty.subtitle)}</span>
+          </div>
+          <span class="ed-prize-amt">${escapeHtml(bounty.amount)}</span>
+        </div>
+        <p class="ed-prize-detail">${escapeHtml(bounty.spotlight)}</p>
+      </div>
     `
     )
     .join('');
 
   return `
-    <section id="prizes" class="panel v1-section v1-prizes" aria-labelledby="v1-prizes-title">
-      <div class="v1-head">
-        <div class="v1-head-copy">
-          <span class="v1-eyebrow"><span class="v1-eyebrow-dot" aria-hidden="true"></span>Rewards &amp; Bounties</span>
-          <h2 id="v1-prizes-title">${escapeHtml(PRIZES_DATA.totalLabel)}</h2>
-          <p class="v1-lead">Three main podium awards and two special track bounties. Select any tier to inspect award focus.</p>
+    <section id="prizes" class="ed-prizes" aria-labelledby="v1-prizes-title">
+      <header class="ed-prizes-head">
+        <div>
+          <span class="ed-kicker">Rewards and Bounties</span>
+          <h2 id="v1-prizes-title">Prize Pool</h2>
         </div>
-        <div class="v1-pool-banner" aria-label="Total Prize Pool 60 thousand rupees">
-          <span>Total Pool</span>
+        <div class="ed-prizes-total" aria-label="Total Prize Pool 60 thousand rupees">
+          <span>Total pool</span>
           <strong>₹60,000</strong>
         </div>
-      </div>
+      </header>
 
-      <div class="v1-podium">
+      <div class="ed-prize-group">
+        <span class="ed-group-label">Main Podium</span>
         ${podiumHtml}
       </div>
 
-      <div class="v1-bounties">
+      <div class="ed-prize-group">
+        <span class="ed-group-label">Special Track Bounties</span>
         ${bountiesHtml}
       </div>
 
-      <div class="v1-prize-spotlight" id="v1-prize-spotlight" aria-live="polite">
-        <div>
-          <strong data-prize-spotlight-title>${escapeHtml(`${defaultPrize.rank} · ${defaultPrize.amount}`)}</strong>
-          <p data-prize-spotlight-detail>${escapeHtml(defaultPrize.spotlight)}</p>
-        </div>
-        <span class="v1-tag">Certificates + Winner Recognition</span>
-      </div>
+      <p class="ed-prizes-foot">All winning teams receive official certificates and spotlight recognition on demo day.</p>
     </section>
   `;
 }
@@ -773,24 +761,32 @@ function bindDomains(section, signal) {
 
 function bindPrizes(section, signal) {
   if (!section) return;
-  const cards = [...section.querySelectorAll('.v1-prize-card')];
-  const titleEl = section.querySelector('[data-prize-spotlight-title]');
-  const detailEl = section.querySelector('[data-prize-spotlight-detail]');
-
+  const rows = [...section.querySelectorAll('.ed-prize-row')];
+  const toggleRow = (row) => {
+    const willOpen = !row.classList.contains('is-selected');
+    rows.forEach((r) => {
+      const on = r === row && willOpen;
+      r.classList.toggle('is-selected', on);
+      r.setAttribute('aria-expanded', String(on));
+    });
+  };
   section.addEventListener(
     'click',
     (e) => {
-      const card = e.target.closest('.v1-prize-card');
-      if (!card || !section.contains(card)) return;
-
-      cards.forEach((c) => {
-        const active = c === card;
-        c.classList.toggle('is-selected', active);
-        c.setAttribute('aria-pressed', String(active));
-      });
-
-      if (titleEl) titleEl.textContent = card.dataset.prizeTitle || '';
-      if (detailEl) detailEl.textContent = card.dataset.prizeDetail || '';
+      const row = e.target.closest('.ed-prize-row');
+      if (row && section.contains(row)) toggleRow(row);
+    },
+    { signal }
+  );
+  section.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const row = e.target.closest('.ed-prize-row');
+      if (row && section.contains(row)) {
+        e.preventDefault();
+        toggleRow(row);
+      }
     },
     { signal }
   );

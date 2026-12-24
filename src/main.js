@@ -83,8 +83,12 @@ function mountPages() {
       panes.push(pane);
     });
 
+    const body = document.createElement('div');
+    body.className = 'merged-hub-body';
+    panes.forEach((p) => body.appendChild(p));
+
     hub.appendChild(tabBar);
-    panes.forEach((p) => hub.appendChild(p));
+    hub.appendChild(body);
 
     const activateTab = (targetId) => {
       tabBar.querySelectorAll('.merged-hub-tab').forEach((b) => {
@@ -93,6 +97,7 @@ function mountPages() {
         b.setAttribute('aria-selected', String(on));
       });
       panes.forEach((p) => p.classList.toggle('is-active', p.dataset.hubPane === targetId));
+      body.scrollTop = 0;
     };
 
     tabBar.addEventListener('click', (e) => {
@@ -112,8 +117,11 @@ function mountPages() {
     const wrap = document.createElement('div');
     wrap.className = 'treasury-prizes-wrap';
     wrap.innerHTML =
-      '<div class="treasury-back-bar"><button type="button" id="treasury-back-pot-btn" class="treasury-back-btn">Back to treasure pot</button></div>';
-    wrap.appendChild(prizesSec);
+      '<div class="treasury-back-bar"><button type="button" id="treasury-back-pot-btn" class="treasury-back-btn">← Back to treasure pot</button><span class="treasury-bar-label">Prize breakdown</span></div>';
+    const prizesBody = document.createElement('div');
+    prizesBody.className = 'treasury-prizes-body';
+    prizesBody.appendChild(prizesSec);
+    wrap.appendChild(prizesBody);
     prizePotSec.appendChild(wrap);
   }
 
@@ -257,49 +265,43 @@ function computeYawPitch(pos, look) {
 // Precompute exact (yaw, pitch) at every station for pure horizontal IRL head-turns (zero vertical wobble!)
 const STATION_ANGLES = STATIONS.map((s) => computeYawPitch(s.camPos, s.camLook));
 
-// Evaluate exact ground/stair footpath position & pure-horizontal interpolated look direction (honoring walkToNext!)
+// Precompute smooth centripetal CatmullRomCurve3 splines for EVERY adjacent station segment!
+// Eliminates sharp Nokia-snake 90° corners while staying cleanly on the stone footpath & diagonal stairs!
+const SEGMENT_CURVES = [];
+for (let i = 0; i < STATIONS.length - 1; i++) {
+  const st0 = STATIONS[i];
+  const st1 = STATIONS[i + 1];
+  const mids = st0.walkToNext || [];
+  const posPts = [
+    new THREE.Vector3(...st0.camPos),
+    ...mids.map((m) => new THREE.Vector3(...m.pos)),
+    new THREE.Vector3(...st1.camPos),
+  ];
+  const lookPts = [
+    new THREE.Vector3(...st0.camLook),
+    ...mids.map((m) => new THREE.Vector3(...m.look)),
+    new THREE.Vector3(...st1.camLook),
+  ];
+  SEGMENT_CURVES.push({
+    posCurve: new THREE.CatmullRomCurve3(posPts, false, 'centripetal', 0.5),
+    lookCurve: new THREE.CatmullRomCurve3(lookPts, false, 'centripetal', 0.5),
+  });
+}
+
+// Evaluate smooth spline camera position & horizon-level look target along the footpath & stairs
 function sampleFootpathPose(smoothStation, outPos, outLook) {
   const maxIdx = STATIONS.length - 1;
   const clamped = THREE.MathUtils.clamp(smoothStation, 0, maxIdx);
   const i0 = Math.floor(clamped);
-  const i1 = Math.min(maxIdx, i0 + 1);
+  if (i0 >= maxIdx) {
+    outPos.set(...STATIONS[maxIdx].camPos);
+    outLook.set(...STATIONS[maxIdx].camLook);
+    return;
+  }
   const frac = clamped - i0;
-
-  const st0 = STATIONS[i0];
-  const st1 = STATIONS[i1];
-  const mids = i0 < i1 && st0.walkToNext ? st0.walkToNext : [];
-  const knots = [
-    { pos: st0.camPos, ang: STATION_ANGLES[i0] },
-    ...mids.map((m) => ({ pos: m.pos, ang: computeYawPitch(m.pos, m.look) })),
-    { pos: st1.camPos, ang: STATION_ANGLES[i1] },
-  ];
-
-  const segCount = Math.max(1, knots.length - 1);
-  const scaled = frac * segCount;
-  const sIdx = Math.min(segCount - 1, Math.floor(scaled));
-  const localF = scaled - sIdx;
-  const u = localF * localF * (3 - 2 * localF);
-
-  const kA = knots[sIdx];
-  const kB = knots[sIdx + 1];
-  outPos.set(
-    THREE.MathUtils.lerp(kA.pos[0], kB.pos[0], u),
-    THREE.MathUtils.lerp(kA.pos[1], kB.pos[1], u),
-    THREE.MathUtils.lerp(kA.pos[2], kB.pos[2], u)
-  );
-
-  // Shortest pure-horizontal yaw turn + smooth pitch (eliminates vertical dipping during 90°/180° turns!)
-  const dYaw = Math.atan2(Math.sin(kB.ang.yaw - kA.ang.yaw), Math.cos(kB.ang.yaw - kA.ang.yaw));
-  const yaw = kA.ang.yaw + dYaw * u;
-  const pitch = THREE.MathUtils.lerp(kA.ang.pitch, kB.ang.pitch, u);
-
-  const dist = 14.0;
-  const cosP = Math.cos(pitch);
-  outLook.set(
-    outPos.x + Math.sin(yaw) * cosP * dist,
-    outPos.y + Math.sin(pitch) * dist,
-    outPos.z + Math.cos(yaw) * cosP * dist
-  );
+  const seg = SEGMENT_CURVES[i0];
+  seg.posCurve.getPoint(frac, outPos);
+  seg.lookCurve.getPoint(frac, outLook);
 }
 
 // Virtual scroll track is disabled in 3D mode (wheel/touch/keyboard/nav drive 1-by-1 stations deterministically)
@@ -418,10 +420,9 @@ const worldPanels = [];
 
 function getPanelCssWidth(station, w) {
   if (w <= 760) {
-    if (station.id === 'hero') return 340;
+    if (station.id === 'hero') return 330;
     if (station.id === 'prize-pot') return 350;
-    if (station.id === 'domains') return 392;
-    return 390;
+    return 376;
   }
   if (station.id === 'domains') return 1180;
   return station.width;
@@ -435,7 +436,8 @@ function computePanelScale(station, w, h) {
   const visH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
   const visW = visH * aspect;
 
-  // Responsive fill: fixed in 3D space on BOTH desktop & mobile with generous castle vista visible around each panel
+  // Responsive fill: on mobile, content hubs use 92% screen width (generous reading width with clean side margin,
+  // while vertical height stays ~66vh so blurred 3D castle frames top & bottom!).
   const isMobile = w <= 760;
   const cssW = getPanelCssWidth(station, w);
   const desktopFill =
@@ -445,15 +447,13 @@ function computePanelScale(station, w, h) {
         ? Math.min(visW * 0.34, visH * 0.56)
         : station.id === 'domains'
           ? Math.min(visW * 0.78, visH * 1.18)
-          : Math.min(visW * 0.56, visH * 0.96);
+          : Math.min(visW * 0.58, visH * 0.96);
   const mobileFill =
     station.id === 'hero'
-      ? Math.min(visW * 0.62, visH * 0.44)
+      ? Math.min(visW * 0.68, visH * 0.44)
       : station.id === 'prize-pot'
-        ? Math.min(visW * 0.72, visH * 0.5)
-        : station.id === 'domains'
-          ? Math.min(visW * 0.86, visH * 0.68)
-          : Math.min(visW * 0.78, visH * 0.62);
+        ? Math.min(visW * 0.78, visH * 0.50)
+        : visW * 0.92;
   const targetCssW = isMobile ? mobileFill : desktopFill;
   return targetCssW / cssW;
 }
@@ -794,7 +794,7 @@ function setTreasuryPrizesOpen(open) {
     const { w, h } = getSize();
     const effStation = treasuryPrizesOpen ? { ...wp.station, width: 940 } : wp.station;
     const isMob = w <= 760;
-    const cssW = isMob ? (treasuryPrizesOpen ? 390 : 350) : treasuryPrizesOpen ? 940 : wp.station.width;
+    const cssW = isMob ? (treasuryPrizesOpen ? 376 : 350) : treasuryPrizesOpen ? 940 : wp.station.width;
     wp.wrapper.style.width = `${cssW}px`;
     const camV = new THREE.Vector3(...wp.station.camPos);
     const panV = new THREE.Vector3(...wp.station.panelPos);
@@ -804,14 +804,15 @@ function setTreasuryPrizesOpen(open) {
     const visW = visH * aspect;
     const targetW = isMob
       ? treasuryPrizesOpen
-        ? Math.min(visW * 0.80, visH * 0.64)
-        : Math.min(visW * 0.72, visH * 0.50)
+        ? visW * 0.92
+        : Math.min(visW * 0.78, visH * 0.50)
       : treasuryPrizesOpen
         ? Math.min(visW * 0.58, visH * 0.94)
         : Math.min(visW * 0.34, visH * 0.56);
     wp.baseScale = targetW / cssW;
     if (wp.obj) wp.obj.scale.setScalar(wp.baseScale);
-    if (wp.scrollBox) wp.scrollBox.scrollTop = 0;
+    const innerScroll = wp.wrapper.querySelector('.treasury-prizes-body') || wp.scrollBox;
+    if (innerScroll) innerScroll.scrollTop = 0;
   }
   resetEdgeBars();
 }
@@ -861,7 +862,10 @@ addEventListener(
     }
 
     const wp = worldPanels[activeStationIdx];
-    const scrollBox = wp?.scrollBox;
+    const scrollBox =
+      wp?.wrapper?.querySelector('.merged-hub-body') ||
+      (treasuryPrizesOpen ? wp?.wrapper?.querySelector('.treasury-prizes-body') : null) ||
+      wp?.scrollBox;
     const canScrollInner = scrollBox && scrollBox.scrollHeight > scrollBox.clientHeight + 3;
 
     // If user already started pulling the edge bar, let opposite-direction scroll reverse it smoothly FIRST!
@@ -925,7 +929,13 @@ addEventListener(
     touchStartX = t.clientX;
     touchStartY = t.clientY;
     touchLastY = t.clientY;
-    touchScrollBox = e.target?.closest?.('.world-panel-scroll') || worldPanels[activeStationIdx]?.scrollBox || null;
+    const activeWp = worldPanels[activeStationIdx];
+    touchScrollBox =
+      e.target?.closest?.('.merged-hub-body, .treasury-prizes-body, .world-panel-scroll') ||
+      activeWp?.wrapper?.querySelector('.merged-hub-body') ||
+      (treasuryPrizesOpen ? activeWp?.wrapper?.querySelector('.treasury-prizes-body') : null) ||
+      activeWp?.scrollBox ||
+      null;
     touchStartScrollTop = touchScrollBox ? touchScrollBox.scrollTop : 0;
   },
   { passive: true }
