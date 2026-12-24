@@ -673,22 +673,22 @@ export function buildShrineLanterns() {
     // Flanking the Crimson Torii Gate
     [-4.3, 4.9, 74.1],
     [4.3, 4.9, 74.1],
-    // Along the center stone road & crossroads
-    [-3.6, 3.1, 61.5],
-    [3.6, 3.1, 61.5],
+    // Along the center stone road & crossroads (kept clear of Station 02 Build Tracks scroll sightline!)
+    [-4.6, 3.1, 67.5],
+    [4.2, 3.1, 61.5],
     [-4.2, 3.1, 49.0],
     [4.2, 3.1, 49.0],
     // West stone footpath leading to the grand stairs
     [-13.5, 3.1, 47.0],
-    [-16.8, 3.1, 36.5],
+    [-18.2, 3.1, 36.5],
     // Ascending the real diagonal white stone staircase (Z = 23.0, Y = 0 -> 7.6)
     [-12.2, 3.0, 24.4],
     [-6.2, 6.5, 24.4],
-    [0.8, 10.4, 22.8],
-    // Upper terrace & Main Shogunate Keep approach
-    [1.6, 10.6, 14.5],
-    [-6.2, 10.6, 11.2],
-    [-8.6, 11.2, 4.2],
+    [3.8, 10.4, 22.8],
+    // Upper terrace & Main Shogunate Keep approach (flanking sides, clear of Stations 05 & 06 scrolls!)
+    [5.8, 10.6, 14.5],
+    [-4.8, 10.6, 12.2],
+    [-13.4, 11.4, 4.6],
   ];
 
   // 1. Lantern body (warm glowing paper cylinder with dark top/bottom caps)

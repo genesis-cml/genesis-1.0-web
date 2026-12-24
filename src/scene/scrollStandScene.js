@@ -303,6 +303,7 @@ function createSingleScrollStand({
   paperWidth,
   paperHeight,
   groundLocalY,
+  mountStyle = 'pillar',
 }) {
   const root = new THREE.Group();
   root.name = `scroll_stand_${id}`;
@@ -311,10 +312,10 @@ function createSingleScrollStand({
   const halfH = paperHeight * 0.5;
 
   // Dimensions scaled harmoniously to the parchment size
-  const pillarW = Math.max(0.28, paperWidth * 0.068);
+  const pillarW = Math.max(0.28, Math.min(0.42, paperWidth * 0.062));
   const beamH = pillarW * 0.86;
   const beamD = pillarW * 0.86;
-  const rollerRadius = Math.max(0.16, paperWidth * 0.042);
+  const rollerRadius = Math.max(0.16, Math.min(0.24, paperWidth * 0.038));
   const bottomRodRadius = rollerRadius * 0.42;
 
   const rollerY = halfH + rollerRadius * 0.45;
@@ -327,73 +328,106 @@ function createSingleScrollStand({
   const pillarTopY = beamCenterY + beamH * 0.95;
   const pillarTotalH = Math.max(2.2, pillarTopY - pillarBotY);
 
-  // ---- 1. Stone Foundation Plinth ----
-  const stoneGroup = new THREE.Group();
-  stoneGroup.name = 'stone_foundation';
-  const stoneGeo = new THREE.CylinderGeometry(pillarW * 0.88, pillarW * 1.24, stoneH, 4, 1);
-  stoneGeo.rotateY(Math.PI * 0.25);
-  const stoneMesh = new THREE.Mesh(stoneGeo, materials.stone);
-  stoneMesh.position.set(pillarX, groundLocalY + stoneH * 0.5, 0);
-  stoneMesh.castShadow = true;
-  stoneMesh.receiveShadow = true;
-  stoneGroup.add(stoneMesh);
-
-  // Subtle stone top bevel collar
-  const stoneCollarGeo = new THREE.BoxGeometry(pillarW * 1.26, stoneH * 0.14, pillarW * 1.26);
-  const stoneCollar = new THREE.Mesh(stoneCollarGeo, materials.stone);
-  stoneCollar.position.set(pillarX, groundLocalY + stoneH * 0.96, 0);
-  stoneGroup.add(stoneCollar);
-  root.add(stoneGroup);
-
-  // ---- 2. Inverted L-Shaped Wooden Stand (Pillar + Cap + Cantilever Beam + Diagonal Brace) ----
   const frameGroup = new THREE.Group();
-  frameGroup.name = 'wooden_stand';
+  frameGroup.name = mountStyle === 'beam' ? 'mounted_horizontal_beam' : 'wooden_stand';
 
-  // Vertical Pillar
-  const pillarGeo = new THREE.BoxGeometry(pillarW, pillarTotalH, pillarW);
-  const pillarMesh = new THREE.Mesh(pillarGeo, materials.wood);
-  pillarMesh.position.set(pillarX, pillarBotY + pillarTotalH * 0.5, 0);
-  pillarMesh.castShadow = true;
-  pillarMesh.receiveShadow = true;
-  frameGroup.add(pillarMesh);
+  if (mountStyle === 'beam') {
+    // ---- Architectural Wide Horizontal Timber Bar with Grounded/Anchored Side Brackets (Zero Floating!) ----
+    const barHalfSpan = halfW + pillarW * 1.45;
+    const beamLen = barHalfSpan * 2.0;
+    const beamGeo = new THREE.BoxGeometry(beamLen, beamH, beamD);
+    const beamMesh = new THREE.Mesh(beamGeo, materials.wood);
+    beamMesh.position.set(0, beamCenterY, 0);
+    beamMesh.castShadow = true;
+    beamMesh.receiveShadow = true;
+    frameGroup.add(beamMesh);
 
-  // Beveled Pillar Cap (stepped pyramid just like the reference!)
-  const capGeo = new THREE.CylinderGeometry(pillarW * 0.42, pillarW * 0.78, pillarW * 0.34, 4, 1);
-  capGeo.rotateY(Math.PI * 0.25);
-  const capMesh = new THREE.Mesh(capGeo, materials.woodDark);
-  capMesh.position.set(pillarX, pillarTopY + pillarW * 0.16, 0);
-  capMesh.castShadow = true;
-  frameGroup.add(capMesh);
+    // Decorative beveled timber end-caps + iron end-collars + twin rear mounting arms that anchor back into the structure!
+    const tipGeo = new THREE.BoxGeometry(pillarW * 0.28, beamH * 0.92, beamD * 0.92);
+    const collarGeo = new THREE.BoxGeometry(pillarW * 0.36, beamH * 1.14, beamD * 1.14);
+    const anchorArmGeo = new THREE.BoxGeometry(pillarW * 0.52, beamH * 0.72, 2.8);
+    const wallPlateGeo = new THREE.BoxGeometry(pillarW * 0.92, beamH * 1.65, 0.18);
 
-  // Horizontal Cantilever Beam
-  const beamLen = beamRightX - (pillarX - pillarW * 0.18);
-  const beamGeo = new THREE.BoxGeometry(beamLen, beamH, beamD);
-  const beamMesh = new THREE.Mesh(beamGeo, materials.wood);
-  beamMesh.position.set(pillarX - pillarW * 0.18 + beamLen * 0.5, beamCenterY, 0);
-  beamMesh.castShadow = true;
-  beamMesh.receiveShadow = true;
-  frameGroup.add(beamMesh);
+    [-1, 1].forEach((side) => {
+      const tip = new THREE.Mesh(tipGeo, materials.woodDark);
+      tip.position.set(side * (barHalfSpan + pillarW * 0.12), beamCenterY, 0);
+      frameGroup.add(tip);
 
-  // Subtle decorative chamfered end-block on cantilever tip
-  const tipGeo = new THREE.BoxGeometry(pillarW * 0.22, beamH * 0.84, beamD * 0.84);
-  const tipMesh = new THREE.Mesh(tipGeo, materials.woodDark);
-  tipMesh.position.set(beamRightX + pillarW * 0.08, beamCenterY, 0);
-  frameGroup.add(tipMesh);
+      const collar = new THREE.Mesh(collarGeo, materials.iron);
+      collar.position.set(side * (barHalfSpan - pillarW * 0.35), beamCenterY, 0);
+      frameGroup.add(collar);
 
-  // Diagonal Wooden Support Brace (45° knee-brace tucked under the L-corner!)
-  const braceSpan = pillarW * 2.55;
-  const braceLen = braceSpan * Math.SQRT2;
-  const braceThick = pillarW * 0.56;
-  const braceGeo = new THREE.BoxGeometry(braceLen, braceThick, braceThick);
-  const braceMesh = new THREE.Mesh(braceGeo, materials.wood);
-  braceMesh.position.set(
-    pillarX + pillarW * 0.38 + braceSpan * 0.42,
-    beamCenterY - beamH * 0.38 - braceSpan * 0.42,
-    0
-  );
-  braceMesh.rotation.z = Math.PI * 0.25;
-  braceMesh.castShadow = true;
-  frameGroup.add(braceMesh);
+      // Sturdy horizontal timber tie-beam extending backward (-Z) into the temple/castle pillars so it NEVER floats!
+      const anchorArm = new THREE.Mesh(anchorArmGeo, materials.woodDark);
+      anchorArm.position.set(side * (barHalfSpan - pillarW * 0.45), beamCenterY, -1.4);
+      anchorArm.castShadow = true;
+      frameGroup.add(anchorArm);
+
+      // Forged iron mounting plate at the rear anchor
+      const plate = new THREE.Mesh(wallPlateGeo, materials.iron);
+      plate.position.set(side * (barHalfSpan - pillarW * 0.45), beamCenterY, -2.75);
+      frameGroup.add(plate);
+    });
+  } else {
+    // ---- 1. Stone Foundation Plinth ----
+    const stoneGroup = new THREE.Group();
+    stoneGroup.name = 'stone_foundation';
+    const stoneGeo = new THREE.CylinderGeometry(pillarW * 0.88, pillarW * 1.24, stoneH, 4, 1);
+    stoneGeo.rotateY(Math.PI * 0.25);
+    const stoneMesh = new THREE.Mesh(stoneGeo, materials.stone);
+    stoneMesh.position.set(pillarX, groundLocalY + stoneH * 0.5, 0);
+    stoneMesh.castShadow = true;
+    stoneMesh.receiveShadow = true;
+    stoneGroup.add(stoneMesh);
+
+    const stoneCollarGeo = new THREE.BoxGeometry(pillarW * 1.26, stoneH * 0.14, pillarW * 1.26);
+    const stoneCollar = new THREE.Mesh(stoneCollarGeo, materials.stone);
+    stoneCollar.position.set(pillarX, groundLocalY + stoneH * 0.96, 0);
+    stoneGroup.add(stoneCollar);
+    root.add(stoneGroup);
+
+    // ---- 2. Inverted L-Shaped Wooden Stand (Pillar + Cap + Cantilever Beam + Diagonal Brace) ----
+    const pillarGeo = new THREE.BoxGeometry(pillarW, pillarTotalH, pillarW);
+    const pillarMesh = new THREE.Mesh(pillarGeo, materials.wood);
+    pillarMesh.position.set(pillarX, pillarBotY + pillarTotalH * 0.5, 0);
+    pillarMesh.castShadow = true;
+    pillarMesh.receiveShadow = true;
+    frameGroup.add(pillarMesh);
+
+    const capGeo = new THREE.CylinderGeometry(pillarW * 0.42, pillarW * 0.78, pillarW * 0.34, 4, 1);
+    capGeo.rotateY(Math.PI * 0.25);
+    const capMesh = new THREE.Mesh(capGeo, materials.woodDark);
+    capMesh.position.set(pillarX, pillarTopY + pillarW * 0.16, 0);
+    capMesh.castShadow = true;
+    frameGroup.add(capMesh);
+
+    const beamLen = beamRightX - (pillarX - pillarW * 0.18);
+    const beamGeo = new THREE.BoxGeometry(beamLen, beamH, beamD);
+    const beamMesh = new THREE.Mesh(beamGeo, materials.wood);
+    beamMesh.position.set(pillarX - pillarW * 0.18 + beamLen * 0.5, beamCenterY, 0);
+    beamMesh.castShadow = true;
+    beamMesh.receiveShadow = true;
+    frameGroup.add(beamMesh);
+
+    const tipGeo = new THREE.BoxGeometry(pillarW * 0.22, beamH * 0.84, beamD * 0.84);
+    const tipMesh = new THREE.Mesh(tipGeo, materials.woodDark);
+    tipMesh.position.set(beamRightX + pillarW * 0.08, beamCenterY, 0);
+    frameGroup.add(tipMesh);
+
+    const braceSpan = pillarW * 2.55;
+    const braceLen = braceSpan * Math.SQRT2;
+    const braceThick = pillarW * 0.56;
+    const braceGeo = new THREE.BoxGeometry(braceLen, braceThick, braceThick);
+    const braceMesh = new THREE.Mesh(braceGeo, materials.wood);
+    braceMesh.position.set(
+      pillarX + pillarW * 0.38 + braceSpan * 0.42,
+      beamCenterY - beamH * 0.38 - braceSpan * 0.42,
+      0
+    );
+    braceMesh.rotation.z = Math.PI * 0.25;
+    braceMesh.castShadow = true;
+    frameGroup.add(braceMesh);
+  }
 
   // Forged Iron Hanging Straps (2 brackets wrapping over the cantilever beam down to the roller)
   const strapOffsetX = halfW + rollerRadius * 0.24;
@@ -492,7 +526,12 @@ function createSingleScrollStand({
   parchmentGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   parchmentGeo.setIndex(indices);
 
-  const parchmentMesh = new THREE.Mesh(parchmentGeo, materials.paper);
+  // Per-stand lightweight cloned parchment material (shares exact GPU texture, allows independent smooth fade-out!)
+  const standPaperMat = materials.paper.clone();
+  standPaperMat.transparent = true;
+  standPaperMat.opacity = 1.0;
+
+  const parchmentMesh = new THREE.Mesh(parchmentGeo, standPaperMat);
   parchmentMesh.name = 'parchment_sheet';
   // Top edge feeds cleanly from the front underside of the roller
   parchmentMesh.position.set(0, halfH, 0.0);
@@ -504,28 +543,32 @@ function createSingleScrollStand({
   // ---- 5. Independently Controllable Weighted Bottom Wooden Rod ----
   const bottomRodGroup = new THREE.Group();
   bottomRodGroup.name = 'bottom_weighted_rod';
+  const standRodMat = materials.woodDark.clone();
+  standRodMat.transparent = true;
+  standRodMat.opacity = 1.0;
   const rodLen = paperWidth + bottomRodRadius * 3.8;
   const rodGeo = new THREE.CylinderGeometry(bottomRodRadius, bottomRodRadius, rodLen, 14);
   rodGeo.rotateZ(Math.PI * 0.5);
-  const rodMesh = new THREE.Mesh(rodGeo, materials.woodDark);
+  const rodMesh = new THREE.Mesh(rodGeo, standRodMat);
   rodMesh.castShadow = true;
   bottomRodGroup.add(rodMesh);
 
   const rodCapGeo = new THREE.CylinderGeometry(bottomRodRadius * 1.28, bottomRodRadius * 1.28, bottomRodRadius * 1.35, 12);
   rodCapGeo.rotateZ(Math.PI * 0.5);
   [-1, 1].forEach((side) => {
-    const cap = new THREE.Mesh(rodCapGeo, materials.woodDark);
+    const cap = new THREE.Mesh(rodCapGeo, standRodMat);
     cap.position.x = side * (rodLen * 0.5 + bottomRodRadius * 0.35);
     bottomRodGroup.add(cap);
   });
   root.add(bottomRodGroup);
 
-  // ---- Procedural Unfurl + Breeze Deformation Update (Zero Cloth-Physics Overhead!) ----
+  // ---- Procedural Unfurl + Breeze Deformation + Smooth Fade-Out Update ----
   let lastProgress = -1;
   let velocity = 0;
 
-  function update(openProgress, timeSec, dt, reducedMotion = false) {
+  function update(openProgress, timeSec, dt, reducedMotion = false, fadeAlpha = 1.0) {
     const p = THREE.MathUtils.clamp(openProgress, 0, 1);
+    const fAlpha = THREE.MathUtils.clamp(fadeAlpha, 0, 1);
     if (lastProgress >= 0 && dt > 0.0001) {
       const instVel = (p - lastProgress) / dt;
       velocity += (instVel - velocity) * (1 - Math.exp(-8.0 * dt));
@@ -533,18 +576,22 @@ function createSingleScrollStand({
     lastProgress = p;
 
     // 1. Rotate the upper cylindrical roller proportionally to unrolled paper length
-    //    (positive X rotation feeds paper downward from the front of the cylinder)
     rollerGroup.rotation.x = p * Math.PI * 5.2;
 
     // 2. Subtly reduce wound paper roll thickness as parchment unfurls
     const woundScale = THREE.MathUtils.lerp(1.0, 0.80, p);
     woundMesh.scale.set(1.0, woundScale, woundScale);
 
-    // 3. Procedural parchment unfurl:
-    //    - Height grows smoothly from 0 -> paperHeight
-    //    - UV.v maps from [1 - p .. 1] so the texture NEVER stretches — the bottom ornate border rides down with the rod!
+    // 3. Smooth fade-out opacity on parchment & bottom rod (ZERO scale pop!)
+    standPaperMat.opacity = fAlpha;
+    standPaperMat.depthWrite = fAlpha > 0.96;
+    standRodMat.opacity = p < 0.02 ? 1.0 : fAlpha;
+    standRodMat.depthWrite = standRodMat.opacity > 0.96;
+    bottomRodGroup.visible = p < 0.02 || fAlpha > 0.015;
+
+    // 4. Procedural parchment unfurl (UV-preserving — zero stretching!)
     const curHeight = p * paperHeight;
-    parchmentMesh.visible = p > 0.008;
+    parchmentMesh.visible = p > 0.008 && fAlpha > 0.015;
 
     const breezeAmp = reducedMotion ? 0 : 0.022 * p;
     const inertiaSwing = reducedMotion ? 0 : THREE.MathUtils.clamp(-velocity * 0.045, -0.09, 0.09) * p;
@@ -698,6 +745,7 @@ export function buildScrollStandSystem(standConfigs, { isMobile = false } = {}) 
       paperWidth: cfg.paperWidth,
       paperHeight: cfg.paperHeight,
       groundLocalY: cfg.groundY - cfg.centerPos[1],
+      mountStyle: cfg.mountStyle || 'pillar',
     });
 
     stand.root.position.set(cfg.centerPos[0], cfg.centerPos[1], cfg.centerPos[2]);
@@ -724,9 +772,9 @@ export function buildScrollStandSystem(standConfigs, { isMobile = false } = {}) 
     group,
     standsById,
     standList,
-    updateStand(id, openProgress, timeSec, dt, reducedMotion) {
+    updateStand(id, openProgress, timeSec, dt, reducedMotion, fadeAlpha = 1.0) {
       const stand = standsById.get(id);
-      if (stand) stand.update(openProgress, timeSec, dt, reducedMotion);
+      if (stand) stand.update(openProgress, timeSec, dt, reducedMotion, fadeAlpha);
     },
   };
 }

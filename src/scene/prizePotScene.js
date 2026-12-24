@@ -410,20 +410,21 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
     }
 
     group.visible = true;
-    group.scale.setScalar(1.0); // ZERO scale-up/scale-down pop!
+    const VAULT_SCALE = 1.35; // Giant monumental MrBeast-style frameless glass cash vault!
+    group.scale.setScalar(VAULT_SCALE); // ZERO scale-up/scale-down pop!
 
     if (scanProgress >= 0.999 && isActive) {
       // Once glass case has finished scanning in, turn off vertical clip so overhead falling bills render cleanly!
       potScanUniforms.uPotScanActive.value = 0.0;
-      potScanUniforms.uPotScanY.value = 20.0;
+      potScanUniforms.uPotScanY.value = 24.0;
     } else {
       const easedScan = scanProgress * scanProgress * (3 - 2 * scanProgress);
       potScanUniforms.uPotScanActive.value = 1.0;
-      // Sweeps cleanly from y = -0.15m (below slab) up to y = 3.15m (above glass rim & settled pile!)
-      potScanUniforms.uPotScanY.value = -0.15 + easedScan * 3.30;
+      // Sweeps cleanly from y = -0.15m (below slab) up to y = 4.35m (above scaled glass rim & settled pile!)
+      potScanUniforms.uPotScanY.value = -0.15 + easedScan * 4.50;
     }
 
-    const targetTilt = isActive ? 1.45 : 0;
+    const targetTilt = isActive ? 1.15 : 0;
     tiltBoost += (targetTilt - tiltBoost) * (1 - Math.exp(-3.4 * dt));
 
     let shakeAmp = 0;
@@ -432,7 +433,7 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
     if (isActive && scanProgress >= 0.92) {
       pourWallElapsed += dt;
 
-      // NO initial normal speed! Starts IMMEDIATELY in dramatic slow-mo (0.30x) -> smoothly accelerates to rapid (1.32x)!
+      // NO initial normal speed! Starts IMMEDIATELY in dramatic slow-mo (0.30x) -> surges rapidly (1.32x) -> tapers on final sprinkle!
       let timeScale = 0.30;
       if (pourWallElapsed < 0.95) {
         timeScale = 0.30;
@@ -446,10 +447,23 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
 
       if (!isFinished) {
         simTime = Math.min(physDuration, simTime + dt * timeScale);
-        // Exact 1:1 speed sync: counter starts slow in slow-mo, then surges rapidly right with the cash avalanche!
-        fillProgress = THREE.MathUtils.clamp(simTime / physDuration, 0, 1);
+        // True 3-phase cash-flow progress curve:
+        //   - Early slow-mo (u: 0 -> 0.14): climbs slowly
+        //   - Main avalanche surge (u: 0.14 -> 0.72): rockets up rapidly matching the torrent of stacks
+        //   - Final sprinkle (u: 0.72 -> 1.00): tapers smoothly & slowly as the last bills settle into ₹1,00,000!
+        const uSim = THREE.MathUtils.clamp(simTime / Math.max(0.01, physDuration), 0, 1);
+        if (uSim <= 0.72) {
+          const tMain = uSim / 0.72;
+          // Smoothly ramps from slow initial trickle to rapid avalanche surge -> reaches 0.91 at end of torrent
+          fillProgress = 0.91 * Math.pow(tMain, 1.18);
+        } else {
+          // Final sprinkle phase: decelerating ease-out curve from 0.91 -> 1.00!
+          const tSprinkle = (uSim - 0.72) / 0.28;
+          const easedSprinkle = 1 - Math.pow(1 - tSprinkle, 2.4);
+          fillProgress = 0.91 + 0.09 * easedSprinkle;
+        }
 
-        if (simTime > 0.25 && simTime < physDuration - 0.15) {
+        if (simTime > 0.25 && simTime < physDuration * 0.78) {
           shakeAmp = 0.024 * (0.35 + 0.65 * (timeScale / 1.32));
         }
         if (simTime >= physDuration) {

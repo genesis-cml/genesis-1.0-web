@@ -182,10 +182,10 @@ const STATIONS = [
     title: 'Prize Pool · ₹1L',
     sub: 'Shogunate Treasury',
     label: '03 · Shogunate Treasury',
-    camPos: [0.0, 2.6, 61.5],
-    camLook: [0.0, 3.3, 52.0],
-    panelPos: [0.0, 5.55, 52.0],
-    panelLook: [0.0, 2.6, 61.5],
+    camPos: [0.0, 2.55, 58.6],
+    camLook: [0.0, 3.65, 52.0],
+    panelPos: [0.0, 6.55, 52.0],
+    panelLook: [0.0, 2.55, 58.6],
     width: 480,
     // Exact stone courtyard footpath bend when walking from Station 03 -> Station 04
     walkToNext: [
@@ -204,7 +204,8 @@ const STATIONS = [
     panelLook: [-15.8, 2.0, 36.0],
     groundY: 0.0,
     scrollStand: true,
-    width: 880,
+    mountStyle: 'pillar',
+    width: 1040,
     // Exact IRL approach & climb up the REAL diagonal white stone staircase (04 -> 05)!
     walkToNext: [
       { pos: [-13.2, 2.05, 23.6], look: [-3.5, 5.8, 23.0] },
@@ -216,17 +217,18 @@ const STATIONS = [
     title: 'Sponsors & Reg',
     sub: 'Top of Grand Stairs',
     label: '05 · Top of the Grand Stairs',
-    camPos: [1.0, 9.6, 21.0],
-    camLook: [0.65, 10.8, 12.8],
-    panelPos: [0.9, 10.65, 12.8],
-    panelLook: [1.0, 9.6, 21.0],
+    camPos: [1.0, 9.6, 22.8],
+    camLook: [0.9, 10.75, 14.8],
+    panelPos: [0.9, 10.75, 14.8],
+    panelLook: [1.0, 9.6, 22.8],
     groundY: 7.6,
     scrollStand: true,
-    width: 880,
+    mountStyle: 'beam',
+    width: 1040,
     // Upper terrace stroll from top of stairs -> Main Shogunate Keep (05 -> 06)
     walkToNext: [
-      { pos: [0.8, 9.6, 14.5], look: [-5.8, 10.2, 11.0] },
-      { pos: [-5.8, 9.6, 11.0], look: [-8.6, 12.2, 4.0] },
+      { pos: [0.8, 9.6, 16.5], look: [-5.8, 10.2, 13.0] },
+      { pos: [-5.8, 9.6, 13.0], look: [-8.6, 12.0, 5.5] },
     ],
   },
   {
@@ -234,13 +236,14 @@ const STATIONS = [
     title: 'Portal & Ops',
     sub: 'Main Shogunate Keep',
     label: '06 · The Main Shogunate Keep',
-    camPos: [-8.6, 9.8, 7.6],
-    camLook: [-8.85, 11.15, -0.5],
-    panelPos: [-8.6, 10.85, -0.5],
-    panelLook: [-8.6, 9.8, 7.6],
+    camPos: [-8.6, 10.4, 11.4],
+    camLook: [-8.6, 12.1, 3.4],
+    panelPos: [-8.6, 12.05, 3.4],
+    panelLook: [-8.6, 10.4, 11.4],
     groundY: 7.6,
     scrollStand: true,
-    width: 880,
+    mountStyle: 'beam',
+    width: 1040,
   },
 ];
 
@@ -427,14 +430,14 @@ const cssCamera = new THREE.PerspectiveCamera(baseFov, initSize.w / initSize.h, 
 let cssRenderer = null;
 const worldPanels = [];
 
-// Physical 3D Scroll Stand parchment dimensions (responsive desktop landscape vs mobile portrait)
-const SCROLL_PAPER_W = isMobileDevice ? 3.45 : 6.1;
-const SCROLL_PAPER_H = isMobileDevice ? 4.75 : 4.15;
+// Physical 3D Scroll Stand parchment dimensions (wider panoramic scroll on PC, portrait-tailored on Mobile)
+const SCROLL_PAPER_W = isMobileDevice ? 3.55 : 7.8;
+const SCROLL_PAPER_H = isMobileDevice ? 4.85 : 4.35;
 const SCROLL_PRINT_MARGIN = 0.87; // Printable inner area inside the painted Japanese corner fretwork
 
 function getPanelCssWidth(station, w) {
   if (station.scrollStand) {
-    return isMobileDevice || w <= 760 ? 360 : 880;
+    return isMobileDevice || w <= 760 ? 360 : 1040;
   }
   if (w <= 760) {
     if (station.id === 'hero') return 330;
@@ -1300,6 +1303,7 @@ if (renderer) {
     centerPos: s.panelPos,
     lookPos: s.panelLook,
     groundY: s.groundY ?? 0.0,
+    mountStyle: s.mountStyle || 'pillar',
     paperWidth: SCROLL_PAPER_W,
     paperHeight: SCROLL_PAPER_H,
   }));
@@ -1604,14 +1608,15 @@ if (renderer) {
   let fastFrames = 0;
 
   // Choreographed 3-Phase Page & Diegetic 3D Scroll Visibility:
-  //   1. 'fading-out' : current scroll rolls back up (0.62s) / hero fades out (0.48s) while camera stays STILL
+  //   1. 'fading-out' : current scroll & UI smoothly FADE OUT (0.44s, ZERO scale/roll-up!) while camera stays STILL
   //   2. 'moving'     : camera glides along footpath/stairs; destination scroll begins unfurling on final approach
   //   3. 'fading-in'  : camera arrived -> destination scroll unfurls downward (0.85s) revealing printed HTML UI
-  //   4. 'idle'       : ONLY activeStationIdx is open & interactive
-  const SCROLL_RETRACT_SEC = 0.62;
+  //   4. 'idle'       : ONLY activeStationIdx is open & interactive (on Mobile, camera smoothly zooms in on the parchment!)
+  const SCROLL_FADE_OUT_SEC = 0.44;
   const SCROLL_UNFURL_SEC = 0.85;
   let currentPageAlpha = 1.0;
   let smoothDof = 0.0;
+  let mobileZoomBlend = 0.0;
 
   function updateWorldPanels(smoothStation, dt, timeSec = 0, reducedMotion = false) {
     if (exploreMode || overviewBlend > 0.05 || introPhase !== 'done') {
@@ -1621,8 +1626,8 @@ if (renderer) {
         wp.wrapper.style.opacity = '0';
         wp.wrapper.classList.remove('is-active');
         if (wp.station.scrollStand) {
-          wp.scrollOpen = Math.max(0, (wp.scrollOpen || 0) - dt * 2.4);
-          scrollStands.updateStand(wp.station.id, wp.scrollOpen, timeSec, dt, reducedMotion);
+          wp.scrollOpen = 0;
+          scrollStands.updateStand(wp.station.id, 0, timeSec, dt, reducedMotion, 1.0);
         }
       }
       return;
@@ -1641,19 +1646,21 @@ if (renderer) {
 
     if (transitionPhase === 'fading-out') {
       phaseElapsed += dt;
-      const dur = isScrollActive ? SCROLL_RETRACT_SEC : FADE_DURATION_SEC;
+      const dur = isScrollActive ? SCROLL_FADE_OUT_SEC : FADE_DURATION_SEC;
       const p = THREE.MathUtils.clamp(phaseElapsed / dur, 0, 1);
-      // Smooth ease-in-out retraction so the roller spins up and tucks in gently
-      const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-      activeAlpha = 1.0 - eased;
+      activeAlpha = 1.0 - p * p * (3 - 2 * p);
       if (p >= 1) {
-        // Current scroll is completely rolled up -> NOW start footpath walk / direct jump!
+        // Current scroll has smoothly faded out -> silently reset it retracted and start gliding to next station!
+        const prevWp = worldPanels[activeStationIdx];
+        if (prevWp?.station?.scrollStand) {
+          prevWp.scrollOpen = 0;
+          scrollStands.updateStand(prevWp.station.id, 0, timeSec, dt, reducedMotion, 1.0);
+        }
         beginCameraMove(activeStationIdx, pendingStationIdx);
         activeAlpha = 0;
       }
     } else if (transitionPhase === 'moving') {
       const mp = THREE.MathUtils.clamp(moveElapsed / Math.max(0.2, moveDuration), 0, 1);
-      // Once camera approaches the destination scroll stand (final 14% of glide), start gently unfurling!
       if (isScrollActive && mp > 0.86) {
         const approachFrac = (mp - 0.86) / 0.14;
         activeAlpha = approachFrac * approachFrac * 0.16;
@@ -1663,14 +1670,12 @@ if (renderer) {
       if (moveElapsed >= moveDuration) {
         smoothScrollT = targetScrollT;
         transitionPhase = 'fading-in';
-        // Preserve seamless continuity from pre-unfurl (0.16) into the full unfurl curve
         phaseElapsed = isScrollActive ? SCROLL_UNFURL_SEC * 0.08 : 0;
       }
     } else if (transitionPhase === 'fading-in') {
       phaseElapsed += dt;
       const dur = isScrollActive ? SCROLL_UNFURL_SEC : FADE_DURATION_SEC;
       const p = THREE.MathUtils.clamp(phaseElapsed / dur, 0, 1);
-      // Weighted-rod ease-out cubic: natural gravity unfurl that gently settles at the bottom!
       activeAlpha = isScrollActive ? 1 - Math.pow(1 - p, 3) : p * p * (3 - 2 * p);
       if (p >= 1) {
         transitionPhase = 'idle';
@@ -1685,15 +1690,35 @@ if (renderer) {
       const isCurrent = wp.idx === activeStationIdx;
 
       if (wp.station.scrollStand) {
-        // Drive physical 3D roller, parchment unfurl & weighted bottom rod!
-        const targetOpen = isCurrent ? activeAlpha : 0;
-        if (isCurrent) {
-          wp.scrollOpen = targetOpen;
-        } else {
-          // Ensure any non-active stand stays cleanly retracted in the 3D village
-          wp.scrollOpen = Math.max(0, (wp.scrollOpen || 0) - dt * 2.5);
+        if (!isCurrent) {
+          // Non-active stands remain cleanly retracted in the 3D village
+          wp.scrollOpen = 0;
+          scrollStands.updateStand(wp.station.id, 0, timeSec, dt, reducedMotion, 1.0);
+          if (wp.obj) wp.obj.visible = false;
+          wp.wrapper.style.opacity = '0';
+          wp.wrapper.style.clipPath = 'inset(0 0 100% 0)';
+          wp.wrapper.classList.remove('is-active');
+          continue;
         }
-        scrollStands.updateStand(wp.station.id, wp.scrollOpen, timeSec, dt, reducedMotion);
+
+        if (transitionPhase === 'fading-out') {
+          // Smooth FADE OUT without rolling back up or scaling!
+          wp.scrollOpen = 1.0;
+          scrollStands.updateStand(wp.station.id, 1.0, timeSec, dt, reducedMotion, activeAlpha);
+          if (wp.obj) {
+            wp.obj.visible = activeAlpha > 0.008;
+            wp.obj.position.y = wp.baseY;
+            wp.obj.scale.setScalar(wp.baseScale);
+          }
+          wp.wrapper.style.clipPath = 'inset(0 0 0% 0)';
+          wp.wrapper.style.opacity = activeAlpha.toFixed(3);
+          wp.wrapper.classList.remove('is-active');
+          continue;
+        }
+
+        // Entering / Idle: physical roller spin + downward parchment unfurl!
+        wp.scrollOpen = activeAlpha;
+        scrollStands.updateStand(wp.station.id, wp.scrollOpen, timeSec, dt, reducedMotion, 1.0);
 
         if (wp.scrollOpen <= 0.015) {
           if (wp.obj) wp.obj.visible = false;
@@ -1708,13 +1733,11 @@ if (renderer) {
           wp.obj.position.y = wp.baseY;
           wp.obj.scale.setScalar(wp.baseScale);
         }
-        // Clip HTML UI progressively in exact lockstep with the unfurling 3D parchment & bottom wooden rod!
         const clipBottomPct = Math.max(0, (1 - wp.scrollOpen) * 100);
         wp.wrapper.style.clipPath = `inset(0 0 ${clipBottomPct.toFixed(2)}% 0)`;
-        // Crisp ink fade-in only for the very first 10% so text never pops abruptly
         const inkOpacity = Math.min(1, wp.scrollOpen / 0.14);
         wp.wrapper.style.opacity = inkOpacity.toFixed(3);
-        wp.wrapper.classList.toggle('is-active', isCurrent && transitionPhase === 'idle' && wp.scrollOpen > 0.92);
+        wp.wrapper.classList.toggle('is-active', transitionPhase === 'idle' && wp.scrollOpen > 0.92);
         continue;
       }
 
@@ -1944,6 +1967,34 @@ if (renderer) {
       sampleFootpathPose(smoothStation, camPos, camLook);
     }
 
+    // Mobile Post-Unfurl Smooth Zoom-In:
+    // After the scroll stand finishes rolling down on phones, smoothly dolly closer so the parchment UI fills the screen!
+    const curStationObj = STATIONS[activeStationIdx];
+    const wantMobileZoom =
+      isMobileDevice &&
+      !exploreMode &&
+      introPhase === 'done' &&
+      Boolean(curStationObj?.scrollStand) &&
+      transitionPhase === 'idle';
+    const zoomRate = wantMobileZoom ? 4.4 : 6.5;
+    mobileZoomBlend += ((wantMobileZoom ? 1 : 0) - mobileZoomBlend) * (1 - Math.exp(-zoomRate * dt));
+    if (mobileZoomBlend > 0.002 && curStationObj?.scrollStand) {
+      const stand = scrollStands.standsById.get(curStationObj.id);
+      if (stand) {
+        // Compute tight reading camera pose directly in front of the parchment (distance ~5.25m fills ~94% mobile width!)
+        const zoomDist = 5.25;
+        const zoomPosX = curStationObj.panelPos[0] + stand.frontNormal.x * zoomDist;
+        const zoomPosY = curStationObj.panelPos[1] - 0.08;
+        const zoomPosZ = curStationObj.panelPos[2] + stand.frontNormal.z * zoomDist;
+        camPos.x = THREE.MathUtils.lerp(camPos.x, zoomPosX, mobileZoomBlend);
+        camPos.y = THREE.MathUtils.lerp(camPos.y, zoomPosY, mobileZoomBlend);
+        camPos.z = THREE.MathUtils.lerp(camPos.z, zoomPosZ, mobileZoomBlend);
+        camLook.x = THREE.MathUtils.lerp(camLook.x, curStationObj.panelPos[0], mobileZoomBlend);
+        camLook.y = THREE.MathUtils.lerp(camLook.y, curStationObj.panelPos[1], mobileZoomBlend);
+        camLook.z = THREE.MathUtils.lerp(camLook.z, curStationObj.panelPos[2], mobileZoomBlend);
+      }
+    }
+
     // Movement-based quality regression + Camera-Velocity Motion Blur + Dynamic FOV + Banking Roll + Head-Bob!
     camVelVec.subVectors(camPos, prevCamPos).divideScalar(Math.max(0.004, dt));
     const camSpeed = camVelVec.length();
@@ -2053,9 +2104,9 @@ if (renderer) {
     }
 
     if (potCounterEl && isPotStation) {
-      // Exact 1:1 sync with glass case filling: counter hits ₹1,00,000 at the EXACT instant the tank is full & pouring stops!
+      // Exact 1:1 sync with 3-phase cash flow (slow-mo -> rapid surge -> gentle final sprinkle!)
       const p = potState.fillProgress;
-      const val = potState.isFinished ? 100000 : Math.min(99950, Math.floor(Math.pow(p, 1.12) * 100000));
+      const val = potState.isFinished ? 100000 : Math.min(99950, Math.floor(p * 100000));
       if (val !== lastDisplayedPool) {
         lastDisplayedPool = val;
         potCounterEl.textContent = `₹${val.toLocaleString('en-IN')}`;

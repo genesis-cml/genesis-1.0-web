@@ -1191,6 +1191,7 @@ textarea:focus-visible {
   font-size: 0.82rem !important;
 }
 
+.world-panel.is-scroll-stand .kakejiku-rack,
 .world-panel.is-scroll-stand .kakejiku-rail {
   display: flex !important;
   flex-direction: column !important;
@@ -1200,32 +1201,44 @@ textarea:focus-visible {
   height: auto !important;
 }
 
+.world-panel.is-scroll-stand .kakejiku-scroll,
 .world-panel.is-scroll-stand .kj-scroll {
   flex: none !important;
   width: 100% !important;
   min-height: 0 !important;
   height: auto !important;
   background: transparent !important;
+  background-image: none !important;
   border: none !important;
-  border-bottom: 1px solid rgba(112, 82, 48, 0.22) !important;
+  border-bottom: 1px solid rgba(112, 82, 48, 0.24) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  padding: 12px 6px !important;
+  padding: 12px 4px !important;
+  margin: 0 !important;
   transform: none !important;
   transition: background-color 180ms ease !important;
 }
 
-.world-panel.is-scroll-stand .kj-scroll::before,
-.world-panel.is-scroll-stand .kj-scroll::after,
-.world-panel.is-scroll-stand .kj-roller,
+.world-panel.is-scroll-stand .kakejiku-scroll::before,
+.world-panel.is-scroll-stand .kakejiku-scroll::after,
+.world-panel.is-scroll-stand .kj-cord,
+.world-panel.is-scroll-stand .kj-rod,
 .world-panel.is-scroll-stand .kj-rod-top,
-.world-panel.is-scroll-stand .kj-rod-bot,
+.world-panel.is-scroll-stand .kj-rod-bottom,
 .world-panel.is-scroll-stand .kj-tassel {
   display: none !important;
 }
 
-.world-panel.is-scroll-stand .kj-scroll:hover,
-.world-panel.is-scroll-stand .kj-scroll.is-open {
+.world-panel.is-scroll-stand .kj-sheet {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.world-panel.is-scroll-stand .kakejiku-scroll:hover,
+.world-panel.is-scroll-stand .kakejiku-scroll.is-open {
   background: rgba(181, 50, 38, 0.06) !important;
 }
 
