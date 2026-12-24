@@ -319,7 +319,7 @@ export function renderDomainsSection() {
             <div class="kj-icon">${domain.icon}</div>
             <h3 class="kj-title">${escapeHtml(domain.title)}</h3>
             <p class="kj-tagline">${escapeHtml(domain.tagline)}</p>
-            <span class="kj-cue" aria-hidden="true"><i class="kj-cue-dot"></i>Unfurl Scroll</span>
+            <span class="kj-cue" aria-hidden="true"><i class="kj-cue-dot"></i>View Track Details →</span>
           </div>
           <div id="${panelId}" class="kj-detail" aria-hidden="true">
             <div class="kj-detail-inner">
@@ -343,8 +343,8 @@ export function renderDomainsSection() {
           <span>FIVE PATHS OF GENESIS</span>
         </div>
         <h2 id="v1-domains-title" class="kj-head-title">Build Tracks</h2>
-        <p class="kj-head-hint kj-hint-desktop">Hover any hanging scroll to unfurl its problem space</p>
-        <p class="kj-head-hint kj-hint-mobile">Tap any scroll to unfurl · Swipe freely to browse</p>
+        <p class="kj-head-hint kj-hint-desktop">Click any track to open its full problem space</p>
+        <p class="kj-head-hint kj-hint-mobile">Tap any track to open full details</p>
       </header>
       <div class="kakejiku-rack">
         ${scrollsHtml}
@@ -354,66 +354,57 @@ export function renderDomainsSection() {
 }
 
 export function renderPrizesSection() {
-  const podiumHtml = PRIZES_DATA.podium
-    .map(
-      (item, idx) => `
-      <div class="ed-prize-row ${item.tierClass} ${idx === 0 ? 'is-selected' : ''}" data-prize-id="${escapeHtml(item.id)}" role="button" tabindex="0" aria-expanded="${idx === 0 ? 'true' : 'false'}">
-        <div class="ed-prize-main">
-          <span class="ed-prize-idx">0${idx + 1}</span>
-          <div class="ed-prize-copy">
-            <strong class="ed-prize-rank">${escapeHtml(item.rank)}</strong>
-            <span class="ed-prize-sub">${escapeHtml(item.subtitle)}</span>
-          </div>
-          <span class="ed-prize-amt">${escapeHtml(item.amount)}</span>
-        </div>
-        <p class="ed-prize-detail">${escapeHtml(item.spotlight)}</p>
-      </div>
-    `
-    )
-    .join('');
-
-  const bountiesHtml = PRIZES_DATA.bounties
-    .map(
-      (bounty, idx) => `
-      <div class="ed-prize-row is-bounty" data-prize-id="${escapeHtml(bounty.id)}" role="button" tabindex="0" aria-expanded="false">
-        <div class="ed-prize-main">
-          <span class="ed-prize-idx">B${idx + 1}</span>
-          <div class="ed-prize-copy">
-            <strong class="ed-prize-rank">${escapeHtml(bounty.title)}</strong>
-            <span class="ed-prize-sub">${escapeHtml(bounty.subtitle)}</span>
-          </div>
-          <span class="ed-prize-amt">${escapeHtml(bounty.amount)}</span>
-        </div>
-        <p class="ed-prize-detail">${escapeHtml(bounty.spotlight)}</p>
-      </div>
-    `
-    )
-    .join('');
+  const [first, second, third] = PRIZES_DATA.podium;
+  const [bounty1, bounty2] = PRIZES_DATA.bounties;
 
   return `
-    <section id="prizes" class="ed-prizes" aria-labelledby="v1-prizes-title">
-      <header class="ed-prizes-head">
-        <div>
-          <span class="ed-kicker">Rewards and Bounties</span>
-          <h2 id="v1-prizes-title">Prize Pool</h2>
-        </div>
-        <div class="ed-prizes-total" aria-label="Total Prize Pool 60 thousand rupees">
-          <span>Total pool</span>
-          <strong>₹60,000</strong>
-        </div>
-      </header>
+    <section id="prizes" class="ed-prizes ed-prizes-bento" aria-labelledby="v1-prizes-title">
+      <div class="ed-bento-grid">
+        <article class="ed-bento-card is-hero-card">
+          <div class="ed-bento-top">
+            <span class="ed-bento-badge is-gold">01 · Grand Champion</span>
+            <strong class="ed-bento-amt is-gold">${escapeHtml(first.amount)}</strong>
+          </div>
+          <h3 class="ed-bento-title">${escapeHtml(first.rank)}</h3>
+          <p class="ed-bento-desc">${escapeHtml(first.spotlight)}</p>
+        </article>
 
-      <div class="ed-prize-group">
-        <span class="ed-group-label">Main Podium</span>
-        ${podiumHtml}
+        <article class="ed-bento-card">
+          <div class="ed-bento-top">
+            <span class="ed-bento-badge">02 · Runner-Up</span>
+            <strong class="ed-bento-amt">${escapeHtml(second.amount)}</strong>
+          </div>
+          <h3 class="ed-bento-title">${escapeHtml(second.rank)}</h3>
+          <p class="ed-bento-desc">${escapeHtml(second.subtitle)}</p>
+        </article>
+
+        <article class="ed-bento-card">
+          <div class="ed-bento-top">
+            <span class="ed-bento-badge">03 · Second Runner-Up</span>
+            <strong class="ed-bento-amt">${escapeHtml(third.amount)}</strong>
+          </div>
+          <h3 class="ed-bento-title">${escapeHtml(third.rank)}</h3>
+          <p class="ed-bento-desc">${escapeHtml(third.subtitle)}</p>
+        </article>
+
+        <article class="ed-bento-card is-bounty-card">
+          <div class="ed-bento-top">
+            <span class="ed-bento-badge is-bounty">Special Bounty</span>
+            <strong class="ed-bento-amt is-bounty">${escapeHtml(bounty1.amount)}</strong>
+          </div>
+          <h3 class="ed-bento-title">${escapeHtml(bounty1.title)}</h3>
+          <p class="ed-bento-desc">${escapeHtml(bounty1.subtitle)}</p>
+        </article>
+
+        <article class="ed-bento-card is-bounty-card">
+          <div class="ed-bento-top">
+            <span class="ed-bento-badge is-bounty">Special Bounty</span>
+            <strong class="ed-bento-amt is-bounty">${escapeHtml(bounty2.amount)}</strong>
+          </div>
+          <h3 class="ed-bento-title">${escapeHtml(bounty2.title)}</h3>
+          <p class="ed-bento-desc">${escapeHtml(bounty2.subtitle)}</p>
+        </article>
       </div>
-
-      <div class="ed-prize-group">
-        <span class="ed-group-label">Special Track Bounties</span>
-        ${bountiesHtml}
-      </div>
-
-      <p class="ed-prizes-foot">All winning teams receive official certificates and spotlight recognition on demo day.</p>
     </section>
   `;
 }
@@ -657,41 +648,78 @@ function bindDomains(section, signal) {
   const cards = [...section.querySelectorAll('.kakejiku-scroll')];
   if (!rack || cards.length === 0) return;
 
-  let pinnedCard = null;
+  // Create reusable wider pop-up modal on document.body with top-right × button + click-outside close!
+  let modalBackdrop = document.getElementById('track-detail-modal');
+  if (!modalBackdrop) {
+    modalBackdrop = document.createElement('div');
+    modalBackdrop.id = 'track-detail-modal';
+    modalBackdrop.className = 'track-modal-backdrop';
+    modalBackdrop.hidden = true;
+    modalBackdrop.setAttribute('role', 'dialog');
+    modalBackdrop.setAttribute('aria-modal', 'true');
+    modalBackdrop.innerHTML = `
+      <div class="track-modal-card">
+        <button type="button" class="track-modal-close" aria-label="Close track details">×</button>
+        <div class="track-modal-content"></div>
+      </div>
+    `;
+    document.body.appendChild(modalBackdrop);
+  }
+  const modalCard = modalBackdrop.querySelector('.track-modal-card');
+  const modalContent = modalBackdrop.querySelector('.track-modal-content');
+  const modalCloseBtn = modalBackdrop.querySelector('.track-modal-close');
+
+  const closeModal = () => {
+    modalBackdrop.classList.remove('is-open');
+    modalBackdrop.hidden = true;
+  };
+
+  const openModalForDomain = (domainId) => {
+    const domain = DOMAINS_DATA.find((d) => d.id === domainId);
+    if (!domain || !modalContent) return;
+    const promptsHtml = domain.prompts.map((p) => `<li>${escapeHtml(p)}</li>`).join('');
+    const tagsHtml = domain.tags.map((t) => `<span class="track-modal-tag">${escapeHtml(t)}</span>`).join('');
+    modalContent.innerHTML = `
+      <div class="track-modal-head">
+        <span class="track-modal-seal" style="--tm-accent:${escapeHtml(domain.accent)}">${escapeHtml(domain.kanji)}</span>
+        <div>
+          <span class="track-modal-num">${escapeHtml(domain.jpNum)} · Track ${escapeHtml(domain.index)}</span>
+          <h3 class="track-modal-title">${escapeHtml(domain.title)}</h3>
+        </div>
+      </div>
+      <p class="track-modal-desc">${escapeHtml(domain.description)}</p>
+      <span class="track-modal-label">Challenge Prompts</span>
+      <ul class="track-modal-prompts">${promptsHtml}</ul>
+      <div class="track-modal-tags">${tagsHtml}</div>
+    `;
+    modalBackdrop.hidden = false;
+    requestAnimationFrame(() => modalBackdrop.classList.add('is-open'));
+  };
+
+  modalCloseBtn?.addEventListener('click', closeModal, { signal });
+  modalBackdrop.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!modalCard.contains(e.target)) closeModal();
+    },
+    { signal }
+  );
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape' && !modalBackdrop.hidden) closeModal();
+    },
+    { signal }
+  );
+
   let lastTouchEndTs = 0;
   let touchDragMoved = false;
   let touchStartX = 0;
   let touchStartY = 0;
   let touchStartTs = 0;
 
-  const setActiveScroll = (targetCard) => {
-    rack.classList.toggle('has-open', Boolean(targetCard));
-    cards.forEach((c) => setDomainExpanded(c, c === targetCard));
-  };
-
-  // Desktop hover-to-unfurl (strictly mouse pointers so touch never misfires!)
-  cards.forEach((card) => {
-    card.addEventListener(
-      'pointerenter',
-      (e) => {
-        if (e.pointerType !== 'mouse') return;
-        setActiveScroll(card);
-      },
-      { signal }
-    );
-  });
-
-  rack.addEventListener(
-    'pointerleave',
-    (e) => {
-      if (e.pointerType !== 'mouse') return;
-      setActiveScroll(pinnedCard);
-    },
-    { signal }
-  );
-
   // Mobile scroll-safe tap gesture guard:
-  // If finger moves >= 10px (scrolling/swiping), NEVER toggle/expand a scroll!
+  // If finger moves >= 10px (scrolling/swiping), NEVER open the modal!
   rack.addEventListener(
     'touchstart',
     (e) => {
@@ -724,40 +752,22 @@ function bindDomains(section, signal) {
       if (touchDragMoved || lastTouchEndTs - touchStartTs > 360) return;
       const card = e.target.closest('.kakejiku-scroll');
       if (!card || !rack.contains(card)) return;
-      const isCurrentlyOpen = card.classList.contains('is-open');
-      pinnedCard = isCurrentlyOpen ? null : card;
-      setActiveScroll(pinnedCard);
+      openModalForDomain(card.dataset.domainId);
     },
     { signal, passive: true }
   );
 
-  // Desktop click to expand/collapse (ignores synthetic clicks right after touch!)
   rack.addEventListener(
     'click',
     (e) => {
       if (performance.now() - lastTouchEndTs < 450) return;
       const card = e.target.closest('.kakejiku-scroll');
       if (!card || !rack.contains(card)) return;
-      pinnedCard = pinnedCard === card ? null : card;
-      setActiveScroll(pinnedCard);
+      openModalForDomain(card.dataset.domainId);
     },
     { signal }
   );
 
-  // Click / tap anywhere outside the expanded track collapses it back cleanly!
-  document.addEventListener(
-    'pointerdown',
-    (e) => {
-      if (!pinnedCard) return;
-      const clickedCard = e.target?.closest?.('.kakejiku-scroll');
-      if (clickedCard && rack.contains(clickedCard)) return;
-      pinnedCard = null;
-      setActiveScroll(null);
-    },
-    { signal, passive: true }
-  );
-
-  // Keyboard accessibility
   rack.addEventListener(
     'keydown',
     (e) => {
@@ -765,8 +775,7 @@ function bindDomains(section, signal) {
       const card = e.target.closest('.kakejiku-scroll');
       if (!card) return;
       e.preventDefault();
-      pinnedCard = pinnedCard === card ? null : card;
-      setActiveScroll(pinnedCard);
+      openModalForDomain(card.dataset.domainId);
     },
     { signal }
   );

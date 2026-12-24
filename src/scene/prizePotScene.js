@@ -15,23 +15,23 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
   group.position.set(0, 0.02, 52.0);
   group.visible = false;
 
-  // Shared Assassin's Creed Horizontal Holographic X-Ray Scan Wave uniforms!
-  //   - Enter: sweeps left -> right: glowing X-ray wireframe teases geometry first, texture materializes behind it!
-  //   - Exit:  sweeps right -> left: texture dissolves back into glowing X-ray hologram, then fades smoothly out!
+  // Shared Assassin's Creed Front-to-Back Holographic X-Ray Scan Wave uniforms!
+  //   - Enter: sweeps FRONT -> BACK (closest to camera -> farthest): X-ray teases front first, textures follow!
+  //   - Exit:  sweeps BACK -> FRONT (farthest -> closest): back dissolves into X-ray first and fades cleanly out!
   const potScanUniforms = {
-    uPotScanWave: { value: -6.0 },
+    uPotScanWave: { value: -2.0 },
     uPotScanActive: { value: 1.0 },
   };
 
   function applyPotScanShader(mat, cacheTag) {
-    mat.customProgramCacheKey = () => `pot_ac_xray_v2_${cacheTag}`;
+    mat.customProgramCacheKey = () => `pot_ac_xray_depth_${cacheTag}`;
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uPotScanWave = potScanUniforms.uPotScanWave;
       shader.uniforms.uPotScanActive = potScanUniforms.uPotScanActive;
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
-          `#include <common>\nvarying vec3 vPotWorldPos;\nvarying vec3 vPotViewDir;`
+          `#include <common>\nvarying vec3 vPotWorldPos;`
         )
         .replace(
           '#include <worldpos_vertex>',
@@ -41,8 +41,7 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
              potWp = instanceMatrix * potWp;
            #endif
            potWp = modelMatrix * potWp;
-           vPotWorldPos = potWp.xyz;
-           vPotViewDir = normalize(cameraPosition - potWp.xyz);`
+           vPotWorldPos = potWp.xyz;`
         );
       shader.fragmentShader = shader.fragmentShader
         .replace(
@@ -50,36 +49,34 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
           `#include <common>
            uniform float uPotScanWave;
            uniform float uPotScanActive;
-           varying vec3 vPotWorldPos;
-           varying vec3 vPotViewDir;`
+           varying vec3 vPotWorldPos;`
         )
         .replace(
           '#include <dithering_fragment>',
           `if (uPotScanActive > 0.5) {
-             // Smooth diagonal-horizontal Animus scan coordinate across the vault
-             float scanCoord = vPotWorldPos.x + vPotWorldPos.y * 0.26;
-             float delta = scanCoord - uPotScanWave;
-             float xraySpan = 2.35;
-             float texSpan = 1.35;
+             // Front-to-back depth from camera (vault spans z ~ 54.3 front -> 49.7 back => scanDepth ~ 0.9 -> 5.5)
+             float scanDepth = 55.2 - vPotWorldPos.z;
+             float delta = scanDepth - uPotScanWave;
+             float xraySpan = 2.05;
+             float texSpan = 1.25;
              if (delta > xraySpan) discard;
 
-             // Subtle Animus holographic wireframe grid + edge shimmer
+             // Animus holographic wireframe grid + luminous scan front
              vec3 gCoord = abs(fract(vPotWorldPos * 3.8) - 0.5);
              float gridLine = 1.0 - smoothstep(0.0, 0.065, min(min(gCoord.x, gCoord.y), gCoord.z));
-             float scanPulse = exp(-abs(delta) * 5.5);
+             float scanPulse = exp(-abs(delta) * 5.2);
              vec3 xrayCol = mix(vec3(0.72, 0.94, 1.05), vec3(1.25, 1.28, 1.35), gridLine * 0.72 + scanPulse * 0.5);
 
              if (delta > 0.0) {
-               // Leading X-Ray Tease Zone: shows holographic model silhouette & wireframe before texture arrives!
+               // Leading X-Ray Tease Zone: shows holographic model geometry ahead of texture front
                float teaseFade = pow(clamp(1.0 - delta / xraySpan, 0.0, 1.0), 1.35);
-               // Smooth screen-space dither fade so opaque & transparent meshes dissolve seamlessly without hard cuts
                float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
                float visMask = teaseFade * (0.28 + 0.72 * gridLine + scanPulse * 0.45);
                if (ign > visMask) discard;
                gl_FragColor.rgb = xrayCol;
                gl_FragColor.a = max(gl_FragColor.a, 0.72) * teaseFade;
              } else {
-               // Materialized Zone: smoothly blends from luminous X-ray hologram into real full-color texture!
+               // Materialized Zone: smoothly blends from luminous X-ray hologram into real full-color texture
                float matMix = smoothstep(0.0, -texSpan, delta);
                gl_FragColor.rgb = mix(xrayCol, gl_FragColor.rgb, matMix);
                gl_FragColor.rgb += vec3(0.45, 0.52, 0.60) * scanPulse * 0.55;
@@ -243,11 +240,11 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
         float a = 0.68;
         vec3 col = vec3(0.92, 0.98, 1.0);
         if (uPotScanActive > 0.5) {
-          float scanCoord = vPotWorldPos.x + vPotWorldPos.y * 0.26;
-          float delta = scanCoord - uPotScanWave;
-          if (delta > 2.35) discard;
+          float scanDepth = 55.2 - vPotWorldPos.z;
+          float delta = scanDepth - uPotScanWave;
+          if (delta > 2.05) discard;
           float glow = exp(-abs(delta) * 5.0);
-          float fade = delta > 0.0 ? clamp(1.0 - delta / 2.35, 0.0, 1.0) : 1.0;
+          float fade = delta > 0.0 ? clamp(1.0 - delta / 2.05, 0.0, 1.0) : 1.0;
           col = mix(col, vec3(1.2, 1.25, 1.32), glow);
           a = min(1.0, (a + glow * 0.45) * fade);
         }
@@ -434,7 +431,7 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
     if (scanProgress <= 0.001 && !isActive) {
       group.visible = false;
       potScanUniforms.uPotScanActive.value = 1.0;
-      potScanUniforms.uPotScanWave.value = -6.8;
+      potScanUniforms.uPotScanWave.value = -2.2;
       return { tiltBoost: 0, fillProgress: 0, shakeAmp: 0, isFinished: false };
     }
 
@@ -448,8 +445,8 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
     } else {
       const easedScan = scanProgress * scanProgress * (3 - 2 * scanProgress);
       potScanUniforms.uPotScanActive.value = 1.0;
-      // Sweeps smoothly from -6.6m (completely hidden) -> +6.4m (100% textured including X-ray & texture band!)
-      potScanUniforms.uPotScanWave.value = -6.6 + easedScan * 13.0;
+      // Front-to-back sweep: -1.6m (hidden) -> +7.6m (back wall 100% textured); reverses back-to-front on exit!
+      potScanUniforms.uPotScanWave.value = -1.6 + easedScan * 9.2;
     }
 
     const targetTilt = isActive ? 0.65 : 0;

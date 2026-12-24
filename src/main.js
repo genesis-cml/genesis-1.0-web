@@ -716,6 +716,9 @@ const jumpStartPos = new THREE.Vector3(...STATIONS[0].camPos);
 const jumpStartLook = new THREE.Vector3(...STATIONS[0].camLook);
 const jumpTargetPos = new THREE.Vector3(...STATIONS[0].camPos);
 const jumpTargetLook = new THREE.Vector3(...STATIONS[0].camLook);
+const walkOriginPos = new THREE.Vector3(...STATIONS[0].camPos);
+const walkOriginLook = new THREE.Vector3(...STATIONS[0].camLook);
+let hasWalkOriginBlend = false;
 let jumpArcHeight = 0;
 let gustTarget = 0;
 let hoveredOverviewIdx = -1;
@@ -725,6 +728,11 @@ function beginCameraMove(fromIdx, toIdx, { fromCurrentPose = false } = {}) {
   moveFromStation = fromIdx;
   moveToStation = toIdx;
   moveElapsed = 0;
+  // Capture exact live camera pose (including zoomed-in mobile scroll pose!) so we glide DIRECTLY forward without backing up!
+  walkOriginPos.copy(camera.position);
+  const liveFwd = new THREE.Vector3(0, 0, -10).applyQuaternion(camera.quaternion);
+  walkOriginLook.copy(camera.position).add(liveFwd);
+  hasWalkOriginBlend = !fromCurrentPose;
   // Interactive sakura petal & temple banner wind-gust whenever the camera starts moving!
   gustTarget = 1.0;
   const hopCount = Math.abs(toIdx - fromIdx);
@@ -2052,23 +2060,24 @@ if (renderer) {
       camLook.lerpVectors(jumpStartLook, jumpTargetLook, moveEased);
     } else {
       sampleFootpathPose(smoothStation, camPos, camLook);
+      if (transitionPhase === 'moving' && hasWalkOriginBlend) {
+        // Seamlessly blend DIRECTLY from the live zoomed-in camera pose onto the forward footpath (ZERO zoom-out backoff!)
+        const blendIn = THREE.MathUtils.smoothstep(moveEased, 0.0, 0.55);
+        camPos.lerpVectors(walkOriginPos, camPos, blendIn);
+        camLook.lerpVectors(walkOriginLook, camLook, blendIn);
+      }
     }
 
     // Mobile Post-Unfurl Smooth Zoom-In:
     //   - On 'idle': smoothly zoom in so the parchment fills the phone screen.
     //   - On 'fading-out': FREEZE zoom in place (NEVER back off or zoom out before leaving!).
-    //   - On 'moving': blend directly forward along the footpath toward the next station!
+    //   - On 'moving': walkOriginPos already captured the zoomed-in pose -> zero backoff, direct forward glide!
     const curStationObj = STATIONS[activeStationIdx];
-    const zoomStandStation =
-      transitionPhase === 'moving' ? STATIONS[prevStationIdx] : curStationObj;
     if (isMobileDevice && !exploreMode && introPhase === 'done') {
       if (transitionPhase === 'idle' && curStationObj?.scrollStand) {
         mobileZoomBlend += (1 - mobileZoomBlend) * (1 - Math.exp(-4.4 * dt));
       } else if (transitionPhase === 'fading-out') {
         // Hold exact zoomed-in pose steady while parchment smoothly fades out!
-      } else if (transitionPhase === 'moving') {
-        // Blend zoom seamlessly to 0 ONLY as the camera travels forward toward the next destination
-        mobileZoomBlend += (0 - mobileZoomBlend) * (1 - Math.exp(-3.6 * dt));
       } else {
         mobileZoomBlend = 0;
       }
@@ -2076,19 +2085,19 @@ if (renderer) {
       mobileZoomBlend = 0;
     }
 
-    if (mobileZoomBlend > 0.002 && zoomStandStation?.scrollStand) {
-      const stand = scrollStands.standsById.get(zoomStandStation.id);
+    if (mobileZoomBlend > 0.002 && curStationObj?.scrollStand) {
+      const stand = scrollStands.standsById.get(curStationObj.id);
       if (stand) {
         const zoomDist = 5.25;
-        const zoomPosX = zoomStandStation.panelPos[0] + stand.frontNormal.x * zoomDist;
-        const zoomPosY = zoomStandStation.panelPos[1] - 0.08;
-        const zoomPosZ = zoomStandStation.panelPos[2] + stand.frontNormal.z * zoomDist;
+        const zoomPosX = curStationObj.panelPos[0] + stand.frontNormal.x * zoomDist;
+        const zoomPosY = curStationObj.panelPos[1] - 0.08;
+        const zoomPosZ = curStationObj.panelPos[2] + stand.frontNormal.z * zoomDist;
         camPos.x = THREE.MathUtils.lerp(camPos.x, zoomPosX, mobileZoomBlend);
         camPos.y = THREE.MathUtils.lerp(camPos.y, zoomPosY, mobileZoomBlend);
         camPos.z = THREE.MathUtils.lerp(camPos.z, zoomPosZ, mobileZoomBlend);
-        camLook.x = THREE.MathUtils.lerp(camLook.x, zoomStandStation.panelPos[0], mobileZoomBlend);
-        camLook.y = THREE.MathUtils.lerp(camLook.y, zoomStandStation.panelPos[1], mobileZoomBlend);
-        camLook.z = THREE.MathUtils.lerp(camLook.z, zoomStandStation.panelPos[2], mobileZoomBlend);
+        camLook.x = THREE.MathUtils.lerp(camLook.x, curStationObj.panelPos[0], mobileZoomBlend);
+        camLook.y = THREE.MathUtils.lerp(camLook.y, curStationObj.panelPos[1], mobileZoomBlend);
+        camLook.z = THREE.MathUtils.lerp(camLook.z, curStationObj.panelPos[2], mobileZoomBlend);
       }
     }
 
