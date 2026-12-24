@@ -388,8 +388,25 @@ function createSingleScrollStand({
       plate.position.set(side * (barHalfSpan - pillarW * 0.45), beamCenterY, -2.75);
       frameGroup.add(plate);
 
-      // Hall of Alliances: flanking wooden Ema votive plaques hanging from the lintel ends!
+      // Hall of Alliances: Grounded twin cedar shrine posts + stone bases + hanging Ema votive plaques (ZERO floating!)
       if (structure === 'ema-beam') {
+        const postX = side * (halfW + pillarW * 1.08);
+        const postH = Math.max(2.2, beamCenterY - groundLocalY);
+        const postMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(pillarW * 0.88, postH, pillarW * 0.88),
+          materials.wood
+        );
+        postMesh.position.set(postX, groundLocalY + postH * 0.5, 0);
+        postMesh.castShadow = true;
+        postMesh.receiveShadow = true;
+        frameGroup.add(postMesh);
+
+        const baseGeo = new THREE.CylinderGeometry(pillarW * 0.72, pillarW * 1.06, 0.42, 4);
+        baseGeo.rotateY(Math.PI * 0.25);
+        const baseMesh = new THREE.Mesh(baseGeo, materials.stone);
+        baseMesh.position.set(postX, groundLocalY + 0.21, 0);
+        frameGroup.add(baseMesh);
+
         const emaGeo = new THREE.BoxGeometry(0.42, 0.30, 0.05);
         const emaMesh = new THREE.Mesh(emaGeo, materials.wood);
         emaMesh.position.set(side * (barHalfSpan - pillarW * 0.52), beamCenterY - beamH * 1.35, 0.08);

@@ -572,42 +572,13 @@ export function initSponsorsRegJury(container) {
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // ---- Reveal Animation ----
+  // ---- Reveal Animation (always immediately visible inside 3D scroll stands — never stuck at opacity 0!) ----
   let observer = null;
   const revealEls = Array.from(root.querySelectorAll('.srj-section[data-reveal]'));
-  if (!prefersReducedMotion && typeof IntersectionObserver !== 'undefined' && revealEls.length) {
-    const vh = typeof window !== 'undefined' && window.innerHeight ? window.innerHeight : 900;
-    const pendingEls = [];
-    for (const el of revealEls) {
-      const rect = typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null;
-      if (rect && rect.height > 0 && rect.top <= vh * 0.96 && rect.bottom >= 0) {
-        el.classList.add('is-visible');
-      } else {
-        el.classList.add('srj-reveal-pending');
-        pendingEls.push(el);
-      }
-    }
-    if (pendingEls.length) {
-      observer = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) {
-              entry.target.classList.remove('srj-reveal-pending');
-              entry.target.classList.add('is-visible');
-              observer.unobserve(entry.target);
-            }
-          }
-        },
-        { threshold: 0.02, rootMargin: '0px 0px -24px 0px' }
-      );
-      pendingEls.forEach((el) => observer.observe(el));
-    }
-  } else {
-    revealEls.forEach((el) => {
-      el.classList.remove('srj-reveal-pending');
-      el.classList.add('is-visible');
-    });
-  }
+  revealEls.forEach((el) => {
+    el.classList.remove('srj-reveal-pending');
+    el.classList.add('is-visible');
+  });
 
   // ---- Card Hover Radial Spotlight (delegated) ----
   if (!prefersReducedMotion && typeof wrap.addEventListener === 'function') {

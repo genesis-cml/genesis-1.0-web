@@ -296,19 +296,19 @@ const STATIONS = [
     title: 'Hall of Alliances',
     sub: 'Sponsors · Judges · Jury',
     label: '05 · The Hall of Alliances',
-    camPos: [1.0, 9.6, 22.8],
-    camLook: [0.9, 10.75, 14.8],
-    panelPos: [0.9, 10.75, 14.8],
-    panelLook: [1.0, 9.6, 22.8],
+    // Placed on the open sunlit upper stone plaza LEFT of the terrace Sakura tree so ZERO branches clip the scroll!
+    camPos: [-2.6, 9.75, 20.8],
+    camLook: [-4.2, 10.75, 14.0],
+    panelPos: [-4.2, 10.75, 14.0],
+    panelLook: [-2.6, 9.75, 20.8],
     groundY: 7.6,
     scrollStand: true,
     mountStyle: 'beam',
     structure: 'ema-beam',
     width: 1040,
-    // Upper terrace stroll from top of stairs -> Main Shogunate Keep (05 -> 06)
+    // Upper terrace stroll from Hall of Alliances -> Main Shogunate Keep (05 -> 06)
     walkToNext: [
-      { pos: [0.8, 9.6, 16.5], look: [-5.8, 10.2, 13.0] },
-      { pos: [-5.8, 9.6, 13.0], look: [-8.6, 12.0, 5.5] },
+      { pos: [-5.6, 9.95, 12.6], look: [-8.6, 11.4, 5.2] },
     ],
   },
   {
@@ -317,10 +317,11 @@ const STATIONS = [
     sub: 'Register · Team Portal',
     label: "06 · The Shogun's Keep",
     // Seated SOLIDLY at the exact raycast TOP of the Keep entrance stairs (z = 1.45, groundY = 9.30 — ZERO floating!)
-    camPos: [-8.6, 10.75, 9.6],
-    camLook: [-8.6, 11.85, 1.45],
+    // Camera positioned at z = 6.95 (past the overhanging Sakura tree canopy for 100% clear view of the Keep doors!)
+    camPos: [-8.6, 11.15, 6.95],
+    camLook: [-8.6, 11.82, 1.45],
     panelPos: [-8.6, 11.78, 1.45],
-    panelLook: [-8.6, 10.75, 9.6],
+    panelLook: [-8.6, 11.15, 6.95],
     groundY: 9.3,
     scrollStand: true,
     mountStyle: 'beam',
@@ -575,8 +576,12 @@ if (renderer && css3dContainer) {
     const secEl = document.getElementById(station.id);
     if (!secEl) return;
 
-    // Ensure reveal-pending classes from sponsorsRegJury don't hide sections inside 3D space
+    // Ensure reveal-pending classes from sponsorsRegJury NEVER hide outer OR nested sections inside 3D scrolls!
     secEl.classList.remove('srj-reveal-pending');
+    secEl.querySelectorAll('.srj-reveal-pending').forEach((n) => {
+      n.classList.remove('srj-reveal-pending');
+      n.classList.add('is-visible');
+    });
 
     const wrapper = document.createElement('div');
     wrapper.className = `world-panel${station.id === 'hero' ? ' is-hero' : ''}${station.id === 'prize-pot' ? ' is-prize-pot' : ''}${station.id === 'domains' ? ' is-domains' : ''}${station.scrollStand ? ' is-scroll-stand' : ''}`;
@@ -747,13 +752,18 @@ qualityOptionBtns.forEach((btn) => {
 });
 
 function syncQualityUi(status) {
-  const shortLabel =
-    status.mode === 'auto'
+  const narrowPhone = window.innerWidth <= 460;
+  const shortLabel = narrowPhone
+    ? status.tier === 'ultra-lite'
+      ? '2.5D'
+      : 'GFX'
+    : status.mode === 'auto'
       ? `GFX · AUTO`
       : status.tier === 'ultra-lite'
         ? 'GFX · 2.5D'
         : `GFX · ${status.tier.toUpperCase()}`;
   if (qualityToggleBtn) qualityToggleBtn.textContent = shortLabel;
+  if (exploreToggleBtn) exploreToggleBtn.textContent = narrowPhone ? 'Map' : 'Castle Map';
   if (qualityTelemetryEl) {
     qualityTelemetryEl.textContent =
       status.tier === 'ultra-lite'
@@ -786,10 +796,12 @@ let smoothScrollT = 0;
 const FADE_DURATION_SEC = 0.48;
 let transitionPhase = 'idle';
 let phaseElapsed = 0;
+let phaseStartTs = performance.now();
 let pendingStationIdx = 0;
 let moveFromStation = 0;
 let moveToStation = 0;
 let moveElapsed = 0;
+let moveStartTs = performance.now();
 let moveDuration = 1.65;
 let isDirectJump = false;
 const jumpStartPos = new THREE.Vector3(...STATIONS[0].camPos);
@@ -808,6 +820,7 @@ function beginCameraMove(fromIdx, toIdx, { fromCurrentPose = false } = {}) {
   moveFromStation = fromIdx;
   moveToStation = toIdx;
   moveElapsed = 0;
+  moveStartTs = performance.now();
   // Capture exact live camera pose (including zoomed-in mobile scroll pose!) so we glide DIRECTLY forward without backing up!
   walkOriginPos.copy(camera.position);
   const liveFwd = new THREE.Vector3(0, 0, -10).applyQuaternion(camera.quaternion);
@@ -846,10 +859,11 @@ function beginCameraMove(fromIdx, toIdx, { fromCurrentPose = false } = {}) {
   targetScrollT = toIdx / (STATIONS.length - 1);
   transitionPhase = 'moving';
   phaseElapsed = 0;
+  phaseStartTs = performance.now();
 }
 
-// ---- Reversible Boundary Scroll-Resistance Progress Bar (Deliberate on PC trackpads/wheels, ~3 swipes Mobile) ----
-const EDGE_SCROLL_REQUIRED = isMobileDevice ? 490 : 2600;
+// ---- Reversible Boundary Scroll-Resistance Progress Bar (Deliberate on PC trackpads/wheels, ~2.5 swipes Mobile) ----
+const EDGE_SCROLL_REQUIRED = isMobileDevice ? 340 : 2600;
 let edgeProgress = 0; // -1 (prev) .. 0 .. +1 (next)
 let lastEdgeWheelTs = 0;
 
@@ -901,6 +915,7 @@ function scrollToStation(idx, { fromOverview = false } = {}) {
     // Phase 1: Start fading out the current page FIRST while camera stays still!
     transitionPhase = 'fading-out';
     phaseElapsed = 0;
+    phaseStartTs = performance.now();
     const dir = Math.sign(clamped - activeStationIdx);
     if (dir !== 0 && !isMobileDevice) soundEngine.playStep(dir);
   } else if (transitionPhase === 'moving') {
@@ -910,6 +925,7 @@ function scrollToStation(idx, { fromOverview = false } = {}) {
     // Fade back out before moving to the newly requested station
     transitionPhase = 'fading-out';
     phaseElapsed = 0;
+    phaseStartTs = performance.now();
   }
 }
 
@@ -1173,9 +1189,12 @@ addEventListener(
     if (dyStep < 0 && activeStationIdx === 0) return;
     if (dyStep > 0 && activeStationIdx === STATIONS.length - 1) return;
 
+    // Prevent mobile Chrome/Safari pull-to-refresh or viewport bounce while pulling the station transition bar!
+    if (e.cancelable) e.preventDefault();
+
     lastEdgeWheelTs = performance.now();
-    // ~5 deliberate thumb swipes (~200px each) fill the top bar from 0% -> 100%
-    edgeProgress = THREE.MathUtils.clamp(edgeProgress + (dyStep * 0.95) / EDGE_SCROLL_REQUIRED, -1, 1);
+    // ~2.5 deliberate thumb swipes fill the top bar from 0% -> 100%
+    edgeProgress = THREE.MathUtils.clamp(edgeProgress + (dyStep * 1.0) / EDGE_SCROLL_REQUIRED, -1, 1);
     renderActiveEdgeBar();
 
     if (edgeProgress >= 1) {
@@ -1184,7 +1203,7 @@ addEventListener(
       stepStation(-1);
     }
   },
-  { passive: true }
+  { passive: false }
 );
 
 addEventListener(
@@ -1274,13 +1293,13 @@ window.addEventListener('hashchange', () => {
   scrollToSectionId(hashId);
 });
 
-// Handle initial deep link on page load (e.g. /#registration or /#admin)
-if (location.hash) {
-  const initHash = location.hash.replace(/^#/, '');
-  setTimeout(() => {
-    if (initHash === 'admin') openAdminConsole();
-    else if (initHash && initHash !== 'hero') scrollToSectionId(initHash, { fromOverview: true });
-  }, 120);
+// Handle initial deep link on page load:
+// Only open #admin immediately; normal page reloads always start cleanly at the Crimson Torii (Station 0)
+// so stale hashes from previous browsing never race with the 3-title loader & 3D scan wave!
+if (location.hash === '#admin') {
+  setTimeout(() => openAdminConsole(), 120);
+} else if (location.hash && location.hash !== '#hero') {
+  history.replaceState(null, '', '#hero');
 }
 
 if (waypointRail) {
@@ -1871,7 +1890,7 @@ if (renderer) {
     let activeAlpha = 1.0;
 
     if (transitionPhase === 'fading-out') {
-      phaseElapsed += dt;
+      phaseElapsed = Math.max(0, (performance.now() - phaseStartTs) / 1000);
       const dur = isScrollActive ? SCROLL_FADE_OUT_SEC : FADE_DURATION_SEC;
       const p = THREE.MathUtils.clamp(phaseElapsed / dur, 0, 1);
       activeAlpha = 1.0 - p * p * (3 - 2 * p);
@@ -1897,13 +1916,14 @@ if (renderer) {
         smoothScrollT = targetScrollT;
         transitionPhase = 'fading-in';
         phaseElapsed = isScrollActive ? SCROLL_UNFURL_SEC * 0.08 : 0;
+        phaseStartTs = performance.now() - phaseElapsed * 1000;
         if (isScrollActive && !isMobileDevice) {
           if (activeStation?.id === 'portal-hub') soundEngine.playCastleDoor();
           else soundEngine.playScrollUnfurl();
         }
       }
     } else if (transitionPhase === 'fading-in') {
-      phaseElapsed += dt;
+      phaseElapsed = Math.max(0, (performance.now() - phaseStartTs) / 1000);
       const dur = isScrollActive ? SCROLL_UNFURL_SEC : FADE_DURATION_SEC;
       const p = THREE.MathUtils.clamp(phaseElapsed / dur, 0, 1);
       activeAlpha = isScrollActive ? 1 - Math.pow(1 - p, 3) : p * p * (3 - 2 * p);
@@ -2102,7 +2122,10 @@ if (renderer) {
     }
 
     const dtMs = dt * 1000;
-    qualityManager.recordFrame(dtMs, dt);
+    // Only monitor real-time FPS once intro & transitions are settled (never penalize loading/shader compile!)
+    if (introPhase === 'done' && transitionPhase === 'idle' && !exploreMode) {
+      qualityManager.recordFrame(dtMs, dt);
+    }
 
     // Update live telemetry in Quality Popover every 500ms while popover is open
     const nowPerf = performance.now();
@@ -2167,6 +2190,7 @@ if (renderer) {
         // Smoothly fade in the opening Genesis Hero UI right after the scan wave completes!
         transitionPhase = 'fading-in';
         phaseElapsed = 0;
+        phaseStartTs = performance.now();
       }
     } else if (introPhase === 'waiting') {
       skyLifeGroup.visible = false;
@@ -2180,7 +2204,7 @@ if (renderer) {
     let smoothStation = activeStationIdx;
     let moveEased = 0;
     if (transitionPhase === 'moving') {
-      moveElapsed += dt;
+      moveElapsed = Math.max(0, (performance.now() - moveStartTs) / 1000);
       const mp = THREE.MathUtils.clamp(moveElapsed / Math.max(0.2, moveDuration), 0, 1);
       // Quintic smootherstep S-curve: velocity = 30 * p^2 * (1 - p)^2 (0 at start -> peak at 0.5 -> 0 at end)
       moveEased = mp * mp * mp * (mp * (mp * 6 - 15) + 10);
@@ -2491,8 +2515,11 @@ if (renderer) {
     getState: () => ({
       activeStationIdx,
       activeId: STATIONS[activeStationIdx]?.id,
+      introPhase,
+      transitionPhase,
       targetScrollT,
       smoothScrollT,
+      camPos: [Number(camera.position.x.toFixed(2)), Number(camera.position.y.toFixed(2)), Number(camera.position.z.toFixed(2))],
       currentDpr,
       exploreMode,
       panelCount: worldPanels.length,

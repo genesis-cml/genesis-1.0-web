@@ -1223,16 +1223,16 @@ html.is-mobile .pot-counter {
   z-index: 2;
 }
 
-/* Typography overhaul across all modules */
+/* Typography overhaul across all modules — Warm Matte-Charcoal Modern Tokyo Palette */
 .world-panel h2,
 .world-panel .v1-section.panel h2,
 .world-panel .srj-title,
 .world-panel .pq-title {
-  font-family: var(--font-display) !important;
-  font-weight: 700 !important;
-  color: var(--sumi) !important;
+  font-family: var(--tk-font-display, 'Barlow Condensed', sans-serif) !important;
+  font-weight: 900 !important;
+  color: var(--tk-ink, #f0e9dc) !important;
   text-shadow: none !important;
-  letter-spacing: 0.03em !important;
+  letter-spacing: 0.04em !important;
 }
 
 .world-panel h3,
@@ -1243,8 +1243,8 @@ html.is-mobile .pot-counter {
 .world-panel .srj-card-title,
 .world-panel .pq-team-name,
 .world-panel .pq-member-name {
-  font-family: var(--font-display) !important;
-  color: var(--sumi) !important;
+  font-family: var(--tk-font-display, 'Barlow Condensed', sans-serif) !important;
+  color: var(--tk-ink, #f0e9dc) !important;
   text-shadow: none !important;
 }
 
@@ -1262,7 +1262,7 @@ html.is-mobile .pot-counter {
 .world-panel .pq-stat-sub,
 .world-panel .pq-meta,
 .world-panel .pq-member-meta {
-  color: var(--sumi-muted) !important;
+  color: var(--tk-ink-soft, #bebbb5) !important;
   text-shadow: none !important;
 }
 
@@ -1274,12 +1274,12 @@ html.is-mobile .pot-counter {
 .world-panel .srj-tier-badge,
 .world-panel .pq-pill,
 .world-panel .pq-badge {
-  background: rgba(184, 52, 40, 0.09) !important;
-  border: 1px solid rgba(184, 52, 40, 0.28) !important;
-  color: var(--vermilion) !important;
-  font-family: var(--font-sans) !important;
+  background: rgba(255, 73, 53, 0.14) !important;
+  border: 1px solid rgba(255, 73, 53, 0.42) !important;
+  color: var(--tk-lime, #dfff00) !important;
+  font-family: var(--tk-font-body, 'Space Grotesk', sans-serif) !important;
   font-weight: 700 !important;
-  letter-spacing: 0.14em !important;
+  letter-spacing: 0.12em !important;
   text-shadow: none !important;
 }
 
@@ -1301,16 +1301,19 @@ html.is-mobile .pot-counter {
 .world-panel .srj-drawer-inner,
 .world-panel .pq-card,
 .world-panel .pq-team-btn,
+.world-panel .pq-team-chip,
 .world-panel .pq-round-card,
 .world-panel .pq-stat-card,
 .world-panel .pq-roster-row,
 .world-panel .pq-log-row,
 .world-panel .pq-dropzone,
-.world-panel .pq-ps-item {
-  background: var(--washi-card) !important;
-  border: 1px solid var(--sumi-line) !important;
-  color: var(--sumi) !important;
-  box-shadow: 0 4px 16px rgba(29, 24, 21, 0.06) !important;
+.world-panel .pq-ps-item,
+.world-panel .pq-pass-card,
+.world-panel .pq-ppt-tile {
+  background: var(--tk-card, #34312e) !important;
+  border: 1px solid var(--tk-line, #45413d) !important;
+  color: var(--tk-ink, #f0e9dc) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22) !important;
 }
 
 .world-panel .v1-domain-card:hover,
@@ -1321,20 +1324,11 @@ html.is-mobile .pot-counter {
 .world-panel .v1-milestone.is-active,
 .world-panel .srj-tier-card:hover,
 .world-panel .pq-team-btn.is-active,
+.world-panel .pq-team-chip.is-active,
 .world-panel .pq-meal-slot-btn.is-active {
-  background: #fffdf7 !important;
-  border-color: var(--vermilion) !important;
-  box-shadow: 0 8px 24px rgba(184, 52, 40, 0.14) !important;
-}
-
-/* Gold 1st Prize & Hero Numbers */
-.world-panel .v1-prize-card *:not(.v1-prize-amount),
-.world-panel .v1-bounty-card *:not(.v1-bounty-amount),
-.world-panel .v1-total-box *:not(.v1-total-val),
-.world-panel .pq-round-card *:not(.pq-round-timer):not(.pq-pill):not(.pq-badge),
-.world-panel .pq-team-btn *:not(.pq-badge):not(.pq-pill) {
-  color: var(--sumi) !important;
-  text-shadow: none !important;
+  background: var(--tk-elevated, #3d3935) !important;
+  border-color: var(--tk-red, #ff4935) !important;
+  box-shadow: 0 8px 22px rgba(255, 73, 53, 0.16) !important;
 }
 
 .world-panel .v1-prize-rank,
@@ -1350,22 +1344,18 @@ html.is-mobile .pot-counter {
 .world-panel .pq-round-sub,
 .world-panel .pq-stat-label,
 .world-panel .pq-team-track,
+.world-panel .pq-team-domain,
 .world-panel .pq-locked-title,
 .world-panel .pq-locked-desc,
 .world-panel .pq-dropzone-title,
 .world-panel .pq-dropzone-sub,
 .world-panel .pq-ps-title,
-.world-panel .pq-ps-desc {
-  color: var(--sumi) !important;
-  text-shadow: none !important;
-}
-
-.world-panel .v1-prize-card *:not(.v1-prize-amount),
-.world-panel .v1-bounty-card *:not(.v1-bounty-amount),
-.world-panel .v1-total-box *:not(.v1-total-val),
-.world-panel .pq-round-card *:not(.pq-round-timer):not(.pq-pill):not(.pq-badge),
-.world-panel .pq-team-btn *:not(.pq-badge):not(.pq-pill) {
-  color: var(--sumi) !important;
+.world-panel .pq-ps-desc,
+.world-panel .pq-roster-name,
+.world-panel .pq-roster-meta,
+.world-panel .pq-pass-member,
+.world-panel .pq-pass-role {
+  color: var(--tk-ink, #f0e9dc) !important;
   text-shadow: none !important;
 }
 
@@ -1373,95 +1363,107 @@ html.is-mobile .pot-counter {
 .world-panel .v1-total-label,
 .world-panel .pq-round-label,
 .world-panel .pq-stat-label,
-.world-panel .pq-team-track {
-  color: var(--sumi-muted) !important;
+.world-panel .pq-team-track,
+.world-panel .pq-team-domain,
+.world-panel .pq-roster-meta,
+.world-panel .pq-pass-role {
+  color: var(--tk-ink-soft, #bebbb5) !important;
 }
 
 .world-panel .pq-locked-box,
-.world-panel .pq-sealed-box {
-  background: rgba(184, 52, 40, 0.06) !important;
-  border: 1px dashed rgba(184, 52, 40, 0.35) !important;
-  color: var(--sumi) !important;
+.world-panel .pq-sealed-box,
+.world-panel .pq-ps-locked {
+  background: var(--tk-charcoal, #2e2b28) !important;
+  border: 1px dashed var(--tk-line-strong, #5a544f) !important;
+  color: var(--tk-ink-soft, #bebbb5) !important;
 }
 
 .world-panel .v1-prize-card.is-gold {
-  background: linear-gradient(160deg, rgba(255, 245, 214, 0.96), rgba(250, 244, 232, 0.94)) !important;
-  border-color: var(--gold) !important;
+  background: var(--tk-charcoal, #2e2b28) !important;
+  border-color: var(--tk-red, #ff4935) !important;
 }
 .world-panel .v1-prize-amount,
 .world-panel .v1-bounty-amount,
 .world-panel .v1-total-val,
 .world-panel .pq-round-timer,
 .world-panel .pq-stat-value {
-  font-family: var(--font-display) !important;
-  color: var(--vermilion) !important;
+  font-family: var(--tk-font-display, 'Barlow Condensed', sans-serif) !important;
+  color: var(--tk-lime, #dfff00) !important;
   text-shadow: none !important;
 }
 .world-panel .v1-prize-card.is-gold .v1-prize-amount {
-  color: var(--gold) !important;
+  color: var(--tk-red, #ff4935) !important;
 }
 .world-panel .v1-domain-cta,
 .world-panel .v1-expand-icon,
 .world-panel .v1-faq-icon,
 .world-panel .srj-slot-tag,
-.world-panel .pq-code {
-  color: var(--vermilion) !important;
+.world-panel .pq-code,
+.world-panel .pq-team-code,
+.world-panel .pq-ps-code {
+  color: var(--tk-red, #ff4935) !important;
 }
 
-/* Buttons & Tabs inside modules (preserve hero editorial buttons!) */
-.world-panel button:not(.btn-washi):not(.btn-vermilion):not(.v1-domain-trigger):not(.v1-faq-trigger):not(.v1-bounty-card):not(.v1-milestone):not(.pq-team-btn),
+/* Buttons & Tabs inside modules (preserve Hero, Treasury & Scroll-Stand button styles!) */
+.world-panel button:not(.btn-washi):not(.btn-vermilion):not(.btn-castle-outline):not(.pot-ghost-btn):not(.treasury-back-btn):not(.merged-hub-tab):not(.v1-domain-trigger):not(.v1-faq-trigger):not(.v1-bounty-card):not(.v1-milestone):not(.pq-team-btn):not(.pq-team-chip):not(.kakejiku-scroll),
 .world-panel .v1-btn-ghost,
 .world-panel .v1-tab,
-.world-panel .srj-btn-primary,
 .world-panel .srj-btn-secondary,
 .world-panel .srj-filter-btn,
 .world-panel .pq-btn,
+.world-panel .pq-pill-btn,
 .world-panel .pq-mini-btn,
 .world-panel .pq-quick-btn,
-.world-panel .pq-meal-slot-btn {
-  background: rgba(29, 24, 21, 0.07) !important;
-  border: 1px solid rgba(29, 24, 21, 0.22) !important;
-  color: var(--sumi) !important;
-  font-family: var(--font-sans) !important;
-  font-weight: 600 !important;
+.world-panel .pq-meal-slot-btn,
+.world-panel .pq-member-chip {
+  background: var(--tk-charcoal, #2e2b28) !important;
+  border: 1px solid var(--tk-line-strong, #5a544f) !important;
+  color: var(--tk-ink, #f0e9dc) !important;
+  font-family: var(--tk-font-display, 'Barlow Condensed', sans-serif) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
   text-shadow: none !important;
   box-shadow: none !important;
 }
 .world-panel .v1-tab.is-active,
 .world-panel .srj-btn-primary,
 .world-panel .srj-filter-btn.is-active,
+.world-panel .srj-chip.is-active,
 .world-panel .pq-btn-primary,
 .world-panel .pq-btn.is-primary,
+.world-panel .pq-pill-btn.is-active,
 .world-panel .pq-meal-slot-btn.is-active,
+.world-panel .pq-member-chip.is-active,
 .world-panel .pq-member-pill.is-active {
-  background: var(--vermilion) !important;
-  border-color: var(--vermilion) !important;
-  color: var(--washi) !important;
+  background: var(--tk-red, #ff4935) !important;
+  border-color: var(--tk-red, #ff4935) !important;
+  color: #161616 !important;
 }
 
 /* Inputs inside forms & QR scanner */
 .world-panel input,
 .world-panel textarea,
 .world-panel select {
-  background: #fffdf8 !important;
-  border: 1px solid rgba(29, 24, 21, 0.24) !important;
-  color: var(--sumi) !important;
+  background: var(--tk-charcoal, #2e2b28) !important;
+  border: 1.5px solid var(--tk-line-strong, #5a544f) !important;
+  color: var(--tk-ink, #f0e9dc) !important;
 }
 .world-panel input::placeholder,
 .world-panel textarea::placeholder {
-  color: rgba(91, 78, 67, 0.65) !important;
+  color: var(--tk-ink-muted, #96928c) !important;
 }
 
 /* Progress bars & tags */
 .world-panel .v1-progress-fill,
+.world-panel .pq-progress-fill,
 .world-panel .pq-round-fill {
-  background: linear-gradient(90deg, var(--vermilion), var(--gold)) !important;
+  background: linear-gradient(90deg, var(--tk-red, #ff4935), var(--tk-lime, #dfff00)) !important;
 }
 .world-panel .v1-tag,
 .world-panel .srj-slot-box {
-  background: rgba(180, 132, 54, 0.1) !important;
-  border: 1px dashed rgba(180, 132, 54, 0.45) !important;
-  color: var(--sumi) !important;
+  background: var(--tk-charcoal, #2e2b28) !important;
+  border: 1px dashed var(--tk-line-strong, #5a544f) !important;
+  color: var(--tk-ink, #f0e9dc) !important;
 }
 
 /* ---- Subtle Footer ---- */

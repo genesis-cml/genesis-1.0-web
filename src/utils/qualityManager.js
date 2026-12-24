@@ -172,7 +172,7 @@ export class QualityManager {
 
   _scoreInitialTier() {
     if (!this.gpu || this.saveData) return 'low';
-    if (this.effectiveNet === 'slow-2g' || this.effectiveNet === '2g') return 'ultra-lite';
+    if (this.effectiveNet === 'slow-2g' || this.effectiveNet === '2g') return 'low';
     if (this.gpu.isWeakMobile || this.deviceMemory <= 2) return 'low';
 
     // Software renderer (e.g. headless CI or broken GPU driver): start at low/medium without stalling
@@ -271,21 +271,23 @@ export class QualityManager {
     const now = performance.now();
     const tierIdx = QUALITY_TIERS.indexOf(this.tier);
 
-    // Target 60 FPS (<= 22ms) on desktop/high, >= 30 FPS (<= 36ms) on mobile/low
+    // Target 60 FPS (<= 22ms) on desktop/high, >= 30 FPS (<= 36ms) on mobile/low.
+    // NEVER auto-downgrade into 'ultra-lite' (static 2D poster disables 3D camera movement!);
+    // auto-scaling stays in real 3D (high -> medium -> low), reserving Ultra Lite for no-WebGL or manual toggle.
     const downgradeMs =
       this.tier === 'high' ? 23.0 :
       this.tier === 'medium' ? (this.isMobile ? 35.0 : 28.0) :
-      46.0; // low -> ultra-lite only if truly slideshow (<21 FPS)
+      9999;
 
     const upgradeMs =
       this.tier === 'low' ? 16.5 :
       this.tier === 'medium' ? 15.8 :
       0;
 
-    if (this.emaFrameMs > downgradeMs && tierIdx > 0) {
+    if (this.emaFrameMs > downgradeMs && tierIdx > 1) {
       this.slowAccumSec += dtSec;
       this.fastAccumSec = 0;
-      const requiredSec = this.tier === 'low' ? 4.5 : 3.0;
+      const requiredSec = 3.2;
       if (this.slowAccumSec >= requiredSec && now - this.lastSwitchTs >= this.downgradeCooldownMs) {
         this.tier = QUALITY_TIERS[tierIdx - 1];
         this.lastSwitchTs = now;

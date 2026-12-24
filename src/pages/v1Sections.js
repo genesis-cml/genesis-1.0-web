@@ -683,7 +683,8 @@ function bindDomains(section, signal) {
     `;
     modalOpenedAt = performance.now();
     modalBackdrop.hidden = false;
-    requestAnimationFrame(() => modalBackdrop.classList.add('is-open'));
+    void modalBackdrop.offsetWidth;
+    modalBackdrop.classList.add('is-open');
   };
 
   modalCloseBtn?.addEventListener('click', (e) => {
@@ -711,15 +712,35 @@ function bindDomains(section, signal) {
   let touchStartX = 0;
   let touchStartY = 0;
   let touchStartTs = 0;
+  let touchStartedOnDomains = false;
+
+  const isDomainsPanelActive = () => {
+    const wp = section.closest('.world-panel');
+    return Boolean(wp && wp.classList.contains('is-active') && parseFloat(getComputedStyle(wp).opacity) > 0.6);
+  };
+
+  // Screen-space bounding-rect lookup: works 100% reliably even when Blink's 3D matrix3d hit-tester misses
+  // rotated CSS3DObject planes and reports <canvas id="scene"> as e.target!
+  const findCardAtPoint = (clientX, clientY) => {
+    if (!isDomainsPanelActive() || !modalBackdrop.hidden) return null;
+    for (const card of cards) {
+      const r = card.getBoundingClientRect();
+      if (r.width > 10 && r.height > 10 && clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+        return card;
+      }
+    }
+    return null;
+  };
 
   // Document-level delegation ensures clicks/taps work 100% reliably inside CSS3DRenderer on BOTH Mobile & PC!
   document.addEventListener(
     'touchstart',
     (e) => {
-      const card = e.target?.closest?.('.kakejiku-scroll');
-      if (!card) return;
       const t = e.touches[0];
       if (!t) return;
+      const card = e.target?.closest?.('.kakejiku-scroll') || findCardAtPoint(t.clientX, t.clientY);
+      touchStartedOnDomains = Boolean(card);
+      if (!card) return;
       touchStartX = t.clientX;
       touchStartY = t.clientY;
       touchStartTs = performance.now();
@@ -731,7 +752,7 @@ function bindDomains(section, signal) {
   document.addEventListener(
     'touchmove',
     (e) => {
-      if (touchDragMoved) return;
+      if (!touchStartedOnDomains || touchDragMoved) return;
       const t = e.touches[0];
       if (!t) return;
       if (Math.abs(t.clientX - touchStartX) >= 12 || Math.abs(t.clientY - touchStartY) >= 12) {
@@ -744,14 +765,19 @@ function bindDomains(section, signal) {
   document.addEventListener(
     'touchend',
     (e) => {
-      const card = e.target?.closest?.('.kakejiku-scroll');
+      if (!touchStartedOnDomains) return;
+      touchStartedOnDomains = false;
+      const t = e.changedTouches?.[0];
+      const card =
+        e.target?.closest?.('.kakejiku-scroll') ||
+        (t ? findCardAtPoint(t.clientX, t.clientY) : null);
       if (!card || touchDragMoved || performance.now() - touchStartTs > 420) return;
       openModalForDomain(card.dataset.domainId);
     },
     { signal, passive: true }
   );
 
-  // Direct per-card click binding + document fallback ensures clicking ANY track card ALWAYS opens the modal!
+  // Direct per-card click binding + screen-space coordinate fallback on <canvas> ensures clicking ANY track card ALWAYS opens the modal!
   cards.forEach((card) => {
     card.addEventListener(
       'click',
@@ -767,7 +793,8 @@ function bindDomains(section, signal) {
   document.addEventListener(
     'click',
     (e) => {
-      const card = e.target?.closest?.('.kakejiku-scroll');
+      if (e.target?.closest?.('.nav, .overview-layer, .quality-popover, .admin-console-overlay, .track-modal-backdrop')) return;
+      const card = e.target?.closest?.('.kakejiku-scroll') || findCardAtPoint(e.clientX, e.clientY);
       if (!card) return;
       if (performance.now() - modalOpenedAt < 280) return;
       openModalForDomain(card.dataset.domainId);
