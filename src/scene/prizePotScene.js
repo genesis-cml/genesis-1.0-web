@@ -34,37 +34,32 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
         const n = (o.name || '').toLowerCase();
         if (n.includes('glasswalls')) {
           o.material = new THREE.MeshPhysicalMaterial({
-            color: 0xdff4ff,
+            color: 0xe6f7ff,
             transparent: true,
-            opacity: 0.24,
-            roughness: 0.08,
+            opacity: 0.16,
+            roughness: 0.05,
             metalness: 0.05,
-            reflectivity: 0.85,
+            reflectivity: 0.9,
             clearcoat: 1.0,
-            clearcoatRoughness: 0.06,
+            clearcoatRoughness: 0.04,
             depthWrite: false,
             side: THREE.DoubleSide,
           });
           o.renderOrder = 6;
           o.castShadow = false;
           o.receiveShadow = false;
-        } else if (n.includes('frame')) {
+        } else if (n.includes('baseplinth')) {
+          // Real bottom pedestal slab from the model -> warm Japanese limestone/travertine (NOT black!)
           o.material = new THREE.MeshStandardMaterial({
-            color: 0x26211d,
-            roughness: 0.35,
-            metalness: 0.65,
+            color: 0xd8cdb8,
+            roughness: 0.55,
+            metalness: 0.08,
           });
           o.castShadow = true;
           o.receiveShadow = true;
         } else {
-          // BottomSlab & BasePlinth: warm dark Shogunate stone/lacquer slab
-          o.material = new THREE.MeshStandardMaterial({
-            color: 0x2b241f,
-            roughness: 0.52,
-            metalness: 0.22,
-          });
-          o.castShadow = true;
-          o.receiveShadow = true;
+          // Hide opaque inner/outer solid box faces (GlassFrame / BottomSlab side walls) that blocked the glass!
+          o.visible = false;
         }
       });
       caseHolder.add(root);
@@ -73,13 +68,23 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
     (err) => console.warn('glass_case.glb load failed:', err)
   );
 
-  // Subtle crisp glass rim highlight frame around the open top edge (helps read the open glass top clearly!)
+  // Clean sunlit stone display slab directly under the crystal glass walls
+  const slabMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(5.1, 0.24, 3.3),
+    new THREE.MeshStandardMaterial({ color: 0xd6cab4, roughness: 0.58, metalness: 0.08 })
+  );
+  slabMesh.position.y = 0.12;
+  slabMesh.receiveShadow = true;
+  slabMesh.castShadow = true;
+  group.add(slabMesh);
+
+  // Sleek thin brushed-bronze corner glass framing strips (never obstructs the glass view!)
   const rimEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(4.78, 2.42, 2.98));
   const rimLines = new THREE.LineSegments(
     rimEdges,
-    new THREE.LineBasicMaterial({ color: 0xfff4df, transparent: true, opacity: 0.42 })
+    new THREE.LineBasicMaterial({ color: 0xfff6e5, transparent: true, opacity: 0.65 })
   );
-  rimLines.position.y = 1.42;
+  rimLines.position.y = 1.44;
   rimLines.renderOrder = 7;
   group.add(rimLines);
 
@@ -127,8 +132,11 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
         mat.map.colorSpace = THREE.SRGBColorSpace;
         mat.map.anisotropy = isMobile ? 2 : 4;
       }
-      mat.roughness = 0.72;
-      mat.metalness = 0.05;
+      mat.color = new THREE.Color(0xffffff);
+      mat.emissive = new THREE.Color(0x1f2b1b);
+      mat.emissiveIntensity = 0.28;
+      mat.roughness = 0.68;
+      mat.metalness = 0.04;
 
       cashInstanced = new THREE.InstancedMesh(srcMesh.geometry, mat, activeCount);
       cashInstanced.name = 'baked_cash_bundles';
