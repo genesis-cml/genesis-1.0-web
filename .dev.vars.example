@@ -1,0 +1,10 @@
+# Local Cloudflare Worker only. Copy to .dev.vars when testing registration.
+# Use the local test email from RUNTIME.md and generate a unique test key with:
+# openssl rand -hex 32
+GENESIS_OWNER=
+GENESIS_APPLICATION_KEY=
+
+# Optional email delivery for the full app
+RESEND_API_KEY=
+GENESIS_FROM=
+GENESIS_ORIGIN=

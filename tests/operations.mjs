@@ -1,0 +1,267 @@
+import { DatabaseSync } from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import assert from 'node:assert/strict';
+import {serve} from '../lib/event.ts';
+import {zipSync,strToU8} from 'fflate';
+
+const times=runInNewContext(readFileSync('public/event-time.js','utf8')+'\nEventTime');
+const march13=Date.parse('2027-03-12T18:30:00Z');
+assert.equal(times.dates(times.initial),'13–14 March 2027');
+assert.equal(times.count(times.initial,march13-1000).units.join(':'),'00:00:00:01');
+assert.match(times.count(times.initial,march13).label,/^Event dates/);
+assert.equal(times.count(times.initial,march13+172800000).label,'Event concluded');
+assert.equal(times.count({...times.initial,startTime:'09:00'},march13).units.join(':'),'00:09:00:00');
+console.log('OK countdown at the IST day boundary with and without a confirmed start time');
+
+const db=new DatabaseSync(':memory:');
+db.exec("PRAGMA foreign_keys=ON;"+readFileSync('drizzle/0000_flashy_corsair.sql','utf8'));
+db.exec(readFileSync('drizzle/0001_early_the_stranger.sql','utf8'));
+db.exec(readFileSync('drizzle/0002_secret_komodo.sql','utf8'));
+db.exec(readFileSync('drizzle/0003_kind_human_robot.sql','utf8'));
+for(const file of ['0004_zippy_zarda','0005_misty_rawhide_kid'])db.exec(readFileSync('drizzle/'+file+'.sql','utf8'));
+const DB={
+ prepare(sql){
+  const s=db.prepare(sql);
+  return {bind(...p){return {first:()=>s.get(...p),all:()=>({results:s.all(...p)}),run:()=>({meta:s.run(...p)})}}}
+ },
+ batch(list){db.exec('BEGIN');try{const result=list.map(s=>s.run());db.exec('COMMIT');return result}catch(e){db.exec('ROLLBACK');throw e}}
+};
+const store=new Map(),BUCKET={async put(k,b){store.set(k,await new Response(b).arrayBuffer())},get:k=>({body:store.get(k),arrayBuffer:async()=>store.get(k)}),delete:async k=>store.delete(k)};
+const vaultKey=crypto.randomUUID().replaceAll("-","")+crypto.randomUUID().replaceAll("-","");
+const owner={userId:'genesisOwner',email:'owner@example.test'},volunteer={userId:'genesisStaff',email:'gate@example.test'};
+async function action(op,b={},user=null,status=200){
+ const form=b instanceof FormData;
+ const body=form?b:JSON.stringify({op,...b});if(form)b.set('op',op);
+ const resp=await serve(new Request('https://example.test/api/desk',{method:'POST',headers:{'X-Genesis':'desk',...(!form?{'Content-Type':'application/json'}:{})},body}),{DB,BUCKET,GENESIS_APPLICATION_KEY:vaultKey},user,owner.email);
+ assert.equal(resp.status,status,op+' '+resp.status+' '+(resp.status!==status?await resp.text():''));
+ return ['download','document'].includes(op)&&status===200?resp.arrayBuffer():resp.json();
+}
+const admin=(op,b,status)=>action(op,b,owner,status);
+const newTeam=(name,domain='AI & ML')=>({name,domain,college:'GAT',names:'Participant 1\nParticipant 2'});
+const requestTeam=newTeam('Seaside');
+const person2={email:'second@example.test',userId:'second'};
+const doc='%PDF-1.7\nmock ID\n%%EOF';
+const entry=(user,count=2,name='Seaside')=>{
+ const f=new FormData();f.set('domain',requestTeam.domain);f.set('name',name);f.set('consent','yes');f.set('mode','demo');
+ f.set('people',JSON.stringify(Array.from({length:count},(_,i)=>({name:'Participant '+(i+1),college:'GAT',email:i?i===1?person2.email:'other'+i+'@example.test':user.email,phone:'987654321'+i}))));
+ for(let i=0;i<count;i++)f.set('id'+i,new File([doc],'id.pdf'));return f;
+};
+const proof=(id,utr='TEST12345678',raw=new Uint8Array([137,80,78,71,13,10,26,10,12]))=>{
+ const f=new FormData();f.set('id',id);f.set('utr',utr);f.set('file',new File([raw],'proof.png'));return f;
+};
+await action('apply',requestTeam,null,401);
+await action('apply',requestTeam,volunteer,400);
+for(const n of [1,5])await action('apply',entry(volunteer,n),volunteer,400);
+const invalid=entry(volunteer);invalid.set('id0',new File(['fake'],'id.pdf'));
+await action('apply',invalid,volunteer,400);
+const firstDemo=await action('apply',entry(volunteer,4),volunteer);
+assert.equal((await action('registration',{},volunteer)).bank.demo,true);
+assert.equal((await action('registration',{},person2)).bank,undefined);
+await action('pay',proof(firstDemo.id),person2,409);
+await action('pay',proof(firstDemo.id,'123'),volunteer,400);
+await action('pay',proof(firstDemo.id,'ABCDEFGH1','invalid'),volunteer,400);
+await action('pay',proof(firstDemo.id),volunteer);
+await action('pay',proof(firstDemo.id),volunteer,409);
+const testReview=await admin('inspect',firstDemo);
+const testTeam=await admin('approve',{...firstDemo,version:testReview.version,checked:true});
+assert.equal((await action('team',{code:testTeam.code})).members.length,4);
+assert.equal((await action('home')).left,80);
+await action('scan',{pass:(await action('registration',{},person2)).passes[0].pass},owner,404);
+await action('clearTest',firstDemo,person2,403);
+await action('clearTest',firstDemo,volunteer);
+assert.equal(store.size,0);
+await action('bank',{},volunteer,403);
+await admin('setBank',{mode:'live',account:'123456789',repeat:'123456789',bank:'Fictional',holder:'Test',ifsc:'ABCD0123456',confirm:'LIVE'});
+const live=(...args)=>{const f=entry(...args);f.set('mode','live');return f};
+await action('apply',entry(volunteer),volunteer,400);
+const {id}=await action('apply',live(volunteer),volunteer);
+await action('apply',live(volunteer),volunteer,409);
+await action('review',{},volunteer,403);
+await action('document',{id,index:0},volunteer,403);
+assert.equal((await action('home')).left,79);
+assert.equal(new TextDecoder().decode(await admin('document',{id,index:1})),doc);
+assert.ok(!JSON.stringify(db.prepare('SELECT * FROM applications').get()).includes('Seaside'));
+assert.ok(!new TextDecoder().decode([...store.values()][0]).includes('mock ID'));
+await admin('approve',{id},409);
+await action('pay',proof(id),volunteer);
+const initial=await admin('inspect',{id});
+assert.equal(initial.people.length,2);assert.equal(initial.utr,'TEST12345678');
+await admin('correct',{id,version:initial.version,note:'Check your screenshot'});
+assert.equal((await action('registration',{},volunteer)).stage,'payment');
+await action('pay',proof(id),volunteer);
+const review=(await admin('review')).requests[0];
+assert.equal(review.email,volunteer.email);
+await action('approve',{id:review.id},volunteer,403);
+const version=(await admin('inspect',{id})).version;
+await admin('approve',{id,version},400);
+const approved=await admin('approve',{id,version,checked:true});
+await admin('approve',{id,version,checked:true},409);
+assert.equal((await action('home')).left,79);
+const memberView=await action('team',{code:approved.code});
+assert.equal(memberView.name,'Seaside');
+assert.equal(memberView.members[0].pass,(await action('registration',{},volunteer)).passes[0].pass);
+assert.equal(memberView.members[1].pass,(await action('registration',{},person2)).passes[0].pass);
+assert.equal((await action('registration',{},person2)).code,undefined);
+assert.equal((await action('registration',{},volunteer)).code,approved.code);
+assert.equal((await admin('review')).requests.length,0);
+assert.equal((await admin('review',{confirmed:true})).requests.length,1);
+const reset=await admin('reset',{id:approved.id});
+assert.equal((await action('registration',{},volunteer)).code,reset.code);
+await action('team',{code:approved.code},null,403);
+const dupe=await action('apply',live(owner,2,'Duplicate transaction'),owner);
+await action('pay',proof(dupe.id),owner,409);
+await admin('decline',{id:dupe.id,version:(await admin('inspect',dupe)).version,checked:true});
+console.log('OK proof correction, encrypted IDs, demo isolation, payment verification, unique UTR, individual passes and team-code retrieval');
+const programme=await action('programme');
+assert.deepEqual(Object.keys(programme).sort(),['notices','schedule','serverTime']);
+assert.deepEqual(memberView.schedule,programme.schedule);
+assert.deepEqual(memberView.notices,programme.notices);
+assert.ok(Number.isFinite(programme.serverTime));
+await admin('cancel',{id:approved.id,name:approved.name});
+assert.equal((await action('registration',{},person2)).passes.length,0);
+assert.equal(store.size,0);
+assert.equal((await admin('review')).requests.length,0);
+console.log('OK signed-in requests, encrypted storage, duplicate prevention, approvals and capacity');
+assert.equal((await action('home')).left,80);
+const defaults={startDate:'2027-03-13',endDate:'2027-03-14',startTime:null,crewLive:1};
+assert.deepEqual((await action('home')).schedule,defaults);
+assert.equal((await action('home')).crew.length,15);
+assert.equal((await action('home')).crew.filter(p=>p.name==='Vikas').length,2);
+for(const [id,name,speciality] of [['photo-video','Pavan K','Photography & Videography'],['social-content','Hemanth Kumar','Social Media & Content']]){
+ for(const role of [speciality,speciality+' Head','Media Co-Head']){
+  await admin('person',{id,name,role,category:'Media & creative',active:'1'});
+  const member=(await action('home')).crew.find(p=>p.id===id);
+  assert.equal(member.role,'Media Co-Head');
+  assert.equal(member.speciality,speciality);
+ }
+}
+const oldVikas={id:'tech-development',name:'Vikas',role:'Technical Development',category:'Technical',active:'1'};
+await admin('person',oldVikas);
+const coHead=async()=> (await action('home')).crew.find(p=>p.id===oldVikas.id);
+assert.equal((await coHead()).role,'Technical Co-Head');
+await admin('person',{...oldVikas,role:'Systems Lead'});
+assert.equal((await coHead()).role,'Systems Lead');
+await admin('person',{...oldVikas,role:'Technical Co-Head'});
+await admin('roster',{live:false});
+assert.deepEqual((await action('home')).crew,[]);
+await admin('roster',{live:true});
+await action('schedule',defaults,null,403);
+await admin('schedule',{...defaults,startDate:'2027-02-29'},400);
+await admin('schedule',{...defaults,endDate:'2027-03-12'},400);
+await admin('schedule',{...defaults,startTime:'24:00'},400);
+await admin('schedule',{...defaults,startTime:'09:00'});
+assert.equal((await action('home')).schedule.startTime,'09:00');
+await admin('schedule',defaults);
+assert.deepEqual((await action('home')).schedule,defaults);
+await action('notice',{message:'unauthorised',live:true},volunteer,403);
+const defaultsOnSite=(await action('home')).notices;
+assert.equal(defaultsOnSite.length,3);
+for(const original of defaultsOnSite)await admin('notice',{id:original.id,message:original.message,live:false});
+const draft=await admin('notice',{message:'Internal draft',live:false});
+assert.deepEqual((await action('home')).notices,[]);
+assert.deepEqual((await action('programme')).notices,[]);
+await admin('notice',{id:draft.id,message:'Team update',live:true});
+assert.equal((await action('programme')).notices[0].message,'Team update');
+assert.equal((await action('home')).notices[0].message,'Team update');
+await admin('notice',{id:draft.id,message:'Hide this',live:false});
+assert.deepEqual((await action('home')).notices,[]);
+assert.equal((await admin('overview')).notices.length,4);
+assert.deepEqual((await action('programme')).notices,[]);
+assert.deepEqual((await admin('programme')).notices,[]);
+console.log('OK event notices and dates, including draft isolation on the team sign-in page');
+console.log('OK optional IST time, date validation, role checks, draft, publish and hide');
+
+await action('create',newTeam('A'),null,403);
+const a=await admin('create',newTeam('A')),b=await admin('create',newTeam('B','Cybersecurity'));
+await admin('create',newTeam('a'),409);
+const {code}=a;
+const team=await action('team',{code});assert.equal(team.members.length,2);
+const pass=team.members[0].pass;
+assert.equal((await action('home')).left,78);
+await action('scan',{pass},null,403);
+await action('scan',{pass},volunteer,403);
+await action('overview',{admin:true},null,403);
+const publicPass=await action('pass',{pass});
+assert.deepEqual(Object.keys(publicPass).sort(),['college','domain','team']);
+assert.equal(publicPass.team,'A');
+await action('team',{code:pass},null,403);
+await action('stamp',{pass,kind:'lunch'},volunteer,403);
+await action('offlineList',{},volunteer,403);
+await admin('staff',{email:volunteer.email});
+const savedRoster=await action('offlineList',{},volunteer);
+assert.equal(savedRoster.rows.length,4);
+assert.ok(!JSON.stringify(savedRoster.rows).includes('@'));
+const operator=(await action('session',{},volunteer)).operator;
+await action('stamp',{pass,kind:'attendance',operator},owner,403);
+await action('overview',{},volunteer,403);
+await action('overview',{},volunteer,403);
+for(const kind of ['attendance','lunch','dinner','snacks','breakfast']){
+ const [first,second]=await Promise.all([action('stamp',{pass,kind},volunteer),action('stamp',{pass,kind},owner)]);
+ assert.notEqual(first.duplicate,second.duplicate);
+}
+assert.equal((await action('scan',{pass},owner)).logs.length,5);
+assert.equal((await action('team',{code})).members[1].logs.length,0);
+await admin('staff',{email:volunteer.email,remove:true});
+await action('stamp',{pass,kind:'attendance'},volunteer,403);
+await admin('staff',{email:volunteer.email,permission:'organiser'});
+assert.equal((await action('session',{},volunteer)).admin,true);
+await action('staff',{email:'new@example.test'},volunteer,403);
+await admin('staff',{email:volunteer.email,remove:true});
+await action('overview',{},volunteer,403);
+console.log('OK independent participant stamps, duplicate prevention, staff permissions and revocation');
+await admin('release',{target:a.id,brief:'Only A'});
+assert.equal((await action('team',{code:b.code,id:a.id})).brief,null);
+assert.equal((await action('team',{code})).brief,'Only A');
+await admin('release',{target:'Cybersecurity',brief:'Only B'});
+assert.equal((await action('team',{code:b.code})).brief,'Only B');
+await admin('timer',{target:'all',deadline:Date.now()+50000,stage:'First'});
+assert.equal((await action('team',{code:b.code})).stage,'First');
+const data=zipSync({'ppt/presentation.xml':strToU8('<ppt/>'),'[Content_Types].xml':strToU8('<types/>')});
+const upload=(v)=>{const f=new FormData();f.set('code',code);f.set('file',new File([v],'pitch.pptx'));return f};
+await action('submit',upload(data),null,403);
+await admin('window',{target:a.id,open:true});
+await action('submit',upload('wrong'),null,400);
+await action('submit',upload(data));
+assert.deepEqual(new Uint8Array(await action('download',{code})),data);
+await action('download',{id:a.id,code:b.code},null,404);
+await admin('window',{target:'all',open:false});
+await action('submit',upload(data),null,403);
+await admin('reset',{id:a.id});await action('team',{code},null,403);
+console.log('OK team isolation, targeted challenges, timer, presentation submission gate, file download and code rotation');
+const f=new FormData();f.set('file',new File([readFileSync('public/mark.webp')],'test.webp'));f.set('name','Test');f.set('role','Test');f.set('active','1');
+await admin('person',f);assert.equal((await action('home')).crew.length,16);
+await admin('roster',{live:true});assert.equal((await action('home')).crew.length,16);
+await admin('roster',{live:false});assert.equal((await action('home')).crew.length,0);
+const samples=[];for(let i=2;i<80;i++)samples.push(await admin('create',newTeam('Sample '+i)));
+if(process.argv.includes('--burst')){
+ await admin('window',{target:'all',open:true});
+ // Simulated simultaneous API requests only. No external traffic or production data.
+ const liveTeams=[a,b,...samples];
+ const rotated=await admin('reset',{id:a.id});liveTeams[0]={...a,code:rotated.code};
+ await Promise.all(Array.from({length:1000},async(_,i)=>{
+  const t=liveTeams[i%liveTeams.length],response=await action('team',{code:t.code});
+  assert.equal(response.id,t.id);
+ }));
+ const slides=zipSync({'ppt/presentation.xml':strToU8('<ppt/>'),'[Content_Types].xml':strToU8('<types/>'),'ppt/media/test.bin':new Uint8Array(256*1024)},{level:0});
+ await Promise.all(liveTeams.map(async team=>{
+  const f=upload(slides);f.set('code',team.code);await action('submit',f);
+  assert.equal((await action('download',{code:team.code})).byteLength,slides.length);
+ }));
+ const large=zipSync({'ppt/presentation.xml':strToU8('<ppt/>'),'[Content_Types].xml':strToU8('<types/>'),'ppt/media/test.bin':new Uint8Array(15*1048576-1024)},{level:0});
+ const f=upload(large);f.set('code',rotated.code);await action('submit',f);
+ assert.equal((await action('download',{code:rotated.code})).byteLength,large.length);
+ console.log('OK simulated burst: 1,000 dashboard reads, 80 concurrent PPTX submissions, one nearly 15 MiB file');
+}
+
+assert.equal((await action('spots')).left,0);await admin('create',newTeam('No slot'),409);
+await admin('cancel',{id:a.id,name:'A'});assert.equal((await action('home')).left,1);
+await action('scan',{pass},owner,404);
+console.log('OK photo roster, capacity 80, rejecting team 81, freeing a spot and revoking its passes');
+const ctx={};runInNewContext(readFileSync('public/qr.js','utf8'),ctx);runInNewContext(readFileSync('backstage/reader.js','utf8'),ctx);
+const uri='https://genesis-harbour-preview.skippingmast256.chatgpt.site/desk?pass='+pass+'#scan';
+const qr=new ctx.PassQR(-1,0);qr.addData(uri);qr.make();
+const n=qr.getModuleCount(),s=(n+8)*6,pixels=new Uint8ClampedArray(s*s*4).fill(255);
+for(let y=0;y<n*6;y++)for(let x=0;x<n*6;x++)if(qr.isDark(Math.floor(y/6),Math.floor(x/6))){const p=((y+24)*s+(x+24))*4;pixels.fill(0,p,p+3)}
+assert.equal(ctx.jsQR(pixels,s,s).data,uri);
+console.log('OK generated pass decoded by the shipped in-browser camera reader');

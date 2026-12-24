@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d25">
+<script>
+/* Apply the stored palette before first paint. */
+try{const theme=new URLSearchParams(location.search).get('theme')||localStorage.getItem('genesis-theme');
+ if(theme==='light'){
+   document.documentElement.dataset.theme='light';
+   for(const src of ['/express.webp','/fuji.webp']){
+    const link=document.createElement('link');link.rel='preload';link.as='image';link.href=src;document.head.append(link);
+   }
+  }}catch{}
+</script>
+<title>GENESIS 1.0 · GAT Bengaluru</title>
+<meta name="description" content="Explore three domains and ₹60,000 in prizes at GENESIS 1.0, the 24-hour national hackathon at Global Academy of Technology, Bengaluru.">
+<link rel="preload" as="image" href="hood.webp" fetchpriority="high">
+<link rel="preload" as="font" type="font/woff" href="DMSans_700Bold.woff" crossorigin>
+<link rel="preload" as="font" type="font/woff" href="DMSans_400Regular.woff" crossorigin>
+<link rel="preload" as="image" href="/carriage-steel.webp">
+<link rel="icon" href="mark.webp" type="image/webp">
+
+<script>
+{
+
+ const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload'||performance.navigation?.type === 1;
+ // Keep an explicit station refresh at the station. Preserve deep links
+ // and normal back/forward restoration for the other sections.
+ if (reload && location.hash==='#home' && 'scrollRestoration' in history) {
+  const saved=history.scrollRestoration;
+  history.scrollRestoration='manual';
+  addEventListener('pageshow',()=>{
+   if(location.hash==='#home')scrollTo({top:0,behavior:'instant'});
+   history.scrollRestoration=saved;
+  },{once:true});
+ }
+ if (!location.hash || reload) {
+  const root=document.documentElement;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+   root.classList.add('still-intro');
+   setTimeout(()=>root.classList.remove('still-intro'),700);
+  }else{
+   root.classList.add('opening');
+   window.introFallback=setTimeout(()=>root.classList.remove('opening','docking'),4900);
+  }
+ }
+}
+</script>
+<link rel="stylesheet" href="design.css?v=14"><link rel="stylesheet" href="/notices.css?v=14"><link rel="stylesheet" href="/experience.css?v=14"><link rel="stylesheet" href="/layout.css?v=14"><script src="/daylight.js?v=19" defer></script><script src="/event-time.js" defer></script><script src="/home-clock.js" defer></script>
+<link rel="stylesheet" href="/station.css?v=21"><script src="/domains.js?v=14" defer></script><script src="/journey.js?v=14" defer></script><script src="motion.js?v=19" defer></script>
+<link rel="stylesheet" href="/pointer.css?v=14"><script defer src="/pointer.js?v=14"></script>
+<link rel="stylesheet" href="/intro-version.css?v=15"><link rel="stylesheet" href="/band.css?v=18">
+<link rel="stylesheet" href="/platform.css?v=24"><link rel="stylesheet" href="/identity.css?v=19"></head>
+<body>
+<span class="intro-version" aria-hidden="true">v1</span>
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
+<symbol id="train" viewBox="0 0 24 24"><rect x="4.5" y="2.5" width="15" height="16" rx="4"/><path d="M5 6h14M5 12h14M12 6v6M8 15h.1M16 15h.1M8 18l-3 4M16 18l3 4M7 21h10"/></symbol>
+<symbol id="handshake" viewBox="0 0 24 24">
+   <path d="M2 6.5l3-1.2 2 8.6-3.2 1.2ZM22 6.5l-3-1.2-2 8.6 3.2 1.2Z"/>
+   <path d="M5.5 7.3l3.2-1.2q1.4-.6 3.1.5m6.9.4-3.6-1.3q-1.5-.6-3.3.9L8.9 9.4q1.4 2 3.3.6l1.3-1 4 4.2M6.8 13.3l4.5 4.4q1.4 1.5 2.5-.1m-1.9-2 2 2q1.7.7 2.1-1.1m-2.3-2.7 2.3 2.5q1.7.6 1.9-1.2l-.5-1.8"/>
+  </symbol>
+<symbol id="ticket" viewBox="0 0 24 24"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v2m0 4v2m0 4v2"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7" /></symbol>
+<symbol id="date" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h.1m4 0h.1m4 0h.1"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+<symbol id="cup" viewBox="0 0 24 24"><path d="M6.5 3h11v6a5.5 5.5 0 1 1-11 0ZM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v5m-5 1h10"/></symbol>
+<symbol id="envelope" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></symbol>
+<symbol id="instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.2"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.55" cy="6.55" r="1" fill="currentColor" stroke="none"/></symbol>
+</svg>
+<div id="intro" role="status" aria-live="polite" aria-label="GENESIS 1.0 opening animation">
+ <div class="dawn">
+ <div class="ignite">
+ <svg viewBox="0 0 500 333" aria-hidden="true">
+  <g class="etch" fill="none" stroke="#b6eeff" stroke-width="2">
+   <path pathLength="1" d="M86 128h40l17-16h18M105 113h58M105 144h25l13 13h17M431 128h-40l-18-16h-20M410 113h-58M410 144h-27l-16 13h-19"/>
+   <path pathLength="1" d="M256 20v74M236 38v18l6 10v26M276 38v18l-6 10v22M256 232v-54m-15 45v-14l5-8v-16m29 38v-14l-5-8v-16"/>
+  </g>
+  <g class="beacons" fill="#fff" stroke="none"><circle cx="86" cy="128" r="4"/><circle cx="431" cy="128" r="4"/><circle cx="256" cy="21" r="3"/><circle cx="256" cy="233" r="3"/></g>
+ </svg>
+ <div class="fragment west"></div><div class="fragment east"></div><div class="fragment slash"></div>
+ <div class="fragment lettering"></div><div class="seal"></div><div class="trace"></div><div class="gloss"></div>
+ </div>
+ </div>
+</div>
+<a class="skip" href="#home">Skip to content</a>
+<div class="landscape" aria-hidden="true">
+ <div id="camera">
+ <div class="view" id="platform"><img src="hood.webp" width="1672" height="941" alt="" fetchpriority="high"><i class="shoot"></i></div>
+ <div class="view" id="rider"><img data-scene="seat" alt=""></div>
+ <div class="view" id="table"><img data-scene="desk" alt=""></div>
+ <div class="view" id="world"><canvas class="domain-device"></canvas></div>
+ <div class="view" id="midnight"><img data-scene="mid" alt=""></div>
+ <div class="view" id="arrival"><img data-scene="dawn" alt=""></div>
+ </div>
+ <div id="entry"><canvas id="carriage" width="1672" height="941"></canvas></div>
+ <div id="transfer" hidden>
+  <svg viewBox="0 0 734 296" focusable="false" aria-hidden="true">
+   <defs>
+    <pattern id="microprint" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(33)">
+     <path d="M0 0V8M4 0V8" stroke="currentColor" stroke-width=".8"/>
+    </pattern>
+    <linearGradient id="vellum" x2="1" y2=".65">
+     <stop stop-color="var(--vellum)"/><stop offset=".5" stop-color="var(--cream)"/><stop offset="1" stop-color="var(--vellum)"/>
+    </linearGradient>
+    <path id="cut-ticket" d="M14 1H586a13 13 0 0 0 26 0H720q13 0 13 13V132a16 16 0 0 0 0 32v118q0 13-13 13H612a13 13 0 0 0-26 0H14q-13 0-13-13V164a16 16 0 0 0 0-32V14Q1 1 14 1Z"/>
+    <clipPath id="train-cut"><rect x="35" y="197" width="526" height="35"/></clipPath>
+    <g id="rail-car" stroke-linecap="butt">
+     <path d="M0 0h74q6 0 6 5v11H0Z" fill="currentColor"/>
+     <path d="M4 4H76" stroke="var(--cream)" stroke-width="5.6" stroke-dasharray="7 3"/>
+     <path d="M0 12h80" stroke="var(--stamp)" stroke-width="2"/>
+     <path d="M0 16h82" stroke="currentColor" stroke-width="2"/>
+    </g>
+   </defs>
+   <use href="#cut-ticket" fill="url(#vellum)" stroke="var(--cream)" stroke-width="2"/>
+   <use href="#cut-ticket" fill="url(#microprint)" opacity=".08"/>
+   <path d="M24 14H573V282H24V173Q3 148 24 123Z M624 14H710V123Q731 148 710 173V282H624Z" stroke="currentColor" opacity=".49" stroke-width="1.4" fill="none"/>
+   <path d="M599 20V277" stroke="currentColor" stroke-width="2" opacity=".55" stroke-dasharray="3 6"/>
+   <g stroke="currentColor" fill="none">
+    <use href="#train" x="45" y="32" width="29" height="29" stroke-width="1.9"/>
+    <path d="M263 47H448M45 232H555M45 235H555" opacity=".7" stroke-width="1"/>
+    <path d="M259 47l-7-4v8ZM452 47l7-4v8Z" fill="currentColor"/>
+   </g>
+   <g fill="currentColor" font-family="DM, sans-serif" font-weight="700">
+    <text x="86" y="54" letter-spacing="3" font-size="19">GENESIS 1.0</text>
+    <text x="554" y="54" text-anchor="end" font-size="18" letter-spacing="2.4">GAT</text>
+    <text x="48" y="109" letter-spacing="4.4" fill="var(--stamp)" font-size="20">NEXT STOP</text>
+    <text x="42" y="190" font-family="Title,serif" font-size="104" font-weight="400" letter-spacing="-5">Domains</text>
+    <text x="47" y="265" letter-spacing="2.3" font-size="17">BENGALURU</text>
+    <text x="554" y="265" text-anchor="end" letter-spacing="1.5" font-size="17" data-days>13–14 Mar 2027</text>
+   </g>
+   <g fill="none" stroke="currentColor" stroke-width="1.3">
+    <circle cx="505" cy="130" r="41" fill="var(--stamp)" stroke="none"/>
+    <path d="M380 188Q425 163 460 112L472 114Q517 172 559 182L559 211H381Z" fill="var(--cream)"/>
+    <path d="M380 191L406 173L434 157L456 125L426 175L447 157L430 182L463 136L451 167L465 151L471 173L470 135L482 153L479 141L502 167L493 150L529 177L559 187V211H380" fill="url(#microprint)"/>
+    <path d="M378 186Q417 173 441 194Q461 173 496 181L536 163L559 159V212H378" fill="var(--cream)"/>
+    <path d="M377 191L411 188L441 199L478 183L497 187L538 168L558 163M379 198L409 192L443 203L481 187L502 192L540 171L557 169M386 201L410 197L448 208L480 192L511 196L554 171" opacity=".78"/>
+    <path d="M386 121q7-5 13 1q4-7 11-7M409 97q5-3 10 2q1-6 7-8"/>
+   </g>
+   <g clip-path="url(#train-cut)">
+    <g class="service">
+     <use href="#rail-car" x="0" y="211"/><use href="#rail-car" x="82" y="211"/><use href="#rail-car" x="164" y="211"/>
+     <path d="M246 211h23q8 0 17 7l15 10h-55Z" fill="currentColor"/>
+     <path d="M251 215h18l9 5h-27Z" fill="var(--cream)"/>
+    </g>
+   </g>
+   <path d="M657 34V262" stroke="currentColor" stroke-width="40" stroke-linecap="butt" stroke-dasharray="2 3 7 4 1 3 4 3 1 2 3 4 6 3 3 3 1 4 2 2 5 3 1 1 7 4 2 5"/>
+   <text transform="translate(699,148) rotate(90)" text-anchor="middle" fill="currentColor" font-family="DM" font-weight="700" letter-spacing="5.5" font-size="14">GENESIS 1.0</text>
+  </svg>
+ </div>
+ <div class="tint"></div>
+ <div id="prize-vista"><img data-scene="dawn" alt=""></div>
+</div>
+<header><div class="wrap bar">
+<a class="brand" href="#home" aria-label="GENESIS 1.0 home"><i><span aria-hidden="true" class="flight symbol"></span></i><i><span aria-hidden="true" class="flight type"></span></i></a>
+<nav id="nav" aria-label="Main">
+<a href="#about">About</a><a href="#domains">Domains</a><a href="#prizes">Prizes</a><a href="#timeline">Timeline</a><a href="#guidelines">Guidelines</a><a href="#crew">Crew</a><a href="#partners">Partners</a><a href="#faq">FAQ</a><!-- live --><a href="/register?preview=demo" class="more">Registration</a><!-- /live --><!-- launch <a href="#registration" class="more">Registration</a> --><a href="#jury" class="more">Jury</a><a href="#contact" class="more">Contact</a>
+</nav>
+
+<!-- live --><a class="compact register-compact" aria-label="Register your team" href="/register?preview=demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4ZM15 5v3m0 4v2m0 4v2"/></svg><span>Register your team</span><span class="short">Register</span></a><a class="compact" aria-label="Team dashboard demo" href="/desk?preview=team"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Team dashboard</span><span class="short">Dashboard</span></a><!-- /live -->
+<button type="button" id="daylight" aria-label="Light theme" aria-pressed="false">
+<svg viewBox="0 0 24 24" aria-hidden="true" class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+<svg viewBox="0 0 24 24" aria-hidden="true" class="moon"><path d="M20.7 14.2A9.2 9.2 0 0 1 9.8 3.3 9.2 9.2 0 1 0 20.7 14.2Z"/></svg></button>
+<button id="menu" aria-expanded="false" aria-controls="nav" aria-label="Open menu"><i></i><i></i></button>
+</div><div class="progress"></div></header>
+<main>
+<section id="home" data-dim="0" tabindex="-1">
+
+<div class="updates-band" hidden>
+ <div class="updates-inner">
+  <button type="button" id="update-switch" aria-label="Pause updates" aria-pressed="false">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h5l11-5v16L8 15H3zM8 9v6m-4 0 2 6h3l-2-6m15-5v4"/></svg>Updates
+  </button>
+  <div class="updates-window"><div id="updates-track"></div></div>
+ </div>
+</div>
+<div class="wrap">
+ <div class="presented">
+  <div class="host-marks"><span class="gat-art" role="img" aria-label="Global Academy of Technology"></span><span class="club-art" role="img" aria-label="Anveshan, CSE (AI &amp; ML)"></span></div>
+  <div class="credit">Department of CSE (AI &amp; ML)<span>presents</span></div>
+ </div>
+ <h1 class="station-title">
+  <span class="title-copy">GENESIS 1.0</span>
+  <!-- Custom Mincho-inspired display lettering. The heading stays available as text. -->
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 680 152">
+   <g transform="translate(7 4) skewX(-3)">
+    <path d="M94 1L91 33C82 15 70 8 56 8C35 8 23 28 23 55Q23 103 57 103Q69 103 77 97L77 67L46 63L86 59L94 49L108 64L97 67L97 98C83 104 70 109 54 109C23 109 1 88 1 56C1 25 23 2 55 2Q72 2 83 7Z"/>
+    <path id="mincho-e" d="M110 6L173 5L182 0L186 29L171 12H139V51L163 49L172 39L182 55L139 57V100L170 99L188 77L181 106H109L119 99V13Z"/>
+    <path d="M199 5H225L289 78L287 14L272 5H306L295 14L296 119L215 26L218 97L234 106H197L209 97L209 18Z"/>
+    <use href="#mincho-e" x="201"/>
+    <path id="mincho-s" d="M464 1L462 31Q449 8 428 8C416 8 409 14 409 23C409 34 420 39 438 46C458 54 470 62 470 79C470 98 451 110 431 110Q418 110 403 104L395 109L395 76Q412 103 432 103C447 103 455 97 455 87C455 76 444 71 423 63C404 56 394 48 394 32C394 13 410 2 430 2Q444 2 456 7Z"/>
+    <path d="M477 5H524L511 12V98L524 106H477L490 98V12Z"/>
+    <use href="#mincho-s" x="137"/>
+   </g>
+   <g class="title-ink">
+    <g transform="translate(623 8) rotate(-3 25 25)">
+     <path fill-rule="evenodd" d="M1 2L52 0L54 48L3 51ZM5 5L6 47L50 45L49 4Z"/>
+     <path d="M7 20L18 11V34L22 37H8L12 34L13 19ZM22 34a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/>
+     <path fill-rule="evenodd" d="M37 11C49 11 49 37 37 37C25 37 25 11 37 11ZM37 14C32 14 32 34 37 34C42 34 42 14 37 14Z"/>
+    </g>
+    <!-- ジェネシス. Outlined kana keep the title independent of installed fonts. -->
+    <g transform="translate(236 121)">
+     <path d="M5 3Q21 5 14 10ZM1 11Q17 13 10 18ZM3 22L9 24Q23 17 31 7Q25 22 7 30ZM20 2Q28 4 25 8ZM25 0Q35 1 30 6Z"/>
+     <path d="M47 11L64 9L69 12L60 14L59 24L68 23L73 27L44 28L42 25L55 24V14L49 15Z"/>
+     <path d="M98 0Q114 3 106 7ZM88 10L107 8L110 7L114 11L104 19L105 31L100 29L100 21Q93 25 85 26Q98 20 106 11L91 14ZM106 18Q124 21 116 26Z"/>
+     <path d="M135 3Q151 5 144 10ZM131 11Q147 13 140 18ZM133 22L139 24Q153 17 161 7Q155 22 137 30Z"/>
+     <path d="M177 6L197 3L201 7L193 18Q210 23 204 30L192 19Q185 27 172 30Q185 22 194 7L180 10Z"/>
+    </g>
+    <path d="M0 137L193 135L204 137L193 139ZM678 137L481 135L470 137L481 139ZM216 128Q217 136 225 137Q217 138 216 146Q215 138 207 137Q215 136 216 128ZM458 128Q459 136 467 137Q459 138 458 146Q457 138 449 137Q457 136 458 128Z"/>
+   </g>
+  </svg>
+ </h1>
+ <p class="subtitle">24-hour national hackathon</p>
+ <div class="facts">
+ <a class="hero-day" href="#timeline"><svg><use href="#date"/></svg><span data-days>13–14 Mar 2027</span></a>
+ <a href="#contact" aria-label="GAT, Bengaluru"><svg><use href="#pin"/></svg><span class="desktop-place">GAT<span class="fact-extra">, Bengaluru</span></span><span class="phone-place">Bengaluru</span></a>
+ <a href="#prizes" aria-label="₹60,000 prize pool"><svg><use href="#cup"/></svg><span>₹60,000<span class="fact-extra"> prize pool</span></span></a>
+ </div>
+ <div class="departure">
+  <a href="#timeline" class="rail-countdown"><span id="rail-when" class="clock-title">Until 13 Mar</span>
+   <time id="rail-clock" role="timer" aria-live="off">
+    <span><b>––</b><small>Days</small></span><span><b>––</b><small>Hrs</small></span><span><b>––</b><small>Min</small></span><span><b>––</b><small>Sec</small></span>
+   </time></a>
+  <!-- live --><a href="/register?preview=demo" class="rail-spots"><b id="rail-left">80</b><small id="capacity-label">Sample spots</small></a><!-- /live --><!-- launch <a href="#registration" class="rail-spots"><b>Soon</b><small>Registration</small></a> -->
+ </div>
+ <div class="actions">
+ <div class="hero-buttons">
+ <!-- live --><a class="brush" id="register-button" href="/register?preview=demo"><span><svg aria-hidden="true"><use href="#ticket"/></svg>Register your team</span></a><!-- /live -->
+ <a class="partner-link" href="#partners">
+  <svg aria-hidden="true"><use href="#handshake"/></svg>Partner with us
+ </a>
+ </div>
+ <a class="under board" href="#about" data-travel="yes"><svg aria-hidden="true"><use href="#train"/></svg>Board the train</a></div>
+</div>
+</section>
+<div id="boarding" aria-hidden="true"></div>
+<section id="about" data-dim=".04" tabindex="-1">
+ <div class="wrap">
+ <div class="kicker">About the hackathon</div>
+ <h2>From brief<br><em>to demo.</em></h2>
+ <p>GENESIS brings student teams from across India to Global Academy of Technology in Bengaluru for 24 hours of building together.</p>
+ <p>Choose a domain when you register. On campus, you’ll get a problem statement, build a working prototype and present it to the jury.</p>
+ <div class="actions"><a class="brush" href="#domains" data-travel="yes"><span>Explore domains</span></a><a href="#timeline" class="under">See the timeline</a></div>
+ </div>
+</section>
+<div id="crossing" aria-hidden="true"></div>
+<section id="domains" data-dim=".02" tabindex="-1">
+ <div class="wrap">
+ <div class="kicker">Domains</div>
+ <h2>Choose your <em>domain.</em></h2>
+ <div class="tracks" role="tablist" aria-label="Hackathon domains" aria-orientation="vertical">
+ <button role="tab" id="software" aria-controls="software-brief" aria-selected="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>Software Development</button>
+ <button role="tab" id="ai-ml" aria-controls="ai-brief" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 8 7-4 7 4v8l-7 4-7-4ZM5 8l7 4 7-4m-7 4v8"/><circle cx="5" cy="8" r="2"/><circle cx="19" cy="8" r="2"/><circle cx="12" cy="20" r="2"/></svg>AI &amp; ML</button>
+ <button role="tab" id="cybersecurity" aria-controls="security-brief" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 6v5c0 6 4.5 9 9 11 4.5-2 9-5 9-11V6Zm-4 10 3 3 5-6"/></svg>Cybersecurity</button>
+ </div>
+ <div id="software-brief" role="tabpanel" aria-labelledby="software"><p>Build a working app, API or developer tool. Show how someone would use it to solve the assigned problem.</p></div>
+ <div id="ai-brief" role="tabpanel" aria-labelledby="ai-ml" hidden><p>Train a model on relevant data and test it on new examples. Explain the trade-offs behind your results.</p></div>
+ <div id="security-brief" role="tabpanel" aria-labelledby="cybersecurity" hidden><p>Build a tool that protects accounts, devices or data. Demonstrate the safeguards in a controlled environment.</p></div>
+ <a class="under" href="#prizes">Explore prizes</a>
+ </div>
+</section>
+<section id="prizes" data-dim=".15" tabindex="-1">
+ <div class="wrap">
+ 
+ <div class="pool">
+ <svg class="insignia" aria-hidden="true" viewBox="0 0 140 54">
+  <defs><g id="laurel" fill="currentColor"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M60 50Q25 46 19 12"/>
+   <path d="M20 20Q12 14 18 4Q24 10 20 20M23 28Q21 17 29 13Q30 22 23 28M24 31Q14 30 10 19Q20 22 24 31M30 37Q26 27 34 22Q37 29 30 37M32 40Q19 40 16 32Q25 32 32 40M40 44Q33 36 39 31Q44 36 40 44M43 46Q32 52 24 43Q34 41 43 46M53 49Q45 46 45 38Q54 40 53 49M57 50Q48 56 39 51Q47 47 57 50"/></g></defs>
+  <use href="#laurel"/><use href="#laurel" transform="translate(140 0) scale(-1 1)"/>
+  <use href="#cup" x="49" y="3" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.35"/>
+ </svg>
+ <h2><span>Total prize pool</span><em><small>₹</small>60,000</em></h2>
+ <div class="awards">
+ <div class="winner"><h3>Winner</h3><strong>₹25,000</strong></div>
+ <div><h3>First runner-up</h3><strong>₹15,000</strong></div>
+ <div><h3>Second runner-up</h3><strong>₹10,000</strong></div>
+ </div>
+ <div class="awards extra"><div><h3>Best Social Impact</h3><strong>₹5,000</strong></div><div><h3>Best UI/UX</h3><strong>₹5,000</strong></div></div>
+ </div></div>
+</section>
+<section id="timeline" data-dim=".76" tabindex="-1">
+ <div class="wrap split">
+ <div><div class="kicker">Timeline</div>
+ <h2>Event <em>schedule.</em></h2><h3 data-date>13–14 March 2027</h3>
+ <p><span data-time>Start time to be announced</span>. All times are in IST.</p><button class="calendar-add" type="button"><svg aria-hidden="true"><use href="#date"/></svg>Add to calendar</button></div>
+ <ol class="list steps">
+ <li><h3>Registration</h3><p>Submit one request per team. The organisers review each entry.</p></li>
+ <li><h3>Arrival</h3><p>Check in with your individual QR pass.</p></li>
+ <li><h3>Opening ceremony</h3><p>Meet the organisers and get your challenge.</p></li>
+ <li><h3>Build and review</h3><p>Work on your prototype and complete Round 1.</p></li>
+ <li><h3>PPT upload</h3><p>Submit your presentation after Round 1.</p></li>
+ <li><h3>Final demos and awards</h3><p>Present your project and meet the winning teams.</p></li>
+ </ol>
+ </div>
+</section>
+<section id="guidelines" data-dim=".76" tabindex="-1">
+ <div class="wrap"><div class="kicker">Guidelines</div>
+ <h2>How it <em>works.</em></h2>
+ <div class="rules">
+ <div><h3>Team lead</h3><p>Choose one person to register your team and receive your private access code.</p></div>
+ <div><h3>Teams</h3><p>Register 2–4 members in one domain. Have a college ID PDF ready for each participant.</p></div>
+ <div><h3>On site</h3><p>Each team member will scan their QR pass at check-in and again for each meal.</p></div>
+ <div><h3>Round 1</h3><p>Get the brief on campus. The PPT upload opens after Round 1.</p></div>
+ <div><h3>Demo</h3><p>Show your working prototype and explain the choices behind it.</p></div>
+ <div><h3>Judging</h3><p>We’ll publish the assessment criteria in the official rulebook.</p></div>
+ </div><a class="under" href="#jury">Jury details</a></div>
+</section>
+<section id="jury" data-dim=".24" tabindex="-1">
+ <div class="wrap"><div class="kicker">Jury</div>
+ <h2>Meet the <em>jury.</em></h2>
+ <p>We’ll introduce the judges and share the assessment criteria here before the event.</p></div>
+</section>
+<section id="crew" data-dim=".64" tabindex="-1">
+ <div class="wrap crew-wrap">
+ <div class="kicker">Organising team</div>
+ <!-- live --><div class="crew-head"><h2>Meet the <em>crew.</em></h2><div id="groups" role="group" aria-label="Filter organisers"></div></div>
+ <div class="crew-tools"><p id="roll-state" role="status">Loading crew…</p><button hidden class="under" id="all-profiles" aria-pressed="false">View as grid</button></div>
+ <div id="roster" aria-label="Crew profiles" role="region"><div id="roll"></div></div><!-- /live --><!-- launch <div class="crew-head"><h2>Meet the <em>crew.</em></h2></div><p class="crew-announcement">Organiser profiles will be announced here.</p> -->
+ </div>
+</section>
+<section id="partners" data-dim=".82" tabindex="-1">
+ <div class="wrap split">
+ <div><div class="kicker">Partners</div>
+ <h2>Partner <em>with us.</em></h2>
+ <p>Meet student developers at GAT. Help teams build with funding, learning opportunities or resources they can use on the day.</p>
+ <a class="brush" href="#enquiry"><span>Partner with us <i class="spark"></i></span></a></div>
+ <form id="enquiry" method="dialog" tabindex="-1">
+ <label>Your name<input name="name" required autocomplete="name" maxlength="80"></label>
+ <label>Organisation<input name="org" required autocomplete="organization" maxlength="100"></label>
+ <label>Work email<input type="email" name="email" autocomplete="email" required maxlength="128"></label>
+ <label>Phone <small>(optional)</small><input type="tel" name="phone" autocomplete="tel" maxlength="24"></label>
+ <label class="full">Partnership interest<select name="interest" required><option value="">Select an option</option><option>Title sponsor</option><option>Platinum sponsor</option><option>Gold sponsor</option><option>Education partner</option><option>In-kind support</option><option>Other</option></select></label>
+ <label class="full">Proposed contribution <small>(optional)</small><input name="offer" maxlength="150"></label>
+ <label class="full">Message<textarea name="message" required rows="2" maxlength="600"></textarea></label>
+ <div class="full"><button type="submit" class="brush"><span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#envelope"/></svg>Create email draft</span><svg class="foil-star" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z" fill="currentColor" stroke="none"/></svg></button></div>
+ <div id="draft" role="status" class="full">Create a local demo draft. Nothing will be sent.</div>
+ </form>
+ </div>
+</section>
+<section id="faq" data-dim=".77" tabindex="-1">
+ <div class="wrap split">
+ <div><div class="kicker">FAQ</div><h2>Your <em>questions.</em></h2>
+ <p>Still curious? <a class="under" href="#contact">Ask the organisers</a></p></div>
+ <div class="questions">
+ <!-- live --><details><summary>How do I get a team code?</summary><p>Your team lead submits a single <a href="/register?preview=demo">registration request</a>. After approval, the lead can retrieve your private code on the registration page. Use it to open the <a href="/desk?preview=team">team dashboard</a>.</p></details><!-- /live --><!-- launch <details><summary>When can we register?</summary><p><a href="#registration">Registration opens soon.</a> One team lead will register all 2–4 members.</p></details> -->
+ <details><summary>When and where is GENESIS?</summary><p><span data-date>13–14 March 2027</span> at <a href="https://maps.app.goo.gl/ZxiKZDX2ZfqTRvaz6" target="_blank" rel="noopener">Global Academy of Technology, Bengaluru</a>. <span data-time>Start time to be announced</span>.</p></details>
+ <details><summary>Which domains can we choose?</summary><p>Software Development, AI &amp; ML or Cybersecurity. <a href="#domains">Explore the domains</a>.</p></details>
+ <details><summary>When will we get our problem statement?</summary><p>On the day of the hackathon, at GAT.<!-- live --> Open your <a href="/desk?preview=team">team dashboard</a> to see your assigned challenge.<!-- /live --></p></details>
+ <details><summary>What do we need for check-in and meals?</summary><p>Each team member needs their own QR pass from the team dashboard. Show it at check-in and again for lunch, snacks, dinner and breakfast.</p></details>
+ <details><summary>How do we submit our presentation?</summary><p>After Round 1, upload your team’s PPT or PPTX through the team dashboard. The file must be 15 MB or smaller.</p></details>
+ </div></div>
+</section>
+<section id="registration" data-dim=".58" tabindex="-1">
+ <!-- live --><div class="wrap split">
+  <div><div class="kicker">Team registration</div><h2>Register your<br><em>team.</em></h2>
+   <p class="registration-count" data-cap>Checking spots…</p>
+   <p>Register 2–4 students together. The entry fee is ₹1,000 per team.</p>
+   <p>Already have a code? <a href="/desk?login=1" class="under">Open team dashboard demo</a></p>
+   <div class="actions"><a class="under" href="https://www.instagram.com/genesis.cml/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#instagram"/></svg>genesis.cml</a><a class="under" href="#contact">Contact us</a></div>
+  </div>
+  <div class="signup">
+   <form id="application" action="/register" method="get">
+    <input type="hidden" name="new" value="1"><h3 class="full">Before you begin</h3>
+    <p class="full">Use fictional details and optional sample files. Registration and payment are simulated in this browser.</p>
+    <label class="full">Domain<select name="domain"><option value="">Choose a domain</option><option>Software Development</option><option>AI &amp; ML</option><option>Cybersecurity</option></select></label>
+    <div class="full"><button id="apply" class="brush" type="submit"><span><svg aria-hidden="true"><use href="#ticket"/></svg>Open registration</span><svg class="foil-star" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z" fill="currentColor" stroke="none"/></svg></button></div>
+    <a href="/desk?preview=team" class="under full">Preview the team dashboard</a>
+   </form>
+  </div>
+ </div>
+<!-- /live -->
+ <!-- launch
+ <div class="wrap">
+  <div class="kicker">Team registration</div>
+  <h2>Registration <br><em>opens soon.</em></h2>
+  <p>Gather a team of 2–4 students. Entry is ₹1,000 per team.</p>
+  <a class="under" href="#contact">Contact the organisers</a>
+ </div>
+ -->
+</section>
+<section id="contact" data-dim=".16" tabindex="-1">
+ <div class="wrap contact-inner">
+ <div class="arrival-sign">
+  <div class="arrival-mark" aria-hidden="true"><svg><use href="#train"/></svg></div>
+  <h2 id="arrival-title">Arriving soon</h2>
+  <p><span data-date>13–14 March 2027</span><span>GAT, Bengaluru</span></p>
+ </div>
+ <footer class="harbour">
+ <div class="foot-cols">
+  <div class="host"><a class="brand" href="#home" aria-label="Return to GENESIS home"><i></i><i></i></a>
+  <div class="host-marks"><span class="gat-art" role="img" aria-label="Global Academy of Technology"></span><span class="club-art" role="img" aria-label="Anveshan, CSE (AI &amp; ML)"></span></div>
+  <a class="dept" href="https://gat.ac.in/computer-science-engineering-ai-ml.html" target="_blank" rel="noopener">Department of CSE (AI &amp; ML)</a>
+  <div class="destination"><address>Global Academy of Technology<br>Ideal Homes Township, RR Nagar<br>Bengaluru, Karnataka 560098</address>
+  <a class="under" href="https://maps.app.goo.gl/ZxiKZDX2ZfqTRvaz6" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#pin"/></svg>Get directions</a>
+  </div>
+  </div>
+  <nav aria-label="Event quick links"><h3>Quick links</h3>
+   <div class="quick"><a href="#home">Home</a><a href="#about">About</a><a href="#domains">Domains</a><a href="#prizes">Prizes</a><a href="#timeline">Timeline</a><a href="#crew">Crew</a></div>
+  </nav>
+  <div class="connect"><h3>Connect</h3>
+   <a href="mailto:genesis.cml@gat.ac.in"><svg aria-hidden="true"><use href="#envelope"/></svg>genesis.cml@gat.ac.in</a>
+   <a href="https://www.instagram.com/genesis.cml/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#instagram"/></svg>genesis.cml</a>
+   <a href="#partners"><svg aria-hidden="true"><use href="#handshake"/></svg>Partner with us</a>
+  </div>
+  <div class="support"><h3>Help &amp; support</h3>
+   <div class="help-groups">
+    <!-- live --><div><h4>Registration</h4><a href="/register?new=1">Register a team</a><a href="/access/night-shift?mode=demo">Scanner demo</a><a href="/register">Status &amp; QR passes</a><a href="#faq">FAQs</a></div><!-- /live --><!-- launch <div><h4>Registration</h4><a href="#registration">Registration updates</a><a href="#faq">FAQs</a></div> -->
+    <div><h4>Event day</h4><!-- live --><a href="/desk?preview=team">Team dashboard demo</a><a href="#guidelines">Guidelines</a><!-- /live --><!-- launch <a href="#guidelines">Guidelines</a> --><a href="#jury">Jury</a></div>
+   </div>
+   <!-- live --><a class="organiser-link" href="/access/organiser?mode=demo" rel="nofollow">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>
+    Organiser demo
+   </a><!-- /live -->
+  </div>
+ </div>
+ <div class="foot-end"><span>© 2027 GENESIS</span><a href="#home">Back to the station <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+ </footer>
+ </div>
+</section>
+</main>
+<div class="journey-bar"><nav class="route" aria-label="Journey stops"><a href="#home" aria-label="Station"><span>Station</span></a><a href="#about" aria-label="About"><span>About</span></a><a href="#domains" aria-label="Domains"><span>Domains</span></a><a href="#prizes" aria-label="Prizes"><span>Prizes</span></a><a href="#timeline" aria-label="Timeline"><span>Timeline</span></a><a href="#guidelines" aria-label="Guidelines"><span>Guidelines</span></a><a href="#jury" aria-label="Jury"><span>Jury</span></a><a href="#crew" aria-label="Crew"><span>Crew</span></a><a href="#partners" aria-label="Partners"><span>Partners</span></a><a href="#faq" aria-label="FAQ"><span>FAQ</span></a><a href="#registration" aria-label="Registration"><span>Registration</span></a><a href="#contact" aria-label="Contact"><span>Contact</span></a><i></i></nav>
+</div>
+
+<div id="pointer" aria-hidden="true"><i></i></div>
+<script src="/traveller.js?v=14" defer></script><script src="/glazing.js?v=15" defer></script><script src="/railway.js?v=19" defer></script><script src="/weather.js?v=14" defer></script><script src="/coast.js?v=19" defer></script><!-- live --><script src="/crew.js?v=23" defer></script><!-- /live --><script src="/station.js?v=18" defer></script></body></html>

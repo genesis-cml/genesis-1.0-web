@@ -1,0 +1,26 @@
+#pointer,.ember{position:fixed;left:0;top:0;pointer-events:none;z-index:113;opacity:0}
+#pointer i{display:block;position:absolute;top:-3px;left:-3px;background:#fff;width:6px;height:6px;box-shadow:0 0 5px #fff,0 0 14px #62deff;border-radius:50%}
+#pointer:after{content:'';position:absolute;width:25px;height:25px;left:-13.5px;top:-13.5px;border-radius:50%;border:1px solid #a5f2ffbd;transform:scale(.72);transition:transform .27s cubic-bezier(.22,1.75,.4,1),border-color .3s,background .2s}
+#pointer.hot:after{transform:scale(1.33);border-color:var(--gold);background:#ffc7821c;box-shadow:0 0 8px #ffca7561}
+#pointer.down:after{transform:scale(.55);border-color:white}
+.ember{border-radius:50%;width:5px;height:5px;margin:-2.5px;background:currentColor;box-shadow:0 0 5px currentColor,0 0 11px currentColor;z-index:112}
+@media(hover:hover) and (pointer:fine){html.pointer,html.pointer *{cursor:none!important}.pointer #pointer{opacity:1}}
+#pointer.hot i{box-shadow:0 0 1px 1px #37234777,0 0 6px #ffcc89}
+#pointer:after{border-color:#ddd5ff}
+#pointer.hot:after{border-color:#ecdbff;background:#e3dbff12;box-shadow:0 0 8px #a97bff99}
+#pointer i{box-shadow:0 0 7px #eccaff,0 0 14px #b196ff}
+[data-theme=light] #pointer:after{border-color:#a8432e}
+[data-theme=light] #pointer i{box-shadow:0 0 3px #713723,0 0 8px #a5644266}
+html.pointer:has(dialog[open]) :is(#pointer,.ember){display:none}
+html.pointer dialog[open],html.pointer dialog[open] *{cursor:auto!important}
+html.pointer dialog[open] :is(a,button){cursor:pointer!important}
+@supports selector(::-webkit-scrollbar){
+ html::-webkit-scrollbar{width:12px}
+ html::-webkit-scrollbar-track{background:linear-gradient(90deg,#080d22 40%,#635782 42%,#635782 54%,#080d22 56%)}
+ html::-webkit-scrollbar-thumb{border:2px solid #080d22;border-radius:12px;background:linear-gradient(#ffceba,#e3c3ff 42%,#9485ff);min-height:49px}
+ html::-webkit-scrollbar-thumb:hover{background:#fae2cf}
+}
+@supports not selector(::-webkit-scrollbar){html{scrollbar-color:#ceb9ff #0b102b;scrollbar-width:thin}}
+html[data-theme=light]::-webkit-scrollbar-track{background:linear-gradient(90deg,#fff4df 41%,#b38e71 42% 53%,#fff4df 54%)}
+html[data-theme=light]::-webkit-scrollbar-thumb{border:2px solid #fff4df;background:linear-gradient(#c88d5f,#8d6043 48%,#4d3224)}
+@supports not selector(::-webkit-scrollbar){html[data-theme=light]{scrollbar-color:#895c3e #fff4df}}

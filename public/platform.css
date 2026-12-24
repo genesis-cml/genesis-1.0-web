@@ -1,0 +1,167 @@
+/* Centre the links on the page independently of the dashboard label. */
+@media(min-width:1061px){
+ body header .bar{position:relative;justify-content:flex-start}
+ body header .bar #nav{position:absolute;left:50%;transform:translateX(-50%);margin:0;width:max-content}
+ body header .bar #daylight{margin-left:auto}
+}
+@media(min-width:1061px) and (max-width:1230px){
+ body header .bar #nav{gap:clamp(9px,calc(6vw - 54px),18px)}
+ body header .bar a.compact{padding-inline:10px;margin-left:4px}
+}
+@media(min-width:681px) and (min-aspect-ratio:4/5){
+ html body main #home{
+  padding-top:calc(var(--head) + 48px + clamp(32px,4.5svh,52px));
+  padding-bottom:clamp(57px,7.5svh,82px)
+ }
+}
+@media(min-width:681px) and (min-aspect-ratio:4/5) and (max-height:730px){
+ html body main #home{padding-top:calc(var(--head) + 74px);padding-bottom:52px}
+}
+#registration .signup .under.full{text-align:center;line-height:1.5}
+
+/* Keep the dissolve stationary as both copies of the roster travel behind it.
+   A real alpha mask shows the scene beneath it in either colour scheme. */
+#crew #roster.moving-strip:not(.as-grid){
+ --fade:clamp(38px,11%,165px);
+ --edges:linear-gradient(90deg,transparent,rgba(0,0,0,.12) calc(.23 * var(--fade)),
+  rgba(0,0,0,.8) calc(.74 * var(--fade)),#000 var(--fade),
+  #000 calc(100% - var(--fade)),rgba(0,0,0,.8) calc(100% - .74 * var(--fade)),
+  rgba(0,0,0,.12) calc(100% - .23 * var(--fade)),transparent);
+ -webkit-mask-image:var(--edges);mask-image:var(--edges)
+}
+#crew #roster.moving-strip:has(.hold-card:focus-visible){--edges:none}
+@media(forced-colors:active){
+ #crew #roster.moving-strip:not(.as-grid){--edges:none}
+}
+
+/* The last stop. */
+#contact .contact-inner .harbour{
+ --night:#101019;--type:#f7f4ff;--body:#cecbdc;--faint:#aca8c1;--rule:#ffffff20;
+ --heading:#cbbdff;--action:var(--heading);--glow:#9d8ad00f;
+ background:radial-gradient(ellipse at 60% 110%,var(--glow),transparent 71%),var(--night);
+ color:var(--type);border-top:1px solid var(--rule);box-shadow:none;backdrop-filter:none;text-shadow:none
+}
+html[data-theme=light] #contact .contact-inner .harbour{
+ --night:#fbf8f2;--type:#182b3b;--body:#3c4a58;--faint:#58626a;--rule:#5b422c2a;
+ --heading:#795034;--action:#963d26;--glow:#e6cdb526
+}
+#contact .harbour:before{content:none}
+#contact .harbour .foot-cols{
+ display:grid;grid-template-columns:1.1fr .58fr 1fr 1.17fr;
+ column-gap:clamp(26px,4.5vw,82px);row-gap:35px;
+ align-items:start;padding-block:clamp(35px,5svh,70px) clamp(28px,4svh,54px)
+}
+#contact .harbour .foot-cols>*{grid-area:auto;min-width:0}
+#contact .harbour .foot-cols h3{color:var(--heading);font:700 14px/1.4 DM,sans-serif;letter-spacing:.12em;text-transform:uppercase;margin:0 0 22px}
+#contact .harbour .foot-cols :is(a:not(.brand),address){font:400 15px/1.55 DM,sans-serif;color:var(--body);min-height:0;margin:0;text-shadow:none}
+#contact .harbour .host .brand{display:flex;width:176px;min-height:36px;margin:-7px 0 24px}
+#contact .harbour .host .host-marks{--seal:42px;display:flex;align-items:center;gap:17px;margin:0 0 24px}
+#contact .harbour .foot-cols .host .dept{display:inline-block;margin-bottom:13px;font-weight:700;color:var(--type)}
+#contact .harbour .foot-cols .destination address{line-height:1.75}
+#contact .harbour .foot-cols .destination .under{margin:17px 0 0;min-height:32px;line-height:1.7;color:var(--type);font-weight:700}
+#contact .harbour .foot-cols .support a.organiser-link{
+ align-self:center;justify-content:center;margin:auto 0 0;min-height:42px;padding:9px 17px;
+ border:1px solid var(--rule);border-radius:24px;background:var(--glow);color:var(--body);
+ font-size:14px;font-weight:700;line-height:1.35;gap:9px;transition:background-color .2s,border-color .2s
+}
+#contact .harbour .foot-cols .support a.organiser-link:is(:hover,:focus-visible){
+ border-color:var(--action);color:var(--type);text-decoration:none;background:var(--wash)
+}
+#contact .harbour .organiser-link svg{color:var(--action);width:16px;height:16px}
+#contact .harbour .quick,#contact .harbour .help-groups>div{display:flex;flex-direction:column;align-items:flex-start;gap:0}
+#contact .harbour .foot-cols :is(.quick,.help-groups) a{display:flex;align-items:center;min-height:38px}
+#contact .harbour .quick{margin-top:-7px}
+#contact .harbour .foot-cols .connect{display:flex;flex-direction:column;align-items:flex-start}
+#contact .harbour .foot-cols .connect h3{margin-bottom:11px}
+#contact .harbour .foot-cols .connect a{
+ display:inline-flex;align-items:center;max-width:100%;min-height:46px;gap:12px;
+ overflow-wrap:anywhere;transition:color .2s ease
+}
+#contact .harbour .connect svg,#contact .harbour .foot-end svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;color:var(--action)}
+#contact .harbour .foot-cols .support{display:flex;flex-direction:column;align-self:stretch;align-items:flex-start}
+#contact .harbour .help-groups{width:100%;padding-bottom:24px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#contact .harbour .help-groups h4{font:700 15px/1.55 DM,sans-serif;margin:0 0 10px;color:var(--type)}
+#contact .harbour .foot-cols a:not(.brand):is(:hover,:focus-visible){color:var(--signal);text-decoration:underline;text-underline-offset:4px}
+#contact .harbour .foot-cols .connect a:is(:hover,:focus-visible){color:var(--action)}
+#contact .harbour .foot-end{border-top:1px solid var(--rule);padding-block:18px 56px;color:var(--body)}
+#contact .harbour .foot-end span{color:var(--faint);width:auto;order:0}
+#contact .harbour .foot-end a{display:inline-flex;align-items:center;gap:10px;min-height:42px;color:var(--body)}
+#contact .harbour .foot-end svg{width:17px;height:17px;transform:rotate(-90deg)}
+@media(max-width:1320px){
+ #contact .harbour .foot-cols{grid-template-columns:1fr .53fr 1fr 1.13fr;column-gap:2.7vw}
+}
+@media(max-width:1150px){
+ #contact .harbour .foot-cols{grid-template-columns:1.12fr .58fr 1.13fr .88fr}
+ #contact .harbour .help-groups{grid-template-columns:1fr;gap:19px}
+ #contact .harbour .foot-cols .support a.organiser-link{padding-inline:10px;font-size:13px}
+ #contact .harbour .help-groups h4{margin:0 0 2px}
+}
+@media(max-width:970px){
+ #contact .harbour .foot-cols{grid-template-columns:1fr 1fr;gap:32px 7vw}
+ #contact .harbour .help-groups{grid-template-columns:1fr 1fr;gap:14px}
+ #contact .harbour .foot-cols h3{margin-bottom:14px}
+ #contact .harbour .foot-cols :is(.quick,.help-groups) a{min-height:44px}
+ #contact .harbour .foot-end{padding-bottom:max(26px,env(safe-area-inset-bottom))}
+}
+@media(max-width:700px){
+ #contact .harbour .foot-cols{grid-template-columns:1fr;gap:28px;padding-block:32px}
+ #contact .harbour .foot-cols .quick{display:grid;grid-template-columns:repeat(3,1fr);column-gap:9px}
+ #contact .harbour .foot-cols .support a.organiser-link{min-height:44px;padding-inline:20px;font-size:14px}
+ #contact .harbour .foot-cols .host .host-marks{--seal:39px;margin-bottom:22px}
+ #contact .harbour .foot-end{font-size:13px;gap:6px;padding-block:13px max(23px,env(safe-area-inset-bottom))}
+}
+
+/* Preserve the perforated ticket edge on the convener’s ungrouped card. */
+html[data-theme] body main #crew #roster:not(.as-grid) .member .plain-stub svg{display:block}
+#crew #roster .member .plain-stub:before,#crew #roster .member .plain-stub:after{
+ content:"";display:block;width:18%;height:1px;background:var(--trim)
+}
+
+/* Use the full stretch of visible sky above the terminal, including on phones. */
+html[data-theme] body main #contact{
+ display:flex;flex-direction:column;align-items:stretch;padding:var(--head) 0 0;
+ min-height:100svh;background:transparent
+}
+html[data-theme] body main #contact .contact-inner{
+ display:flex;flex-direction:column;flex:1;width:100%;max-width:none;
+ padding:0;margin:0;background:none
+}
+#contact .arrival-sign{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ text-align:center;flex:1;min-height:clamp(190px,26svh,310px);padding:30px 16px;
+ background:radial-gradient(ellipse at center,#100f21bf 0%,#100f2177 44%,#100f2100 79%);
+ color:var(--strong)
+}
+[data-theme=light] #contact .arrival-sign{
+ background:radial-gradient(ellipse at center,#fffaf0f7 0%,#fffaf0ad 38%,#fffaf000 75%)
+}
+#contact .arrival-mark{display:flex;align-items:center;justify-content:center;gap:16px;color:var(--signal)}
+#contact .arrival-mark:before,#contact .arrival-mark:after{content:"";height:1px;width:clamp(56px,7vw,115px);background:linear-gradient(90deg,transparent,currentColor)}
+#contact .arrival-mark:after{transform:rotate(180deg)}
+#contact .arrival-mark svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+html body main #contact .arrival-sign #arrival-title{
+ margin:17px 0 13px;padding-left:.09em;letter-spacing:.09em;text-transform:uppercase;
+ font:700 clamp(32px,min(5.1vw,8.1svh),82px)/1.04 Title,Georgia,serif;color:inherit
+}
+#contact .arrival-sign p{margin:0;max-width:none;font:700 clamp(15px,1.14vw,18px)/1.6 DM,sans-serif;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 15px;color:inherit}
+#contact .arrival-sign p span+span{display:inline-flex;gap:15px;align-items:center}
+#contact .arrival-sign p span+span:before{content:"";width:5px;height:5px;transform:rotate(45deg);background:var(--signal)}
+@media(max-width:680px),(max-aspect-ratio:4/5){
+ #contact .arrival-sign{min-height:clamp(235px,39svh,420px);padding:30px 12px}
+ html body main #contact .arrival-sign #arrival-title{font-size:clamp(25px,7.85vw,54px);letter-spacing:.065em}
+ #contact .arrival-sign p{font-size:clamp(13px,3.45vw,16px);gap:0 9px}
+ #contact .arrival-sign p span+span{gap:9px}
+ #contact .arrival-mark svg{width:25px;height:25px}
+}
+
+
+#crew #roster .member .identity small{
+ display:block;margin-top:4px;font:400 .875rem/1.35 DM,sans-serif;
+ color:var(--mute);text-wrap:balance;overflow-wrap:anywhere
+}
+#crew #roster .member .identity:has(small) p{font-weight:700}
+
+#crew .crew-announcement {
+  margin: .5rem auto 0;
+  text-align: center;
+}

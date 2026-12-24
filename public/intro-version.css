@@ -1,0 +1,15 @@
+/* The version belongs to the splash only, including its reduced-motion still. */
+.intro-version{display:none}
+:is(.opening,.still-intro,.welcome) .intro-version{
+ display:block;position:fixed;z-index:100;
+ right:calc(clamp(18px,2.2vw,34px) + env(safe-area-inset-right,0px));
+ bottom:calc(clamp(16px,2.6vh,28px) + env(safe-area-inset-bottom,0px));
+ color:#c6bfd7;font:600 .8125rem/1.25 ui-monospace,monospace;letter-spacing:.045em;
+ pointer-events:none;user-select:none
+}
+[data-theme=light] .intro-version{color:#6c5548}
+@media (prefers-reduced-motion:no-preference){
+ .docking .intro-version{opacity:0;transition:opacity .44s ease-in .42s}
+ .welcome .intro-version{animation:hide-version .42s ease-in 1.22s forwards}
+ @keyframes hide-version{to{opacity:0}}
+}

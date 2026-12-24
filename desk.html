@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en-IN"><head>
+<meta charset="utf-8">
+<script src="/mode.js" data-site-mode="live" data-live="yes"></script><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#16121e">
+<meta name="robots" content="noindex,nofollow">
+<script>
+/* Apply the stored palette before first paint. */
+try{const theme=new URLSearchParams(location.search).get('theme')||localStorage.getItem('genesis-theme');
+ if(theme==='light')document.documentElement.dataset.theme='light'}catch{}
+</script>
+<script>
+if(performance.getEntriesByType('navigation')[0]?.type==='reload'||performance.navigation?.type===1){
+ const cls=document.documentElement.classList;
+ cls.add('welcome');
+ setTimeout(()=>cls.remove('welcome'),matchMedia('(prefers-reduced-motion: reduce)').matches?650:1950);
+}
+</script>
+<title>Team dashboard · GENESIS 1.0</title>
+<link rel="icon" href="/mark.webp"><link rel="stylesheet" href="/team.css?v=18">
+<script defer src="/event-time.js"></script><script defer src="/qr.js"></script><script defer src="/desk-common.js"></script><script defer src="/passes.js"></script><script defer src="/programme.js?v=18"></script><script defer src="/domains.js?v=13"></script><script defer src="/desk.js?v=18"></script>
+<script src="/daylight.js?v=13" defer></script><link rel="stylesheet" href="/pointer.css?v=13"><script defer src="/pointer.js?v=13"></script>
+<link rel="stylesheet" href="/intro-version.css?v=15"></head>
+<body class="team-page">
+<span class="intro-version" aria-hidden="true">v1</span>
+<header><div class="mast"><a class="brand" href="/#home" aria-label="GENESIS home"><i><img data-genesis-mark alt="" width="768" height="512" src="/mark.webp"></i><i><img data-genesis-mark alt="" width="768" height="512" src="/mark.webp"></i></a>
+<nav aria-label="Team links"><a href="/#home">Event home</a><a href="/register">Registration</a><a href="/access/organiser">Organiser desk</a><a href="/#faq">Help</a><button type="button" id="daylight" aria-label="Light theme" aria-pressed="false">
+<svg viewBox="0 0 24 24" aria-hidden="true" class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+<svg viewBox="0 0 24 24" aria-hidden="true" class="moon"><path d="M20.7 14.2A9.2 9.2 0 0 1 9.8 3.3 9.2 9.2 0 1 0 20.7 14.2Z"/></svg></button></nav></div></header>
+<main id="desk" tabindex="-1"><p>Opening the dashboard…</p></main>
+<div id="notice" role="status" hidden></div>
+<dialog id="pass-window" aria-labelledby="pass-title"></dialog>
+<noscript>Enable JavaScript to open your dashboard.</noscript>
+<div id="pointer" aria-hidden="true"><i></i></div></body></html>

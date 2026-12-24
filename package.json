@@ -1,0 +1,24 @@
+{
+  "name": "genesis-frontend-preview",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "node preview/vercel.mjs",
+    "build:vercel": "node preview/vercel.mjs",
+    "dev": "node preview/serve.mjs",
+    "start": "node preview/serve.mjs",
+    "test": "node preview/check.mjs && node preview/flows.mjs && node preview/modes-test.mjs"
+  },
+  "dependencies": {
+    "@auth/core": "^0.41.3",
+    "@aws-sdk/client-s3": "^3.1197.0",
+    "@aws-sdk/s3-presigned-post": "^3.1197.0",
+    "@aws-sdk/s3-request-presigner": "^3.1197.0",
+    "@libsql/client": "^0.18.0",
+    "esbuild": "^0.28.0"
+  }
+}
