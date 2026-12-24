@@ -1034,3 +1034,248 @@ textarea:focus-visible {
     margin-left: 38px;
   }
 }
+
+/* ==========================================================================
+   DIEGETIC 3D RETRACTABLE SCROLL STAND — PRINTED-ON-PARCHMENT UI
+   Removes floating overlay chrome so HTML reads as sumi ink printed directly
+   onto the physical 3D sunlit ivory washi parchment!
+   ========================================================================== */
+.world-panel.is-scroll-stand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  will-change: clip-path, opacity;
+}
+
+.world-panel.is-scroll-stand .world-panel-scroll {
+  flex: 1 1 auto;
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 !important;
+  background: transparent !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(130, 96, 58, 0.42) transparent;
+}
+
+.world-panel.is-scroll-stand .world-panel-scroll:has(.merged-hub) {
+  overflow: hidden !important;
+}
+
+.world-panel.is-scroll-stand .merged-hub.panel {
+  height: 100% !important;
+  max-height: 100% !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.world-panel.is-scroll-stand .merged-hub-tabs {
+  background: linear-gradient(180deg, rgba(246, 232, 203, 0.92) 72%, rgba(246, 232, 203, 0) 100%) !important;
+  border-bottom: 1px solid rgba(112, 82, 48, 0.28) !important;
+  padding: 12px 20px 0 !important;
+}
+
+.world-panel.is-scroll-stand .merged-hub-body {
+  padding: 14px 20px 22px !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(130, 96, 58, 0.42) transparent;
+}
+
+/* Strip nested inner section boxes & card fills so all text/controls print directly on the 3D parchment! */
+.world-panel.is-scroll-stand .v1-section,
+.world-panel.is-scroll-stand .srj-section,
+.world-panel.is-scroll-stand .pq-section,
+.world-panel.is-scroll-stand #dashboard,
+.world-panel.is-scroll-stand #organizers,
+.world-panel.is-scroll-stand .v1-section::after,
+.world-panel.is-scroll-stand .kj-scroll,
+.world-panel.is-scroll-stand .kj-scroll-card,
+.world-panel.is-scroll-stand .kj-face,
+.world-panel.is-scroll-stand .kj-inner {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.world-panel.is-scroll-stand .v1-section,
+.world-panel.is-scroll-stand .srj-section,
+.world-panel.is-scroll-stand .pq-section {
+  padding-top: 2px !important;
+  padding-bottom: 6px !important;
+  margin: 0 !important;
+}
+
+.world-panel.is-scroll-stand .v1-rule-card,
+.world-panel.is-scroll-stand .v1-milestone,
+.world-panel.is-scroll-stand .v1-faq-item,
+.world-panel.is-scroll-stand .srj-card,
+.world-panel.is-scroll-stand .pq-card,
+.world-panel.is-scroll-stand .pq-panel {
+  background: transparent !important;
+  background-image: none !important;
+  border-top: 1px solid rgba(112, 82, 48, 0.24) !important;
+  box-shadow: none !important;
+}
+
+.world-panel.is-scroll-stand .kj-scroll-card::before,
+.world-panel.is-scroll-stand .kj-scroll-card::after,
+.world-panel.is-scroll-stand .kj-dowel,
+.world-panel.is-scroll-stand .kj-top-rod,
+.world-panel.is-scroll-stand .kj-bottom-rod {
+  display: none !important;
+}
+
+/* Integrated top scroll-resistance progress line tucked cleanly below the wooden roller */
+.world-panel.is-scroll-stand > .page-top-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 10;
+  background: rgba(112, 82, 48, 0.14);
+  pointer-events: none;
+}
+
+/* Station 02 (#domains) printed directly onto the physical 3D parchment! */
+.world-panel.is-scroll-stand.is-domains .world-panel-scroll {
+  padding: 14px 18px 20px !important;
+}
+
+.world-panel.is-scroll-stand #domains {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.world-panel.is-scroll-stand .kakejiku-stage-head {
+  padding: 2px 4px 10px !important;
+  margin-bottom: 12px !important;
+  border-bottom: 1px solid rgba(112, 82, 48, 0.24) !important;
+  text-align: left !important;
+}
+
+.world-panel.is-scroll-stand .kj-head-kicker {
+  color: var(--ed-vermilion) !important;
+  text-shadow: none !important;
+  font-size: 0.74rem !important;
+}
+
+.world-panel.is-scroll-stand .kj-head-title {
+  color: var(--ed-ink) !important;
+  text-shadow: none !important;
+  font-size: clamp(1.45rem, 2.5vw, 2.05rem) !important;
+  margin: 2px 0 4px !important;
+}
+
+.world-panel.is-scroll-stand .kj-head-hint {
+  color: var(--ed-ink-soft) !important;
+  text-shadow: none !important;
+  font-size: 0.82rem !important;
+}
+
+.world-panel.is-scroll-stand .kakejiku-rail {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+}
+
+.world-panel.is-scroll-stand .kj-scroll {
+  flex: none !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(112, 82, 48, 0.22) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 12px 6px !important;
+  transform: none !important;
+  transition: background-color 180ms ease !important;
+}
+
+.world-panel.is-scroll-stand .kj-scroll::before,
+.world-panel.is-scroll-stand .kj-scroll::after,
+.world-panel.is-scroll-stand .kj-roller,
+.world-panel.is-scroll-stand .kj-rod-top,
+.world-panel.is-scroll-stand .kj-rod-bot,
+.world-panel.is-scroll-stand .kj-tassel {
+  display: none !important;
+}
+
+.world-panel.is-scroll-stand .kj-scroll:hover,
+.world-panel.is-scroll-stand .kj-scroll.is-open {
+  background: rgba(181, 50, 38, 0.06) !important;
+}
+
+.world-panel.is-scroll-stand .kj-scroll-inner,
+.world-panel.is-scroll-stand .kj-body {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.world-panel.is-scroll-stand .kj-title {
+  color: var(--ed-ink) !important;
+  font-family: var(--ed-font-display) !important;
+  font-size: 1.06rem !important;
+  font-weight: 700 !important;
+}
+
+.world-panel.is-scroll-stand .kj-tagline,
+.world-panel.is-scroll-stand .kj-desc,
+.world-panel.is-scroll-stand .kj-prompts li {
+  color: var(--ed-ink-soft) !important;
+}
+
+/* Mobile printed-on-parchment adjustments */
+@media (max-width: 760px) {
+  .world-panel.is-scroll-stand .merged-hub-tabs {
+    padding: 8px 12px 0 !important;
+    gap: 14px !important;
+  }
+  .world-panel.is-scroll-stand .merged-hub-body {
+    padding: 10px 12px 16px !important;
+  }
+  .world-panel.is-scroll-stand.is-domains .world-panel-scroll {
+    padding: 10px 12px 16px !important;
+  }
+  .world-panel.is-scroll-stand .v1-section h2,
+  .world-panel.is-scroll-stand .srj-section h2,
+  .world-panel.is-scroll-stand .pq-section h2,
+  .world-panel.is-scroll-stand .merged-hub h2 {
+    font-size: 1.4rem !important;
+  }
+}
+
+/* Ultra-Lite 2.5D Fallback: keep readable washi surface when WebGL is disabled */
+html.is-ultra-lite .world-panel.is-scroll-stand {
+  height: auto !important;
+  clip-path: none !important;
+  background: var(--ed-washi-surface) !important;
+  border: 1px solid var(--ed-hairline) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 24px 64px rgba(20, 15, 10, 0.22) !important;
+}

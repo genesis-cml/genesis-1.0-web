@@ -23,6 +23,7 @@ import {
   disposeSceneObject,
 } from './scene/shogunateScene.js';
 import { buildPrizePotExperience } from './scene/prizePotScene.js';
+import { buildScrollStandSystem } from './scene/scrollStandScene.js';
 import { CinematicPostPipeline } from './shaders/cinematicPost.js';
 import { QualityManager } from './utils/qualityManager.js';
 import { soundEngine } from './utils/soundEngine.js';
@@ -169,10 +170,12 @@ const STATIONS = [
     sub: 'West Courtyard Pavilion',
     label: '02 · West Courtyard Pavilion',
     camPos: [0.0, 2.0, 62.5],
-    camLook: [-11.5, 3.2, 59.5],
-    panelPos: [-8.6, 3.2, 60.2],
+    camLook: [-8.2, 3.2, 60.3],
+    panelPos: [-7.9, 3.05, 60.4],
     panelLook: [0.0, 2.0, 62.5],
-    width: 1180,
+    groundY: 0.0,
+    scrollStand: true,
+    width: 880,
   },
   {
     id: 'prize-pot',
@@ -196,10 +199,12 @@ const STATIONS = [
     sub: 'Guidelines · Timeline · FAQ',
     label: '04 · Inner Stone Avenue',
     camPos: [-15.8, 2.0, 36.0],
-    camLook: [-14.5, 3.1, 25.0],
-    panelPos: [-14.8, 3.1, 28.0],
+    camLook: [-14.9, 3.2, 27.9],
+    panelPos: [-14.7, 3.05, 27.9],
     panelLook: [-15.8, 2.0, 36.0],
-    width: 960,
+    groundY: 0.0,
+    scrollStand: true,
+    width: 880,
     // Exact IRL approach & climb up the REAL diagonal white stone staircase (04 -> 05)!
     walkToNext: [
       { pos: [-13.2, 2.05, 23.6], look: [-3.5, 5.8, 23.0] },
@@ -212,10 +217,12 @@ const STATIONS = [
     sub: 'Top of Grand Stairs',
     label: '05 · Top of the Grand Stairs',
     camPos: [1.0, 9.6, 21.0],
-    camLook: [0.8, 10.6, 11.2],
-    panelPos: [0.9, 10.6, 13.8],
+    camLook: [0.65, 10.8, 12.8],
+    panelPos: [0.9, 10.65, 12.8],
     panelLook: [1.0, 9.6, 21.0],
-    width: 960,
+    groundY: 7.6,
+    scrollStand: true,
+    width: 880,
     // Upper terrace stroll from top of stairs -> Main Shogunate Keep (05 -> 06)
     walkToNext: [
       { pos: [0.8, 9.6, 14.5], look: [-5.8, 10.2, 11.0] },
@@ -228,10 +235,12 @@ const STATIONS = [
     sub: 'Main Shogunate Keep',
     label: '06 · The Main Shogunate Keep',
     camPos: [-8.6, 9.8, 7.6],
-    camLook: [-8.6, 15.2, -5.0],
-    panelPos: [-8.6, 12.8, 0.2],
+    camLook: [-8.85, 11.15, -0.5],
+    panelPos: [-8.6, 10.85, -0.5],
     panelLook: [-8.6, 9.8, 7.6],
-    width: 980,
+    groundY: 7.6,
+    scrollStand: true,
+    width: 880,
   },
 ];
 
@@ -418,17 +427,35 @@ const cssCamera = new THREE.PerspectiveCamera(baseFov, initSize.w / initSize.h, 
 let cssRenderer = null;
 const worldPanels = [];
 
+// Physical 3D Scroll Stand parchment dimensions (responsive desktop landscape vs mobile portrait)
+const SCROLL_PAPER_W = isMobileDevice ? 3.45 : 6.1;
+const SCROLL_PAPER_H = isMobileDevice ? 4.75 : 4.15;
+const SCROLL_PRINT_MARGIN = 0.87; // Printable inner area inside the painted Japanese corner fretwork
+
 function getPanelCssWidth(station, w) {
+  if (station.scrollStand) {
+    return isMobileDevice || w <= 760 ? 360 : 880;
+  }
   if (w <= 760) {
     if (station.id === 'hero') return 330;
     if (station.id === 'prize-pot') return 350;
     return 376;
   }
-  if (station.id === 'domains') return 1180;
   return station.width;
 }
 
+function getScrollCssHeight(cssW) {
+  const innerW = SCROLL_PAPER_W * SCROLL_PRINT_MARGIN;
+  const innerH = SCROLL_PAPER_H * SCROLL_PRINT_MARGIN;
+  return Math.round(cssW * (innerH / innerW));
+}
+
 function computePanelScale(station, w, h) {
+  if (station.scrollStand) {
+    const cssW = getPanelCssWidth(station, w);
+    const innerWorldW = SCROLL_PAPER_W * SCROLL_PRINT_MARGIN;
+    return (innerWorldW * CSS_UNIT) / cssW;
+  }
   const camV = new THREE.Vector3(...station.camPos);
   const panV = new THREE.Vector3(...station.panelPos);
   const dist = camV.distanceTo(panV) * CSS_UNIT;
@@ -436,24 +463,16 @@ function computePanelScale(station, w, h) {
   const visH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
   const visW = visH * aspect;
 
-  // Responsive fill: on mobile, content hubs use 92% screen width (generous reading width with clean side margin,
-  // while vertical height stays ~66vh so blurred 3D castle frames top & bottom!).
   const isMobile = w <= 760;
   const cssW = getPanelCssWidth(station, w);
   const desktopFill =
     station.id === 'hero'
       ? Math.min(visW * 0.205, visH * 0.36)
-      : station.id === 'prize-pot'
-        ? Math.min(visW * 0.34, visH * 0.56)
-        : station.id === 'domains'
-          ? Math.min(visW * 0.78, visH * 1.18)
-          : Math.min(visW * 0.58, visH * 0.96);
+      : Math.min(visW * 0.34, visH * 0.56);
   const mobileFill =
     station.id === 'hero'
       ? Math.min(visW * 0.68, visH * 0.44)
-      : station.id === 'prize-pot'
-        ? Math.min(visW * 0.78, visH * 0.50)
-        : visW * 0.92;
+      : Math.min(visW * 0.78, visH * 0.50);
   const targetCssW = isMobile ? mobileFill : desktopFill;
   return targetCssW / cssW;
 }
@@ -478,11 +497,15 @@ if (renderer && css3dContainer) {
     secEl.classList.remove('srj-reveal-pending');
 
     const wrapper = document.createElement('div');
-    wrapper.className = `world-panel${station.id === 'hero' ? ' is-hero' : ''}${station.id === 'prize-pot' ? ' is-prize-pot' : ''}${station.id === 'domains' ? ' is-domains' : ''}`;
+    wrapper.className = `world-panel${station.id === 'hero' ? ' is-hero' : ''}${station.id === 'prize-pot' ? ' is-prize-pot' : ''}${station.id === 'domains' ? ' is-domains' : ''}${station.scrollStand ? ' is-scroll-stand' : ''}`;
     wrapper.dataset.stationId = station.id;
-    wrapper.style.width = `${getPanelCssWidth(station, initSize.w)}px`;
+    const initCssW = getPanelCssWidth(station, initSize.w);
+    wrapper.style.width = `${initCssW}px`;
+    if (station.scrollStand) {
+      wrapper.style.height = `${getScrollCssHeight(initCssW)}px`;
+    }
 
-    if (station.id !== 'hero' && station.id !== 'prize-pot' && station.id !== 'domains') {
+    if (station.id !== 'hero' && station.id !== 'prize-pot' && station.id !== 'domains' && !station.scrollStand) {
       const badge = document.createElement('div');
       badge.className = 'world-panel-badge';
       badge.textContent = station.label;
@@ -494,24 +517,22 @@ if (renderer && css3dContainer) {
     scrollBox.appendChild(secEl);
     wrapper.appendChild(scrollBox);
 
-    // Apply thick Japanese Khadi/Washi handmade paper texture ONLY on the folio hubs (Handbook, Sponsors, Portal)!
-    // Hero, Domains (floating Kakejiku scrolls), and Treasury Pot (pure floating Awwwards number) stay open-air in 3D!
+    // Scroll-stand stations print directly onto the physical 3D ivory washi parchment mesh (no separate paper box!)
     const paperHost =
-      station.id === 'domains' || station.id === 'hero' || station.id === 'prize-pot'
+      station.scrollStand || station.id === 'domains' || station.id === 'hero' || station.id === 'prize-pot'
         ? null
         : secEl.matches('.panel, #dashboard, #organizers')
           ? secEl
           : secEl.querySelector('.panel, #dashboard, #organizers');
 
-    // Mount sleek integrated 4px RED scroll progress line directly on the TOP EDGE of the page box (or floating stage)
+    // Mount sleek integrated 4px RED scroll progress line directly on the TOP EDGE of the parchment or page box
     let edgeBar = null;
     let edgeFill = null;
-    const lineHost =
-      station.id === 'domains'
-        ? secEl.querySelector('.kakejiku-stage-head') || scrollBox
-        : station.id === 'prize-pot'
-          ? secEl.querySelector('.treasury-prizes-wrap') || scrollBox
-          : paperHost || scrollBox;
+    const lineHost = station.scrollStand
+      ? wrapper
+      : station.id === 'prize-pot'
+        ? secEl.querySelector('.treasury-prizes-wrap') || scrollBox
+        : paperHost || scrollBox;
     if (lineHost) {
       edgeBar = document.createElement('div');
       edgeBar.className = 'page-top-progress';
@@ -522,7 +543,6 @@ if (renderer && css3dContainer) {
 
     if (paperHost) {
       decorateWashiPaper(paperHost, idx);
-      // Desktop only: mount interactive parting-dot halftone canvas (disabled on phones to avoid touch bugs)
       if (!isMobileDevice) {
         dotFields.attach(station.id, paperHost, {
           variant: station.id === 'hero' ? 'hero' : 'panel',
@@ -532,16 +552,30 @@ if (renderer && css3dContainer) {
     }
 
     const obj = new CSS3DObject(wrapper);
-    obj.position.set(
-      station.panelPos[0] * CSS_UNIT,
-      station.panelPos[1] * CSS_UNIT,
-      station.panelPos[2] * CSS_UNIT
-    );
-    obj.lookAt(
-      station.panelLook[0] * CSS_UNIT,
-      station.panelLook[1] * CSS_UNIT,
-      station.panelLook[2] * CSS_UNIT
-    );
+    if (station.scrollStand) {
+      // Exact upright orientation facing horizontally toward the camera — matches the 3D wooden scroll stand 1:1!
+      const lookDx = station.panelLook[0] - station.panelPos[0];
+      const lookDz = station.panelLook[2] - station.panelPos[2];
+      const standYaw = Math.atan2(lookDx, lookDz);
+      const frontNormal = new THREE.Vector3(Math.sin(standYaw), 0, Math.cos(standYaw));
+      obj.position.set(
+        (station.panelPos[0] + frontNormal.x * 0.072) * CSS_UNIT,
+        station.panelPos[1] * CSS_UNIT,
+        (station.panelPos[2] + frontNormal.z * 0.072) * CSS_UNIT
+      );
+      obj.rotation.set(0, standYaw, 0);
+    } else {
+      obj.position.set(
+        station.panelPos[0] * CSS_UNIT,
+        station.panelPos[1] * CSS_UNIT,
+        station.panelPos[2] * CSS_UNIT
+      );
+      obj.lookAt(
+        station.panelLook[0] * CSS_UNIT,
+        station.panelLook[1] * CSS_UNIT,
+        station.panelLook[2] * CSS_UNIT
+      );
+    }
     const baseScale = computePanelScale(station, initSize.w, initSize.h);
     obj.scale.setScalar(baseScale);
     cssScene.add(obj);
@@ -556,6 +590,7 @@ if (renderer && css3dContainer) {
       obj,
       baseY: station.panelPos[1] * CSS_UNIT,
       baseScale,
+      scrollOpen: 0,
     });
   });
 
@@ -1259,6 +1294,18 @@ if (renderer) {
   const prizePot = buildPrizePotExperience({ isMobile: isMobileDevice });
   scene.add(prizePot.group);
 
+  // Reusable Diegetic 3D Japanese Retractable Scroll Stands at every content station (except Hero & Prize Vault)
+  const scrollStandConfigs = STATIONS.filter((s) => s.scrollStand).map((s) => ({
+    id: s.id,
+    centerPos: s.panelPos,
+    lookPos: s.panelLook,
+    groundY: s.groundY ?? 0.0,
+    paperWidth: SCROLL_PAPER_W,
+    paperHeight: SCROLL_PAPER_H,
+  }));
+  const scrollStands = buildScrollStandSystem(scrollStandConfigs, { isMobile: isMobileDevice });
+  scene.add(scrollStands.group);
+
   let sceneLoaded = false;
 
   function applyQualityStatus(status) {
@@ -1524,7 +1571,11 @@ if (renderer) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     for (const wp of worldPanels) {
-      wp.wrapper.style.width = `${getPanelCssWidth(wp.station, w)}px`;
+      const cssW = getPanelCssWidth(wp.station, w);
+      wp.wrapper.style.width = `${cssW}px`;
+      if (wp.station.scrollStand) {
+        wp.wrapper.style.height = `${getScrollCssHeight(cssW)}px`;
+      }
       wp.baseScale = computePanelScale(wp.station, w, h);
       if (wp.obj) {
         wp.obj.position.y = wp.baseY;
@@ -1552,21 +1603,27 @@ if (renderer) {
   let slowFrames = 0;
   let fastFrames = 0;
 
-  // Choreographed 3-Phase Page Visibility:
-  //   1. 'fading-out' : current page fades 1 -> 0 over 0.48s while camera stays STILL
-  //   2. 'moving'     : ZERO pages visible while camera walks cleanly along footpath/stairs
-  //   3. 'fading-in'  : camera arrived -> destination page fades 0 -> 1 over 0.48s
-  //   4. 'idle'       : ONLY activeStationIdx is visible at opacity 1.0
+  // Choreographed 3-Phase Page & Diegetic 3D Scroll Visibility:
+  //   1. 'fading-out' : current scroll rolls back up (0.62s) / hero fades out (0.48s) while camera stays STILL
+  //   2. 'moving'     : camera glides along footpath/stairs; destination scroll begins unfurling on final approach
+  //   3. 'fading-in'  : camera arrived -> destination scroll unfurls downward (0.85s) revealing printed HTML UI
+  //   4. 'idle'       : ONLY activeStationIdx is open & interactive
+  const SCROLL_RETRACT_SEC = 0.62;
+  const SCROLL_UNFURL_SEC = 0.85;
   let currentPageAlpha = 1.0;
   let smoothDof = 0.0;
 
-  function updateWorldPanels(smoothStation, dt) {
+  function updateWorldPanels(smoothStation, dt, timeSec = 0, reducedMotion = false) {
     if (exploreMode || overviewBlend > 0.05 || introPhase !== 'done') {
       currentPageAlpha = 0.0;
       for (const wp of worldPanels) {
         if (wp.obj) wp.obj.visible = false;
         wp.wrapper.style.opacity = '0';
         wp.wrapper.classList.remove('is-active');
+        if (wp.station.scrollStand) {
+          wp.scrollOpen = Math.max(0, (wp.scrollOpen || 0) - dt * 2.4);
+          scrollStands.updateStand(wp.station.id, wp.scrollOpen, timeSec, dt, reducedMotion);
+        }
       }
       return;
     }
@@ -1578,29 +1635,43 @@ if (renderer) {
       renderActiveEdgeBar();
     }
 
+    const activeStation = STATIONS[activeStationIdx];
+    const isScrollActive = Boolean(activeStation?.scrollStand);
     let activeAlpha = 1.0;
 
     if (transitionPhase === 'fading-out') {
       phaseElapsed += dt;
-      const p = THREE.MathUtils.clamp(phaseElapsed / FADE_DURATION_SEC, 0, 1);
-      activeAlpha = 1.0 - p * p * (3 - 2 * p);
+      const dur = isScrollActive ? SCROLL_RETRACT_SEC : FADE_DURATION_SEC;
+      const p = THREE.MathUtils.clamp(phaseElapsed / dur, 0, 1);
+      // Smooth ease-in-out retraction so the roller spins up and tucks in gently
+      const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      activeAlpha = 1.0 - eased;
       if (p >= 1) {
-        // Current page is completely gone -> NOW start symmetric S-curve footpath walk (or direct jump if >1 hop)!
+        // Current scroll is completely rolled up -> NOW start footpath walk / direct jump!
         beginCameraMove(activeStationIdx, pendingStationIdx);
         activeAlpha = 0;
       }
     } else if (transitionPhase === 'moving') {
-      activeAlpha = 0;
-      // Camera arrival is triggered cleanly when S-curve moveElapsed >= moveDuration
+      const mp = THREE.MathUtils.clamp(moveElapsed / Math.max(0.2, moveDuration), 0, 1);
+      // Once camera approaches the destination scroll stand (final 14% of glide), start gently unfurling!
+      if (isScrollActive && mp > 0.86) {
+        const approachFrac = (mp - 0.86) / 0.14;
+        activeAlpha = approachFrac * approachFrac * 0.16;
+      } else {
+        activeAlpha = 0;
+      }
       if (moveElapsed >= moveDuration) {
         smoothScrollT = targetScrollT;
         transitionPhase = 'fading-in';
-        phaseElapsed = 0;
+        // Preserve seamless continuity from pre-unfurl (0.16) into the full unfurl curve
+        phaseElapsed = isScrollActive ? SCROLL_UNFURL_SEC * 0.08 : 0;
       }
     } else if (transitionPhase === 'fading-in') {
       phaseElapsed += dt;
-      const p = THREE.MathUtils.clamp(phaseElapsed / FADE_DURATION_SEC, 0, 1);
-      activeAlpha = p * p * (3 - 2 * p);
+      const dur = isScrollActive ? SCROLL_UNFURL_SEC : FADE_DURATION_SEC;
+      const p = THREE.MathUtils.clamp(phaseElapsed / dur, 0, 1);
+      // Weighted-rod ease-out cubic: natural gravity unfurl that gently settles at the bottom!
+      activeAlpha = isScrollActive ? 1 - Math.pow(1 - p, 3) : p * p * (3 - 2 * p);
       if (p >= 1) {
         transitionPhase = 'idle';
         phaseElapsed = 0;
@@ -1612,8 +1683,42 @@ if (renderer) {
 
     for (const wp of worldPanels) {
       const isCurrent = wp.idx === activeStationIdx;
-      const alpha = isCurrent ? activeAlpha : 0;
 
+      if (wp.station.scrollStand) {
+        // Drive physical 3D roller, parchment unfurl & weighted bottom rod!
+        const targetOpen = isCurrent ? activeAlpha : 0;
+        if (isCurrent) {
+          wp.scrollOpen = targetOpen;
+        } else {
+          // Ensure any non-active stand stays cleanly retracted in the 3D village
+          wp.scrollOpen = Math.max(0, (wp.scrollOpen || 0) - dt * 2.5);
+        }
+        scrollStands.updateStand(wp.station.id, wp.scrollOpen, timeSec, dt, reducedMotion);
+
+        if (wp.scrollOpen <= 0.015) {
+          if (wp.obj) wp.obj.visible = false;
+          wp.wrapper.style.opacity = '0';
+          wp.wrapper.style.clipPath = 'inset(0 0 100% 0)';
+          wp.wrapper.classList.remove('is-active');
+          continue;
+        }
+
+        if (wp.obj) {
+          wp.obj.visible = true;
+          wp.obj.position.y = wp.baseY;
+          wp.obj.scale.setScalar(wp.baseScale);
+        }
+        // Clip HTML UI progressively in exact lockstep with the unfurling 3D parchment & bottom wooden rod!
+        const clipBottomPct = Math.max(0, (1 - wp.scrollOpen) * 100);
+        wp.wrapper.style.clipPath = `inset(0 0 ${clipBottomPct.toFixed(2)}% 0)`;
+        // Crisp ink fade-in only for the very first 10% so text never pops abruptly
+        const inkOpacity = Math.min(1, wp.scrollOpen / 0.14);
+        wp.wrapper.style.opacity = inkOpacity.toFixed(3);
+        wp.wrapper.classList.toggle('is-active', isCurrent && transitionPhase === 'idle' && wp.scrollOpen > 0.92);
+        continue;
+      }
+
+      const alpha = isCurrent ? activeAlpha : 0;
       if (alpha <= 0.004) {
         if (wp.obj) wp.obj.visible = false;
         wp.wrapper.style.opacity = '0';
@@ -2014,18 +2119,16 @@ if (renderer) {
       }
     }
 
-    updateWorldPanels(smoothStation, dt);
+    updateWorldPanels(smoothStation, dt, t, isReduced);
     updateOverviewCards();
     if (!exploreMode && !isMobileDevice && !isReduced) {
       dotFields.tick(t);
     }
 
-    // Tasteful smooth uniform medium background blur synced with content page transitions:
-    //   - Hero (Crimson Torii) & Money Pot (Shogunate Treasury): NO blur (100% crisp!)
-    //   - Camera walking ('moving'), Overview, or Intro Scan: NO blur (100% crisp!)
-    //   - ALWAYS renders via postPipeline on WebGL tiers so switching blur 0 -> 1 NEVER shifts sky color!
+    // Keep the 3D scene razor-sharp on Hero, Prize Vault, and Diegetic 3D Scroll Stands
+    // so the wooden stand, roller, sunlit washi parchment & surrounding Sakura village stay crystal clear!
     const activeId = STATIONS[activeStationIdx]?.id;
-    const allowPageBlur = activeId !== 'hero' && (activeId !== 'prize-pot' || treasuryPrizesOpen);
+    const allowPageBlur = activeId === 'prize-pot' && treasuryPrizesOpen;
     const targetDof =
       allowPageBlur && introPhase === 'done' && !exploreMode && overviewBlend < 0.05
         ? currentPageAlpha
