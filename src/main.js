@@ -454,17 +454,11 @@ if (!renderer) {
 //   'waiting'  -> Waiting screen showing GENESIS -> Global Academy of Technology -> Dept of CSE (AI & ML) + download bar
 //   'scanning' -> Empty sky -> Assassin's Creed 3D white scan wave sweeps outward revealing the Shogunate Castle
 //   'done'     -> Front-page Hero UI, navbar & HUD pop in cleanly!
-// Returning visitors or direct deep-link visitors automatically skip artificial intro delays!
-const isReturningVisitor = (() => {
-  try {
-    return localStorage.getItem('genesis_intro_seen') === '1';
-  } catch {
-    return false;
-  }
-})();
-const hasDeepHash = Boolean(location.hash && location.hash !== '#hero');
+// Always play the 3-title loader + 3D scan on load (users can click "Skip Intro ->" anytime);
+// only auto-skip for Ultra Lite 2.5D, OS reduced-motion, or direct Organizer Console (#admin).
+const isAdminHash = location.hash === '#admin';
 const skipIntroScan =
-  qualityManager.tier === 'ultra-lite' || qualityManager.reducedMotion || isReturningVisitor || hasDeepHash;
+  qualityManager.tier === 'ultra-lite' || qualityManager.reducedMotion || isAdminHash;
 let introPhase = skipIntroScan ? 'done' : 'waiting';
 let scanStartTs = 0;
 let scanElapsed = 0;
