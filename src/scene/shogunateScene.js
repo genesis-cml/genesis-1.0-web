@@ -174,22 +174,22 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
       return;
     }
 
-    // mesh_19: Courtyard ground foliage & meadow grass tufts (lush natural emerald-sage Japanese garden green)
+    // mesh_19: Courtyard ground foliage & meadow grass tufts (calmer natural Japanese moss-sage green)
     if (name === 'mesh_19') {
       o.material = createGhibliMaterial({
         map,
-        color: 0x5c8f4c,
+        color: 0x6b8b58,
         alphaTest: 0.44,
         side: THREE.DoubleSide,
-        warmTint: 0xbfe296,
-        shadowTint: 0x2c5942,
-        rimColor: 0xbde088,
-        rimStrength: 0.24,
-        translucency: 0.28,
-        backlitColor: 0x9cd16a,
+        warmTint: 0xb8cf92,
+        shadowTint: 0x355343,
+        rimColor: 0xb4ca88,
+        rimStrength: 0.22,
+        translucency: 0.24,
+        backlitColor: 0x98bd6e,
         terminator: 0.36,
         softness: 0.22,
-        windStrength: 0.34,
+        windStrength: 0.28,
       });
       o.castShadow = false;
       o.receiveShadow = !isMobile;

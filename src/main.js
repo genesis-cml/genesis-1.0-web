@@ -24,12 +24,14 @@ import {
 } from './scene/shogunateScene.js';
 import { buildPrizePotExperience } from './scene/prizePotScene.js';
 import { buildScrollStandSystem } from './scene/scrollStandScene.js';
+import { EVENT_CONFIG } from './data/eventConfig.js';
 import { CinematicPostPipeline } from './shaders/cinematicPost.js';
 import { QualityManager } from './utils/qualityManager.js';
 import { soundEngine } from './utils/soundEngine.js';
 import { DotFieldManager } from './utils/dotFieldUi.js';
 import { decorateWashiPaper } from './utils/washiBotanicals.js';
 import './styles/editorialOverhaul.css';
+import './styles/tokyoEditorial.css';
 
 const dotFields = new DotFieldManager();
 
@@ -132,20 +134,83 @@ function mountPages() {
     { id: 'faq', label: 'FAQ' },
   ]);
   createMergedHub('sponsors-hub', [
-    { id: 'sponsors', label: 'Sponsors' },
-    { id: 'registration', label: 'Registration' },
-    { id: 'jury', label: 'Jury' },
+    { id: 'sponsors', label: 'Sponsors & Partners' },
+    { id: 'jury', label: 'Judges & Jury' },
   ]);
+  // Station 06 — The Shogun's Keep: Primary Registration experience + Team Portal shortcut!
   createMergedHub('portal-hub', [
+    { id: 'registration', label: 'Register Your Team' },
     { id: 'dashboard', label: 'Team Portal' },
-    { id: 'organizers', label: 'Organizers' },
   ]);
+
+  // Move Organizers Console into its own dedicated authenticated route (#admin) while preserving 100% functionality!
+  const organizersEl = document.getElementById('organizers');
+  const adminMount = document.getElementById('admin-console-mount');
+  if (organizersEl && adminMount) {
+    adminMount.appendChild(organizersEl);
+  }
 }
 mountPages();
+
+// ---- Separate Authenticated Organizer Console (#admin) ----
+const adminOverlay = document.getElementById('admin-console-overlay');
+const adminAuthGate = document.getElementById('admin-auth-gate');
+const adminAuthForm = document.getElementById('admin-auth-form');
+const adminPassInput = document.getElementById('admin-passcode-input');
+const adminAuthErr = document.getElementById('admin-auth-error');
+const adminConsoleMount = document.getElementById('admin-console-mount');
+const adminCloseBtn = document.getElementById('admin-close-btn');
+const footerAdminLink = document.getElementById('footer-admin-link');
+let adminUnlocked = sessionStorage.getItem('genesis_admin_auth') === '1';
+
+function openAdminConsole() {
+  if (!adminOverlay) return;
+  adminOverlay.hidden = false;
+  if (adminAuthGate) adminAuthGate.hidden = adminUnlocked;
+  if (adminConsoleMount) adminConsoleMount.hidden = !adminUnlocked;
+  if (!adminUnlocked) adminPassInput?.focus();
+}
+
+function closeAdminConsole() {
+  if (!adminOverlay) return;
+  adminOverlay.hidden = true;
+  if (location.hash === '#admin') {
+    history.replaceState(null, '', `#${STATIONS[activeStationIdx]?.id || 'hero'}`);
+  }
+}
+
+footerAdminLink?.addEventListener('click', (e) => {
+  e.preventDefault();
+  history.pushState(null, '', '#admin');
+  openAdminConsole();
+});
+adminCloseBtn?.addEventListener('click', closeAdminConsole);
+adminOverlay?.addEventListener('pointerdown', (e) => {
+  if (e.target === adminOverlay) closeAdminConsole();
+});
+adminAuthForm?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const val = (adminPassInput?.value || '').trim().toUpperCase();
+  if (val === 'GENESIS-ADMIN' || val === 'SHOGUN2026') {
+    adminUnlocked = true;
+    try {
+      sessionStorage.setItem('genesis_admin_auth', '1');
+    } catch {}
+    if (adminAuthErr) adminAuthErr.hidden = true;
+    if (adminAuthGate) adminAuthGate.hidden = true;
+    if (adminConsoleMount) adminConsoleMount.hidden = false;
+  } else if (adminAuthErr) {
+    adminAuthErr.hidden = false;
+  }
+});
+
+const PRIZE_POOL_TOTAL = EVENT_CONFIG.prizePool.totalAmount;
 const potCounterEl = document.getElementById('pot-counter');
 const potReplayBtn = document.getElementById('pot-replay-btn');
 const treasuryOpenPrizesBtn = document.getElementById('treasury-open-prizes-btn');
 const treasuryBackPotBtn = document.getElementById('treasury-back-pot-btn');
+const heroEnterCastleBtn = document.getElementById('hero-enter-castle-btn');
+const loaderSkipBtn = document.getElementById('loader-skip-btn');
 
 const isMobileDevice =
   window.innerWidth <= 820 ||
@@ -168,26 +233,32 @@ const STATIONS = [
     camLook: [0, 4.35, 68.0],
     panelPos: [0, 3.82, 74.05],
     panelLook: [0, 2.55, 83.2],
-    width: 400,
+    width: 460,
+    // Cinematic passage directly underneath the Crimson Torii gate into the Dojo of Innovation!
+    walkToNext: [
+      { pos: [0, 2.35, 74.2], look: [0, 3.2, 62.0] },
+    ],
   },
   {
     id: 'domains',
-    title: 'Build Tracks',
-    sub: 'West Courtyard Pavilion',
-    label: '02 · West Courtyard Pavilion',
+    title: 'Dojo of Innovation',
+    sub: 'Tracks · Prompts · Judging',
+    label: '02 · The Dojo of Innovation',
     camPos: [0.0, 2.0, 62.5],
     camLook: [-8.2, 3.2, 60.3],
     panelPos: [-7.9, 3.05, 60.4],
     panelLook: [0.0, 2.0, 62.5],
     groundY: 0.0,
     scrollStand: true,
-    width: 880,
+    mountStyle: 'pillar',
+    structure: 'makimono',
+    width: 1040,
   },
   {
     id: 'prize-pot',
-    title: 'Prize Pool · ₹1L',
-    sub: 'Shogunate Treasury',
-    label: '03 · Shogunate Treasury',
+    title: `Treasury · ${EVENT_CONFIG.prizePool.shortLabel}`,
+    sub: 'The Shogunate Treasury',
+    label: '03 · The Shogunate Treasury',
     // Framed so the giant 1.24x frameless glass vault spans ~91% width on mobile (both glass edges visible!) & looks huge on PC!
     camPos: isMobileDevice ? [0.0, 2.75, 62.6] : [0.0, 2.65, 59.6],
     camLook: [0.0, 3.05, 52.0],
@@ -202,9 +273,9 @@ const STATIONS = [
   },
   {
     id: 'handbook',
-    title: 'Handbook',
+    title: 'Imperial Archives',
     sub: 'Guidelines · Timeline · FAQ',
-    label: '04 · Inner Stone Avenue',
+    label: '04 · The Imperial Archives',
     camPos: [-15.8, 2.0, 36.0],
     camLook: [-14.9, 3.2, 27.9],
     panelPos: [-14.7, 3.05, 27.9],
@@ -212,6 +283,7 @@ const STATIONS = [
     groundY: 0.0,
     scrollStand: true,
     mountStyle: 'pillar',
+    structure: 'kosatsuba',
     width: 1040,
     // Exact IRL approach & climb up the REAL diagonal white stone staircase (04 -> 05)!
     walkToNext: [
@@ -221,9 +293,9 @@ const STATIONS = [
   },
   {
     id: 'sponsors-hub',
-    title: 'Sponsors & Reg',
-    sub: 'Top of Grand Stairs',
-    label: '05 · Top of the Grand Stairs',
+    title: 'Hall of Alliances',
+    sub: 'Sponsors · Judges · Jury',
+    label: '05 · The Hall of Alliances',
     camPos: [1.0, 9.6, 22.8],
     camLook: [0.9, 10.75, 14.8],
     panelPos: [0.9, 10.75, 14.8],
@@ -231,6 +303,7 @@ const STATIONS = [
     groundY: 7.6,
     scrollStand: true,
     mountStyle: 'beam',
+    structure: 'ema-beam',
     width: 1040,
     // Upper terrace stroll from top of stairs -> Main Shogunate Keep (05 -> 06)
     walkToNext: [
@@ -240,9 +313,9 @@ const STATIONS = [
   },
   {
     id: 'portal-hub',
-    title: 'Portal & Ops',
-    sub: 'Main Shogunate Keep',
-    label: '06 · The Main Shogunate Keep',
+    title: "Shogun's Keep",
+    sub: 'Register · Team Portal',
+    label: "06 · The Shogun's Keep",
     camPos: [-8.6, 10.4, 11.4],
     camLook: [-8.6, 12.1, 3.4],
     panelPos: [-8.6, 12.05, 3.4],
@@ -250,11 +323,12 @@ const STATIONS = [
     groundY: 7.6,
     scrollStand: true,
     mountStyle: 'beam',
+    structure: 'keep-doors',
     width: 1040,
   },
 ];
 
-// Map any legacy section ID (e.g., #prizes, #faq, #sponsors, #organizers) to its merged 6-station hub + tab!
+// Map any section ID (including direct URL hashes!) to its exact station & tab!
 const SECTION_ROUTE_MAP = {
   hero: { stationId: 'hero' },
   domains: { stationId: 'domains' },
@@ -266,11 +340,10 @@ const SECTION_ROUTE_MAP = {
   faq: { stationId: 'handbook', tab: 'faq' },
   'sponsors-hub': { stationId: 'sponsors-hub' },
   sponsors: { stationId: 'sponsors-hub', tab: 'sponsors' },
-  registration: { stationId: 'sponsors-hub', tab: 'registration' },
   jury: { stationId: 'sponsors-hub', tab: 'jury' },
   'portal-hub': { stationId: 'portal-hub' },
+  registration: { stationId: 'portal-hub', tab: 'registration' },
   dashboard: { stationId: 'portal-hub', tab: 'dashboard' },
-  organizers: { stationId: 'portal-hub', tab: 'organizers' },
 };
 
 function computeYawPitch(pos, look) {
@@ -380,11 +453,21 @@ if (!renderer) {
 //   'waiting'  -> Waiting screen showing GENESIS -> Global Academy of Technology -> Dept of CSE (AI & ML) + download bar
 //   'scanning' -> Empty sky -> Assassin's Creed 3D white scan wave sweeps outward revealing the Shogunate Castle
 //   'done'     -> Front-page Hero UI, navbar & HUD pop in cleanly!
-const skipIntroScan = qualityManager.tier === 'ultra-lite' || qualityManager.reducedMotion;
+// Returning visitors or direct deep-link visitors automatically skip artificial intro delays!
+const isReturningVisitor = (() => {
+  try {
+    return localStorage.getItem('genesis_intro_seen') === '1';
+  } catch {
+    return false;
+  }
+})();
+const hasDeepHash = Boolean(location.hash && location.hash !== '#hero');
+const skipIntroScan =
+  qualityManager.tier === 'ultra-lite' || qualityManager.reducedMotion || isReturningVisitor || hasDeepHash;
 let introPhase = skipIntroScan ? 'done' : 'waiting';
 let scanStartTs = 0;
 let scanElapsed = 0;
-const SCAN_DURATION_SEC = 3.2;
+const SCAN_DURATION_SEC = 2.6;
 
 if (skipIntroScan) {
   sharedGhibliUniforms.uScanActive.value = 0.0;
@@ -471,11 +554,11 @@ function computePanelScale(station, w, h) {
   const cssW = getPanelCssWidth(station, w);
   const desktopFill =
     station.id === 'hero'
-      ? Math.min(visW * 0.205, visH * 0.36)
+      ? Math.min(visW * 0.285, visH * 0.48)
       : Math.min(visW * 0.34, visH * 0.56);
   const mobileFill =
     station.id === 'hero'
-      ? Math.min(visW * 0.68, visH * 0.44)
+      ? Math.min(visW * 0.78, visH * 0.50)
       : Math.min(visW * 0.78, visH * 0.50);
   const targetCssW = isMobile ? mobileFill : desktopFill;
   return targetCssW / cssW;
@@ -630,6 +713,8 @@ let exploreMode = false; // Top-down Aerial Castle Overview mode
 let overviewBlend = 0;
 let activeStationIdx = 0;
 let prevStationIdx = 0;
+const visitedStations = new Set([0]);
+const overviewRouteSvg = document.getElementById('overview-route-svg');
 
 function closeMobileMenu() {
   if (!mobileNavDrawer || !mobileMenuToggle) return;
@@ -1163,6 +1248,10 @@ if (isMobileDevice) {
 }
 
 function scrollToSectionId(id, opts) {
+  if (id === 'admin' || id === 'organizers') {
+    openAdminConsole();
+    return;
+  }
   const route = SECTION_ROUTE_MAP[id] || { stationId: id };
   const idx = STATIONS.findIndex((s) => s.id === route.stationId);
   if (idx < 0) return;
@@ -1174,6 +1263,29 @@ function scrollToSectionId(id, opts) {
     setTreasuryPrizesOpen(route.prizesOpen);
   }
   scrollToStation(idx, opts);
+}
+
+heroEnterCastleBtn?.addEventListener('click', () => scrollToStation(1));
+
+// Direct URL hash & browser Back/Forward navigation support!
+window.addEventListener('hashchange', () => {
+  const hashId = location.hash.replace(/^#/, '');
+  if (!hashId) return;
+  if (hashId === 'admin') {
+    openAdminConsole();
+    return;
+  }
+  closeAdminConsole();
+  scrollToSectionId(hashId);
+});
+
+// Handle initial deep link on page load (e.g. /#registration or /#admin)
+if (location.hash) {
+  const initHash = location.hash.replace(/^#/, '');
+  setTimeout(() => {
+    if (initHash === 'admin') openAdminConsole();
+    else if (initHash && initHash !== 'hero') scrollToSectionId(initHash, { fromOverview: true });
+  }, 120);
 }
 
 if (waypointRail) {
@@ -1251,19 +1363,27 @@ if (overviewCardsEl) {
 
 function setActiveStationUi(idx) {
   activeStationIdx = idx;
+  visitedStations.add(idx);
   const st = STATIONS[idx];
   if (!st) return;
 
+  if (location.hash !== '#admin' && location.hash !== `#${st.id}`) {
+    history.replaceState(null, '', `#${st.id}`);
+  }
+
   dotFields.setActiveStation(st.id);
 
-  waypointRail?.querySelectorAll('.wp-dot').forEach((d) => {
+  waypointRail?.querySelectorAll('.wp-dot').forEach((d, i) => {
     d.classList.toggle('is-active', d.dataset.wp === st.id);
+    d.classList.toggle('is-visited', visitedStations.has(i));
+    d.setAttribute('aria-current', d.dataset.wp === st.id ? 'step' : 'false');
   });
   navLinks.forEach((a) => {
     a.classList.toggle('is-current', a.getAttribute('data-nav-section') === st.id);
   });
   overviewCardEls.forEach((c, i) => {
     c.classList.toggle('is-current', i === idx);
+    c.classList.toggle('is-visited', visitedStations.has(i));
   });
   if (stationLabelEl) stationLabelEl.textContent = st.label;
   if (stationPrevBtn) stationPrevBtn.disabled = idx === 0;
@@ -1398,6 +1518,7 @@ if (renderer) {
     lookPos: s.panelLook,
     groundY: s.groundY ?? 0.0,
     mountStyle: s.mountStyle || 'pillar',
+    structure: s.structure || 'makimono',
     paperWidth: SCROLL_PAPER_W,
     paperHeight: SCROLL_PAPER_H,
   }));
@@ -1467,13 +1588,25 @@ if (renderer) {
   const assetLoadStart = performance.now();
   setLoaderProgress(8, 'Downloading Shogunate World…');
 
-  function finishWaitingAndStartScan() {
+  function finishWaitingAndStartScan({ skipScanImmediately = false } = {}) {
     if (introSlideTimer) {
       clearInterval(introSlideTimer);
       introSlideTimer = null;
     }
-    setLoaderProgress(100, 'Initializing 3D World Scan…');
+    setLoaderProgress(100, 'Ready');
     loaderEl?.classList.add('done');
+    try {
+      localStorage.setItem('genesis_intro_seen', '1');
+    } catch {}
+    if (skipScanImmediately) {
+      introPhase = 'done';
+      sharedGhibliUniforms.uScanActive.value = 0.0;
+      sharedGhibliUniforms.uScanProgress.value = 1.0;
+      sharedGhibliUniforms.uScanRadius.value = 400.0;
+      document.documentElement.classList.remove('intro-locked');
+      transitionPhase = 'idle';
+      return;
+    }
     if (introPhase === 'waiting') {
       introPhase = 'scanning';
       scanStartTs = performance.now();
@@ -1484,6 +1617,10 @@ if (renderer) {
       sharedGhibliUniforms.uScanRadius.value = 0.0;
     }
   }
+
+  loaderSkipBtn?.addEventListener('click', () => {
+    finishWaitingAndStartScan({ skipScanImmediately: true });
+  });
 
   loadGLTFWithProgress('/models/shogunate/castle.glb')
     .then(async (castleGltf) => {
@@ -1765,6 +1902,10 @@ if (renderer) {
         smoothScrollT = targetScrollT;
         transitionPhase = 'fading-in';
         phaseElapsed = isScrollActive ? SCROLL_UNFURL_SEC * 0.08 : 0;
+        if (isScrollActive && !isMobileDevice) {
+          if (activeStation?.id === 'portal-hub') soundEngine.playCastleDoor();
+          else soundEngine.playScrollUnfurl();
+        }
       }
     } else if (transitionPhase === 'fading-in') {
       phaseElapsed += dt;
@@ -1884,6 +2025,12 @@ if (renderer) {
       placed.push({ x: sx, y: sy });
       el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
     }
+    // Draw subtle ceremonial route path connecting all 6 landmarks on the Castle Map!
+    if (overviewRouteSvg && placed.length > 1) {
+      overviewRouteSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      const pts = placed.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      overviewRouteSvg.innerHTML = `<polyline points="${pts}" fill="none" stroke="rgba(181, 50, 38, 0.58)" stroke-width="2.5" stroke-dasharray="7 6" stroke-linecap="round" stroke-linejoin="round" />`;
+    }
   }
 
   const prevCamPos = new THREE.Vector3(...STATIONS[0].camPos);
@@ -1949,9 +2096,9 @@ if (renderer) {
         }
       }
 
-      // Ensure Prize Pot counter still works in Ultra Lite 2.5D mode!
+      // Ensure Prize Pot counter still works in Ultra Lite 2.5D mode (Official ₹60,000!)
       if (potCounterEl && STATIONS[activeStationIdx]?.id === 'prize-pot') {
-        potCounterEl.textContent = '₹1,00,000';
+        potCounterEl.textContent = EVENT_CONFIG.prizePool.totalFormatted;
         potCounterEl.classList.add('is-jackpot');
       }
 
@@ -2177,15 +2324,14 @@ if (renderer) {
       overviewBeacon.visible = false;
     }
 
-    // Dynamic Time-of-Day Progression (Daylight Sakura at Torii -> Warm Golden Hour climbing stairs -> Sunset Glow at Keep!)
-    const targetMood = THREE.MathUtils.clamp((smoothStation / (STATIONS.length - 1)) * 0.85, 0, 0.85);
-    smoothMood += (targetMood - smoothMood) * (1 - Math.exp(-2.2 * dt));
-    sharedGhibliUniforms.uMoodWarmth.value = smoothMood;
-    const mG = THREE.MathUtils.clamp(smoothMood * 1.8, 0, 1);
-    const mD = THREE.MathUtils.clamp((smoothMood - 0.5) * 2.0, 0, 1);
-    sun.color.copy(moodDaySun).lerp(moodGoldSun, mG * 0.72).lerp(moodDuskSun, mD * 0.55);
-    hemi.color.copy(moodDayHemi).lerp(moodGoldHemi, mG * 0.55).lerp(moodDuskHemi, mD * 0.45);
-    sharedGhibliUniforms.uFogColor.value.copy(moodDayFog).lerp(moodGoldFog, mG * 0.55).lerp(moodDuskFog, mD * 0.45);
+    // Single Unified Warm Golden-Hour Shogunate Lighting (Fixed configuration — NO day/night or time-of-day cycling!)
+    sharedGhibliUniforms.uMoodWarmth.value = 0.24;
+    sun.color.setHex(0xffefc9);
+    hemi.color.setHex(0xc2e2fc);
+    sharedGhibliUniforms.uFogColor.value.setHex(0xdbe9f6);
+    // Reduce overview fog cleanly so the miniature Castle Map diorama stays crystal-clear from above!
+    sharedGhibliUniforms.uFogNear.value = THREE.MathUtils.lerp(68.0, 145.0, overviewBlend);
+    sharedGhibliUniforms.uFogFar.value = THREE.MathUtils.lerp(245.0, 440.0, overviewBlend);
     sunFlareTint.copy(sun.color);
 
     // Dynamic FOV Speed-Dolly: gently widens at peak velocity and eases smoothly back on arrival!
@@ -2215,13 +2361,17 @@ if (renderer) {
       potPlaqueEl.style.opacity = isPotStation && !treasuryPrizesOpen ? potState.counterAlpha.toFixed(3) : '0';
     }
     if (potCounterEl && isPotStation) {
-      // Exact 1:1 sync with 3-phase cash flow — counter appears & counts ONLY after cash touches the cube!
+      // Exact 1:1 sync with 3-phase cash flow — Official ₹60,000 prize pool!
       const p = potState.fillProgress;
-      const val = potState.isFinished ? 100000 : Math.min(99950, Math.floor(p * 100000));
+      const val = potState.isFinished ? PRIZE_POOL_TOTAL : Math.min(PRIZE_POOL_TOTAL - 50, Math.floor(p * PRIZE_POOL_TOTAL));
       if (val !== lastDisplayedPool) {
+        const wasFinished = lastDisplayedPool === PRIZE_POOL_TOTAL;
         lastDisplayedPool = val;
         potCounterEl.textContent = `₹${val.toLocaleString('en-IN')}`;
         potCounterEl.classList.toggle('is-jackpot', potState.isFinished);
+        if (potState.isFinished && !wasFinished && !isMobileDevice) {
+          soundEngine.playJackpotBell();
+        }
       }
     } else if (!isPotStation && lastDisplayedPool !== -1) {
       lastDisplayedPool = -1;
@@ -2253,13 +2403,13 @@ if (renderer) {
       camera.rotateZ(smoothRoll);
     }
 
-    // Compute screen-space camera pan & forward-zoom velocity for tiered 1-pass Motion Blur
+    // Compute restrained screen-space camera pan & forward-zoom velocity for crisp Motion Blur (reduced smearing)
     camRightVec.crossVectors(curCamFwd, camera.up).normalize();
     const fwdSpeed = camVelVec.dot(curCamFwd);
     const sideSpeed = camVelVec.dot(camRightVec);
-    const turnPanX = THREE.MathUtils.clamp(yawRate * 0.016 - sideSpeed * 0.0012, -0.032, 0.032);
-    const turnPanY = THREE.MathUtils.clamp((curCamFwd.y - prevCamFwd.y) / Math.max(0.004, dt) * 0.014, -0.022, 0.022);
-    const zoomBlur = THREE.MathUtils.clamp(fwdSpeed * 0.0016, -0.024, 0.028);
+    const turnPanX = THREE.MathUtils.clamp((yawRate * 0.016 - sideSpeed * 0.0012) * 0.55, -0.018, 0.018);
+    const turnPanY = THREE.MathUtils.clamp(((curCamFwd.y - prevCamFwd.y) / Math.max(0.004, dt) * 0.014) * 0.55, -0.012, 0.012);
+    const zoomBlur = THREE.MathUtils.clamp(fwdSpeed * 0.0009, -0.014, 0.016);
     prevCamFwd.copy(curCamFwd);
 
     const mbActive = !isReduced && introPhase === 'done' && (transitionPhase === 'moving' || overviewBlend > 0.05);

@@ -29,7 +29,8 @@ class ShogunateSoundEngine {
     this.ctx = null;
     this.master = null;
     this.noiseBuffer = null;
-    this.enabled = true;
+    const savedMute = typeof localStorage !== 'undefined' ? localStorage.getItem('genesis_sfx_enabled') : null;
+    this.enabled = savedMute !== null ? savedMute === 'true' : true;
     this._unlocked = false;
     this._unlockListeners = new Set();
 
@@ -167,6 +168,11 @@ class ShogunateSoundEngine {
 
   setEnabled(flag) {
     this.enabled = !!flag;
+    try {
+      localStorage.setItem('genesis_sfx_enabled', String(this.enabled));
+    } catch {
+      // ignore storage errors
+    }
     if (this.enabled) {
       this._ensureContext();
       if (this.ctx?.state === 'suspended') {
@@ -331,6 +337,72 @@ class ShogunateSoundEngine {
     const notes = [587.33, 659.25, 880.0];
     const freq = notes[Math.floor(Math.random() * notes.length)];
     this._pluckString(freq, 0.11, 0.28);
+  }
+
+  /** Soft brushed washi paper & wooden roller sound when a 3D scroll unfurls */
+  playScrollUnfurl() {
+    if (!this.enabled || !this.isUnlocked()) return;
+    const ctx = this.ctx;
+    if (!ctx || !this.master) return;
+    const t = ctx.currentTime;
+    const dur = 0.52;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      const env = Math.sin((i / data.length) * Math.PI);
+      data[i] = (Math.random() * 2 - 1) * env * 0.35;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1400, t);
+    bp.frequency.exponentialRampToValueAtTime(820, t + dur);
+    bp.Q.setValueAtTime(1.6, t);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.08, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(bp).connect(g).connect(this.master);
+    src.start(t);
+  }
+
+  /** Warm low sliding cedar-door sound when Station 06 Shogun's Keep doors part */
+  playCastleDoor() {
+    if (!this.enabled || !this.isUnlocked()) return;
+    const ctx = this.ctx;
+    if (!ctx || !this.master) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(118, t);
+    osc.frequency.exponentialRampToValueAtTime(74, t + 0.45);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.09, t + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+    osc.connect(g).connect(this.master);
+    osc.start(t);
+    osc.stop(t + 0.5);
+  }
+
+  /** Restrained ceremonial Japanese temple bell chime upon reaching ₹60,000! */
+  playJackpotBell() {
+    if (!this.enabled || !this.isUnlocked()) return;
+    const ctx = this.ctx;
+    if (!ctx || !this.master) return;
+    const t = ctx.currentTime;
+    [587.33, 880.0, 1174.66].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t + i * 0.07);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t + i * 0.07);
+      g.gain.linearRampToValueAtTime(0.075 / (i + 1), t + i * 0.07 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.07 + 1.8);
+      osc.connect(g).connect(this.master);
+      osc.start(t + i * 0.07);
+      osc.stop(t + i * 0.07 + 1.85);
+    });
   }
 
   /** Crisp shamisen/koto accent pluck on click */

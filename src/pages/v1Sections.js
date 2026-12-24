@@ -1,4 +1,5 @@
 import './v1Sections.css';
+import { EVENT_CONFIG } from '../data/eventConfig.js';
 
 function escapeHtml(value) {
   return String(value)
@@ -15,7 +16,7 @@ export const DOMAINS_DATA = [
     index: '01',
     kanji: '智',
     jpNum: '壱',
-    accent: '#b5382e',
+    accent: '#FF4935',
     title: 'AI & Autonomous Agents',
     tagline: 'Multi-agent reasoning, developer copilots, and real-world workflow automation.',
     description:
@@ -28,14 +29,15 @@ export const DOMAINS_DATA = [
       'Guardrails, evaluation harnesses, and safe human-in-the-loop orchestration',
     ],
     tags: ['LLM Agents', 'RAG', 'Tool Use', 'Edge AI'],
-    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>`,
+    // Stylized monochrome/duotone robotic neural head illustration
+    icon: `<svg width="46" height="46" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M18 22L24 14H40L46 22V42L38 50H26L18 42V22Z"/><path d="M24 28H30M34 28H40" stroke-width="3"/><path d="M26 38H38"/><path d="M32 14V8M12 26V36M52 26V36M18 31H12M46 31H52"/><circle cx="32" cy="6" r="2.2" fill="currentColor"/></svg>`,
   },
   {
     id: 'web3-open',
     index: '02',
     kanji: '鎖',
     jpNum: '弐',
-    accent: '#2c4975',
+    accent: '#DFFF00',
     title: 'Web3 & Open Innovation',
     tagline: 'Decentralized coordination, verifiable trust, and open-source developer tooling.',
     description:
@@ -48,14 +50,15 @@ export const DOMAINS_DATA = [
       'Open-source dev-tools, compilers, or protocols solving real engineering bottlenecks',
     ],
     tags: ['Open Source', 'ZK & Privacy', 'Protocols', 'Wildcard'],
-    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>`,
+    // Geometric interconnected isometric blocks illustration
+    icon: `<svg width="46" height="46" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter" aria-hidden="true"><polygon points="32,8 50,18 32,28 14,18"/><polygon points="14,18 32,28 32,46 14,36"/><polygon points="50,18 32,28 32,46 50,36"/><path d="M32 46V56M14 36L8 40M50 36L56 40" stroke-dasharray="3 3"/><circle cx="32" cy="56" r="2.5" fill="currentColor"/><circle cx="8" cy="40" r="2.5" fill="currentColor"/><circle cx="56" cy="40" r="2.5" fill="currentColor"/></svg>`,
   },
   {
     id: 'social-impact',
     index: '03',
     kanji: '和',
     jpNum: '参',
-    accent: '#3d6b47',
+    accent: '#387BFF',
     title: 'Social Impact',
     tagline: 'Civic accessibility, climate resilience, and inclusive community technology.',
     description:
@@ -68,14 +71,15 @@ export const DOMAINS_DATA = [
       'Civic transparency, disaster response coordination, and rural connectivity',
     ],
     tags: ['Accessibility', 'Climate Tech', 'Civic', 'EdTech'],
-    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/></svg>`,
+    // Stylized graphic globe & orbital community network illustration
+    icon: `<svg width="46" height="46" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="32" cy="32" r="20"/><ellipse cx="32" cy="32" rx="9" ry="20"/><path d="M13 25H51M13 39H51"/><path d="M8 18C18 10 46 10 56 18" stroke-dasharray="4 3"/><circle cx="52" cy="15" r="3" fill="currentColor"/></svg>`,
   },
   {
     id: 'spatial-web',
     index: '04',
     kanji: '空',
     jpNum: '肆',
-    accent: '#9e3f5c',
+    accent: '#FF479F',
     title: 'AR/VR & 3D Web',
     tagline: 'Spatial computing, WebGL/WebGPU worlds, and interactive visual storytelling.',
     description:
@@ -88,14 +92,15 @@ export const DOMAINS_DATA = [
       'Custom GLSL shaders, procedural worlds, or expressive audiovisual playgrounds',
     ],
     tags: ['Three.js', 'WebXR', 'GLSL Shaders', 'Spatial UI'],
-    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.5 12 4l10 4.5-10 4.5L2 8.5Z"/><path d="M2 15.5 12 20l10-4.5"/><path d="M2 8.5v7M22 8.5v7M12 13v7"/></svg>`,
+    // Original stylized anime-inspired geometric figure wearing a sleek VR visor
+    icon: `<svg width="46" height="46" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter" aria-hidden="true"><path d="M20 26C20 17 25 12 32 12C39 12 44 17 44 26V36L37 44H27L20 36V26Z"/><rect x="16" y="23" width="32" height="11" rx="2" fill="currentColor" fill-opacity="0.22"/><path d="M21 28.5H43" stroke-width="2.4"/><path d="M16 54C18 47 24 44 32 44C40 44 46 47 48 54"/><path d="M12 20L18 24M52 20L46 24"/></svg>`,
   },
   {
     id: 'fintech-healthtech',
     index: '05',
     kanji: '脈',
     jpNum: '伍',
-    accent: '#9c6d24',
+    accent: '#FFB830',
     title: 'FinTech & HealthTech',
     tagline: 'Trusted financial rails, fraud defense, and preventive care workflows.',
     description:
@@ -108,56 +113,16 @@ export const DOMAINS_DATA = [
       'Privacy-safe health records or transparent micro-insurance claims automation',
     ],
     tags: ['FinTech', 'HealthTech', 'Security', 'Digital Public Infra'],
-    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>`,
+    // Stylized geometric pulse-shield illustration
+    icon: `<svg width="46" height="46" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter" aria-hidden="true"><path d="M32 8L52 16V33C52 45 43 52 32 56C21 52 12 45 12 33V16L32 8Z"/><path d="M18 32H25L29 22L35 42L39 32H46" stroke-width="2.6"/></svg>`,
   },
 ];
 
 export const PRIZES_DATA = {
-  totalLabel: '₹60K Prize Pool',
-  podium: [
-    {
-      id: 'first',
-      rank: '1st Place',
-      amount: '₹25K',
-      tierClass: 'is-first',
-      subtitle: 'Grand Champion · Top overall build',
-      spotlight: '₹25,000 Grand Prize awarded to the highest-scoring overall team across innovation, execution, impact, and craft.',
-    },
-    {
-      id: 'second',
-      rank: '2nd Place',
-      amount: '₹15K',
-      tierClass: 'is-second',
-      subtitle: 'First Runner-Up · Standout engineering',
-      spotlight: '₹15,000 Runner-Up Prize recognizing exceptional technical architecture, working reliability, and demo polish.',
-    },
-    {
-      id: 'third',
-      rank: '3rd Place',
-      amount: '₹10K',
-      tierClass: 'is-third',
-      subtitle: 'Second Runner-Up · High-potential build',
-      spotlight: '₹10,000 Third Prize celebrating bold problem framing, rapid execution, and clear real-world potential.',
-    },
-  ],
-  bounties: [
-    {
-      id: 'social-impact-bounty',
-      rank: 'Special Track',
-      title: 'Best Social Impact',
-      amount: '₹5K',
-      subtitle: 'Highest measurable civic, climate, accessibility, or community benefit.',
-      spotlight: '₹5,000 Special Bounty for the prototype delivering the clearest positive social, civic, or sustainability impact.',
-    },
-    {
-      id: 'uiux-open-bounty',
-      rank: 'Special Track',
-      title: 'Best UI/UX · Open Innovation',
-      amount: '₹5K',
-      subtitle: 'Peak visual craft, interaction polish, or fearless open-ended invention.',
-      spotlight: '₹5,000 Special Bounty celebrating unforgettable interface design, usability, and unconventional open innovation.',
-    },
-  ],
+  totalLabel: `${EVENT_CONFIG.prizePool.shortLabel} Prize Pool`,
+  totalFormatted: EVENT_CONFIG.prizePool.totalFormatted,
+  podium: EVENT_CONFIG.prizePool.podium,
+  bounties: EVENT_CONFIG.prizePool.bounties,
 };
 
 export const GUIDELINES_DATA = [
@@ -348,14 +313,14 @@ export function renderDomainsSection() {
 
   return `
     <section id="domains" class="kakejiku-stage" aria-labelledby="v1-domains-title">
-      <header class="kakejiku-stage-head">
+      <header class="kakejiku-stage-head tokyo-poster-head">
         <div class="kj-head-kicker">
-          <span class="kj-head-stamp" aria-hidden="true">道</span>
-          <span>FIVE PATHS OF GENESIS</span>
+          <span class="kj-head-stamp" aria-hidden="true">革新</span>
+          <span>GENESIS 1.0 · FIVE PATHS OF INNOVATION</span>
         </div>
-        <h2 id="v1-domains-title" class="kj-head-title">Build Tracks</h2>
-        <p class="kj-head-hint kj-hint-desktop">Click any track to open its full problem space</p>
-        <p class="kj-head-hint kj-hint-mobile">Tap any track to open full details</p>
+        <h2 id="v1-domains-title" class="kj-head-title">BUILD TRACKS</h2>
+        <p class="kj-head-hint kj-hint-desktop">SELECT ANY TRACK TO OPEN ITS FULL BRIEF &amp; PROMPTS</p>
+        <p class="kj-head-hint kj-hint-mobile">TAP ANY TRACK TO OPEN FULL BRIEF</p>
       </header>
       <div class="kakejiku-rack">
         ${scrollsHtml}

@@ -1,0 +1,1045 @@
+/* ==========================================================================
+   GENESIS 1.0 — MODERN TOKYO × TRADITIONAL JAPAN VISUAL IDENTITY
+   Screen-Printed Tokyo Streetwear Graphic Poster on Physical Matte-Black Scrolls
+   NOT cyberpunk, NOT RGB gaming — bold Shibuya editorial print design!
+   ========================================================================== */
+
+:root {
+  /* Core Modern Tokyo Design Tokens */
+  --tk-black: #161616;
+  --tk-charcoal: #202020;
+  --tk-elevated: #282828;
+  --tk-ink: #f0e9dc;
+  --tk-ink-soft: rgba(240, 233, 220, 0.78);
+  --tk-ink-muted: rgba(240, 233, 220, 0.56);
+  --tk-line: rgba(240, 233, 220, 0.16);
+  --tk-line-strong: rgba(240, 233, 220, 0.34);
+
+  /* Brand & Track Accents (One Dominant Accent Per Card/Section) */
+  --tk-red: #ff4935;
+  --tk-red-deep: #d93524;
+  --tk-lime: #dfff00;
+  --tk-blue: #387bff;
+  --tk-pink: #ff479f;
+  --tk-amber: #ffb830;
+
+  /* Contemporary Japanese Editorial Typography */
+  --tk-font-display: 'Barlow Condensed', 'Noto Sans JP', Impact, sans-serif;
+  --tk-font-body: 'Space Grotesk', 'Noto Sans JP', system-ui, sans-serif;
+
+  /* Angular Clipped Poster Corners */
+  --tk-clip-card: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  --tk-clip-btn: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+  --tk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Override Legacy Editorial Tokens Globally */
+  --ed-ink: var(--tk-ink);
+  --ed-ink-soft: var(--tk-ink-soft);
+  --ed-ink-muted: var(--tk-ink-muted);
+  --ed-washi: var(--tk-black);
+  --ed-washi-surface: var(--tk-black);
+  --ed-hairline: var(--tk-line);
+  --ed-hairline-strong: var(--tk-line-strong);
+  --ed-hover: rgba(240, 233, 220, 0.06);
+  --ed-vermilion: var(--tk-red);
+  --ed-vermilion-deep: var(--tk-red-deep);
+  --ed-vermilion-tint: rgba(255, 73, 53, 0.12);
+  --ed-gold: var(--tk-lime);
+  --ed-ivory: var(--tk-ink);
+  --ed-font-display: var(--tk-font-display);
+  --ed-font-body: var(--tk-font-body);
+}
+
+/* ==========================================================================
+   1. OPENING LOADER — MATTE-BLACK TOKYO POSTER TITLE CARD
+   ========================================================================== */
+#loader.intro-loader {
+  background:
+    radial-gradient(circle at 82% 18%, rgba(255, 73, 53, 0.12) 0%, transparent 42%),
+    radial-gradient(rgba(240, 233, 220, 0.055) 1px, transparent 1px),
+    #161616 !important;
+  background-size: auto, 18px 18px, auto !important;
+  color: var(--tk-ink) !important;
+}
+
+.loader-frame {
+  border-color: rgba(240, 233, 220, 0.14) !important;
+}
+
+.loader-frame::before,
+.loader-frame::after {
+  border-color: rgba(255, 73, 53, 0.16) !important;
+}
+
+.loader-hanko {
+  background: var(--tk-red) !important;
+  color: #161616 !important;
+  border-color: var(--tk-red) !important;
+  border-radius: 2px !important;
+  font-family: var(--tk-font-display) !important;
+  font-weight: 900 !important;
+}
+
+.loader-edition {
+  color: var(--tk-ink-soft) !important;
+  font-family: var(--tk-font-body) !important;
+}
+
+#loader .loader-kicker {
+  color: var(--tk-lime) !important;
+  font-family: var(--tk-font-body) !important;
+  letter-spacing: 0.22em !important;
+}
+
+#loader .loader-headline {
+  font-family: var(--tk-font-display) !important;
+  font-weight: 900 !important;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.04em !important;
+  color: var(--tk-ink) !important;
+}
+
+#loader .loader-headline.is-brand {
+  font-size: clamp(2.8rem, 10vw, 5.2rem) !important;
+  letter-spacing: 0.08em !important;
+}
+
+#loader .loader-bar-track {
+  height: 3px !important;
+  background: rgba(240, 233, 220, 0.16) !important;
+}
+
+#loader .loader-bar-fill {
+  background: var(--tk-red) !important;
+}
+
+#loader .loader-progress-meta,
+#loader .loader-progress-meta span {
+  color: var(--tk-ink-soft) !important;
+}
+
+#loader #loader-pct {
+  color: var(--tk-lime) !important;
+  font-weight: 700 !important;
+}
+
+.loader-skip-btn {
+  background: var(--tk-charcoal) !important;
+  border: 1px solid var(--tk-line-strong) !important;
+  color: var(--tk-ink) !important;
+  border-radius: 0 !important;
+  clip-path: var(--tk-clip-btn);
+  padding: 6px 16px !important;
+}
+
+.loader-skip-btn:hover {
+  background: var(--tk-red) !important;
+  border-color: var(--tk-red) !important;
+  color: #161616 !important;
+}
+
+/* ==========================================================================
+   2. NAVIGATION BAR, WAYPOINT RAIL & CASTLE MAP (TOKYO URBAN WAYFINDING)
+   ========================================================================== */
+.nav {
+  background: rgba(22, 22, 22, 0.86) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border-bottom: 1px solid var(--tk-line) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28) !important;
+}
+
+.nav .brand-seal {
+  background: var(--tk-red) !important;
+  color: #161616 !important;
+  border-radius: 2px !important;
+  font-weight: 900 !important;
+}
+
+.nav .brand-text {
+  font-family: var(--tk-font-display) !important;
+  font-weight: 900 !important;
+  font-size: 1.35rem !important;
+  letter-spacing: 0.08em !important;
+  color: var(--tk-ink) !important;
+}
+
+.nav .brand-text em {
+  color: var(--tk-lime) !important;
+  font-style: italic !important;
+}
+
+.nav .nav-links a {
+  font-family: var(--tk-font-display) !important;
+  font-weight: 800 !important;
+  font-size: 0.96rem !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  color: var(--tk-ink-soft) !important;
+}
+
+.nav .nav-links a:hover,
+.nav .nav-links a.is-current {
+  color: var(--tk-ink) !important;
+}
+
+.nav .nav-links a.is-current::after,
+.nav .nav-links a.is-current {
+  border-bottom-color: var(--tk-red) !important;
+}
+
+.nav-register-btn {
+  border-radius: 0 !important;
+  clip-path: var(--tk-clip-btn);
+  background: var(--tk-red) !important;
+  color: #161616 !important;
+  font-family: var(--tk-font-display) !important;
+  font-size: 0.92rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.08em !important;
+  padding: 6px 18px !important;
+  box-shadow: none !important;
+}
+
+.nav-register-btn:hover {
+  background: var(--tk-lime) !important;
+  color: #161616 !important;
+}
+
+.nav .nav-explore {
+  background: var(--tk-charcoal) !important;
+  border: 1px solid var(--tk-line-strong) !important;
+  border-radius: 0 !important;
+  clip-path: var(--tk-clip-btn);
+  color: var(--tk-ink) !important;
+  font-family: var(--tk-font-display) !important;
+  font-size: 0.86rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+.nav .nav-explore:hover,
+.nav .nav-explore[aria-pressed='true'] {
+  background: var(--tk-ink) !important;
+  color: #161616 !important;
+  border-color: var(--tk-ink) !important;
+}
+
+/* Quality Popover — Dark Graphic Card */
+.quality-popover {
+  background: var(--tk-black) !important;
+  border: 1.5px solid var(--tk-line-strong) !important;
+  border-radius: 0 !important;
+  clip-path: var(--tk-clip-card);
+  color: var(--tk-ink) !important;
+}
+
+.qp-head strong {
+  font-family: var(--tk-font-display) !important;
+  font-size: 1.05rem !important;
+  color: var(--tk-ink) !important;
+}
+
+.qp-head span {
+  color: var(--tk-lime) !important;
+}
+
+.qp-opt {
+  background: var(--tk-charcoal) !important;
+  border: 1px solid var(--tk-line) !important;
+  border-radius: 0 !important;
+  color: var(--tk-ink) !important;
+}
+
+.qp-opt strong {
+  font-family: var(--tk-font-display) !important;
+  font-size: 0.96rem !important;
+  letter-spacing: 0.04em;
+  color: var(--tk-ink) !important;
+}
+
+.qp-opt small {
+  color: var(--tk-ink-muted) !important;
+}
+
+.qp-opt.is-selected {
+  border-color: var(--tk-red) !important;
+  background: rgba(255, 73, 53, 0.14) !important;
+}
+
+/* Right Waypoint Rail — Angular Tokyo Wayfinding Markers */
+.waypoint-rail .wp-dot span {
+  background: var(--tk-black) !important;
+  color: var(--tk-ink) !important;
+  border: 1px solid var(--tk-line-strong) !important;
+  border-radius: 0 !important;
+  font-family: var(--tk-font-display) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+}
+
+.waypoint-rail .wp-dot i {
+  border-radius: 0 !important;
+  background: rgba(240, 233, 220, 0.45) !important;
+  border: 1px solid #161616 !important;
+}
+
+.waypoint-rail .wp-dot.is-visited i {
+  background: var(--tk-lime) !important;
+}
+
+.waypoint-rail .wp-dot.is-active i {
+  background: var(--tk-red) !important;
+  transform: scale(1.35) rotate(45deg);
+}
+
+/* Castle Map Overview — Tokyo Transit / Shibuya Wayfinding Labels */
+.overview-bar {
+  background: rgba(22, 22, 22, 0.90) !important;
+  border: 1px solid var(--tk-line-strong) !important;
+  border-radius: 0 !important;
+}
+
+.overview-chip strong {
+  font-family: var(--tk-font-display) !important;
+  font-size: 1.2rem !important;
+  letter-spacing: 0.1em !important;
+  color: var(--tk-ink) !important;
+}
+
+.overview-chip span {
+  color: var(--tk-ink-muted) !important;
+}
+
+.overview-compass {
+  background: var(--tk-charcoal) !important;
+  border-color: var(--tk-line-strong) !important;
+}
+
+.overview-compass .compass-n {
+  color: var(--tk-lime) !important;
+}
+
+.overview-compass .compass-needle {
+  border-bottom-color: var(--tk-red) !important;
+}
+
+.overview-card {
+  background: rgba(22, 22, 22, 0.94) !important;
+  border: 1.5px solid var(--tk-line-strong) !important;
+  border-left: 4px solid var(--tk-red) !important;
+  border-radius: 0 !important;
+  clip-path: var(--tk-clip-btn);
+  color: var(--tk-ink) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36) !important;
+}
+
+.overview-card[data-overview-idx='1'] { border-left-color: var(--tk-red) !important; }
+.overview-card[data-overview-idx='2'] { border-left-color: var(--tk-lime) !important; }
+.overview-card[data-overview-idx='3'] { border-left-color: var(--tk-blue) !important; }
+.overview-card[data-overview-idx='4'] { border-left-color: var(--tk-pink) !important; }
+.overview-card[data-overview-idx='5'] { border-left-color: var(--tk-amber) !important; }
+
+.overview-card strong {
+  font-family: var(--tk-font-display) !important;
+  font-size: 1.04rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  color: var(--tk-ink) !important;
+}
+
+.overview-card small {
+  color: var(--tk-ink-muted) !important;
+}
+
+.overview-card .overview-num {
+  background: var(--tk-charcoal) !important;
+  color: var(--tk-ink) !important;
+  border-radius: 0 !important;
+  font-family: var(--tk-font-display) !important;
+  font-weight: 900 !important;
+}
+
+.overview-card.is-current {
+  border-color: var(--tk-lime) !important;
+  background: #1d1d1d !important;
+}
+
+.overview-card.is-current .overview-num {
+  background: var(--tk-red) !important;
+  color: #161616 !important;
+}
+
+/* ==========================================================================
+   3. LANDING PAGE (THE CRIMSON TORII) — BOLD TOKYO BRANDING OVER BRIGHT WORLD
+   ========================================================================== */
+#hero .hero-eyebrow {
+  background: var(--tk-black) !important;
+  border: 1px solid var(--tk-red) !important;
+  border-radius: 0 !important;
+  clip-path: var(--tk-clip-btn);
+  color: var(--tk-lime) !important;
+  font-family: var(--tk-font-display) !important;
+  font-size: 0.84rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.14em !important;
+  padding: 5px 16px !important;
+}
+
+#hero .tag {
+  font-family: var(--tk-font-display) !important;
+  font-weight: 800 !important;
+  font-size: 1.32rem !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  color: var(--tk-ink) !important;
+  text-shadow: 0 3px 18px rgba(10, 10, 10, 0.88) !important;
+}
+
+#hero .hero-meta-strip {
+  background: rgba(22, 22, 22, 0.88) !important;
+  border: 1px solid var(--tk-line-strong) !important;
+  border-radius: 0 !important;
+  clip-path: var(--tk-clip-btn);
+  padding: 7px 16px !important;
+  font-family: var(--tk-font-body) !important;
+}
+
+#hero .hero-meta-strip strong {
+  color: var(--tk-lime) !important;
+}
+
+#hero .btn-vermilion {
+  border-radius: 0 !important;
+  clip-path: var(--tk-clip-btn);
+  background: var(--tk-red) !important;
+  color: #161616 !important;
+  font-family: var(--tk-font-display) !important;
+  font-size: 1.05rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  padding: 11px 26px !important;
+  box-shadow: 0 10px 26px rgba(255, 73, 53, 0.34) !important;
+}
+
+#hero .btn-vermilion:hover {
+  background: var(--tk-lime) !important;
+  color: #161616 !important;
+}
+
+.btn-castle-outline {
+  border-radius: 0 !important;
+  clip-path: var(--tk-clip-btn);
+  background: var(--tk-black) !important;
+  border: 1.5px solid var(--tk-ink) !important;
+  color: var(--tk-ink) !important;
+  font-family: var(--tk-font-display) !important;
+  font-size: 1.02rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  padding: 10px 22px !important;
+}
+
+.btn-castle-outline:hover {
+  background: var(--tk-ink) !important;
+  color: #161616 !important;
+}
+
+/* ==========================================================================
+   4. MATTE-BLACK PHYSICAL SCROLL STANDS — PRINTED STREETWEAR GRAPHIC SYSTEM
+   ========================================================================== */
+.world-panel.is-scroll-stand {
+  color: var(--tk-ink) !important;
+  font-family: var(--tk-font-body) !important;
+}
+
+.world-panel.is-scroll-stand > .page-top-progress {
+  background: rgba(240, 233, 220, 0.14) !important;
+}
+
+.world-panel.is-scroll-stand > .page-top-progress .page-top-progress-fill {
+  background: var(--tk-red) !important;
+}
+
+.world-panel.is-scroll-stand .merged-hub-tabs {
+  background: linear-gradient(180deg, rgba(22, 22, 22, 0.96) 78%, rgba(22, 22, 22, 0) 100%) !important;
+  border-bottom: 1.5px solid var(--tk-line) !important;
+  gap: 20px !important;
+}
+
+.world-panel.is-scroll-stand .merged-hub-tab {
+  font-family: var(--tk-font-display) !important;
+  font-size: 1.14rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  color: var(--tk-ink-muted) !important;
+}
+
+.world-panel.is-scroll-stand .merged-hub-tab:hover,
+.world-panel.is-scroll-stand .merged-hub-tab.is-active {
+  color: var(--tk-ink) !important;
+}
+
+.world-panel.is-scroll-stand .merged-hub-tab::after {
+  height: 3px !important;
+  background: var(--tk-red) !important;
+}
+
+/* Bold Condensed Uppercase Section Headlines inside Matte-Black Scrolls */
+.world-panel.is-scroll-stand h2,
+.world-panel.is-scroll-stand .v1-section h2,
+.world-panel.is-scroll-stand .srj-section h2,
+.world-panel.is-scroll-stand .pq-section h2 {
+  font-family: var(--tk-font-display) !important;
+  font-weight: 900 !important;
+  font-style: italic !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  color: var(--tk-ink) !important;
+}
+
+.world-panel.is-scroll-stand .v1-eyebrow,
+.world-panel.is-scroll-stand .srj-eyebrow,
+.world-panel.is-scroll-stand .pq-eyebrow {
+  color: var(--tk-lime) !important;
+  font-family: var(--tk-font-body) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+}
+
+.world-panel.is-scroll-stand .v1-lead,
+.world-panel.is-scroll-stand .srj-lead,
+.world-panel.is-scroll-stand .pq-lead,
+.world-panel.is-scroll-stand .srj-subtitle,
+.world-panel.is-scroll-stand p {
+  color: var(--tk-ink-soft) !important;
+}
+
+.world-panel.is-scroll-stand h3,
+.world-panel.is-scroll-stand strong,
+.world-panel.is-scroll-stand .v1-faq-trigger,
+.world-panel.is-scroll-stand .v1-milestone-title,
+.world-panel.is-scroll-stand .v1-rule-title {
+  font-family: var(--tk-font-display) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  color: var(--tk-ink) !important;
+}
+
+/* ==========================================================================
+   5. STATION 02 · BUILD TRACKS (TOKYO STREETWEAR POSTER BENCHMARK!)
+   ========================================================================== */
+.world-panel.is-scroll-stand .tokyo-poster-head {
+  position: relative;
+  border-bottom: 2px solid var(--tk-line) !important;
+  padding-bottom: 12px !important;
+  margin-bottom: 14px !important;
+}
+
+.world-panel.is-scroll-stand .kj-head-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tk-lime) !important;
+  font-family: var(--tk-font-body) !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.14em !important;
+}
+
+.world-panel.is-scroll-stand .kj-head-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  height: auto !important;
+  white-space: nowrap;
+  padding: 2px 8px;
+  background: var(--tk-red) !important;
+  color: #161616 !important;
+  font-family: var(--tk-font-display) !important;
+  font-weight: 900 !important;
+  font-size: 0.86rem !important;
+  letter-spacing: 0.08em;
+  border-radius: 0 !important;
+}
+
+.world-panel.is-scroll-stand .kj-head-title {
+  font-family: var(--tk-font-display) !important;
+  font-size: clamp(2.1rem, 4.2vw, 3.2rem) !important;
+  font-weight: 900 !important;
+  font-style: italic !important;
+  letter-spacing: 0.05em !important;
+  line-height: 0.96 !important;
+  color: var(--tk-ink) !important;
+  margin: 4px 0 !important;
+}
+
+.world-panel.is-scroll-stand .kj-head-hint {
+  color: var(--tk-ink-muted) !important;
+  font-size: 0.74rem !important;
+  letter-spacing: 0.12em !important;
+  font-weight: 600 !important;
+}
+
+/* Angular Streetwear Track Cards with Per-Track Colored Outlines & Duotone SVG Graphics */
+.world-panel.is-scroll-stand .kakejiku-scroll {
+  position: relative;
+  background: var(--tk-charcoal) !important;
+  border: 1.5px solid var(--kj-accent, var(--tk-red)) !important;
+  border-left: 5px solid var(--kj-accent, var(--tk-red)) !important;
+  clip-path: var(--tk-clip-card);
+  padding: 14px 16px !important;
+  transition: transform 180ms var(--tk-ease), background-color 180ms ease !important;
+}
+
+.world-panel.is-scroll-stand .kakejiku-scroll:hover {
+  background: #272727 !important;
+  transform: translateX(4px) !important;
+}
+
+.world-panel.is-scroll-stand .kj-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.world-panel.is-scroll-stand .kj-num {
+  font-family: var(--tk-font-display) !important;
+  font-size: 0.92rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.1em;
+  color: var(--kj-accent, var(--tk-red)) !important;
+}
+
+.world-panel.is-scroll-stand .kj-seal {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: var(--kj-accent, var(--tk-red)) !important;
+  color: #161616 !important;
+  font-family: var(--tk-font-display) !important;
+  font-weight: 900 !important;
+  font-size: 0.95rem !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+.world-panel.is-scroll-stand .kj-icon {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  color: var(--kj-accent, var(--tk-red)) !important;
+  opacity: 0.24;
+  pointer-events: none;
+  background: transparent !important;
+  border: none !important;
+}
+
+.world-panel.is-scroll-stand .kj-title {
+  font-family: var(--tk-font-display) !important;
+  font-size: 1.48rem !important;
+  font-weight: 900 !important;
+  font-style: italic !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  color: var(--tk-ink) !important;
+  line-height: 1.08 !important;
+  margin: 0 0 6px !important;
+  padding-right: 42px;
+}
+
+.world-panel.is-scroll-stand .kj-tagline {
+  font-family: var(--tk-font-body) !important;
+  font-size: 0.86rem !important;
+  color: var(--tk-ink-soft) !important;
+  line-height: 1.45 !important;
+  padding-right: 42px;
+}
+
+.world-panel.is-scroll-stand .kj-inline-tags .kj-tag {
+  background: rgba(22, 22, 22, 0.85) !important;
+  border: 1px solid var(--tk-line-strong) !important;
+  border-radius: 0 !important;
+  color: var(--tk-ink) !important;
+  font-family: var(--tk-font-body) !important;
+  font-size: 0.68rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+}
+
+.world-panel.is-scroll-stand .kj-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px !important;
+  font-family: var(--tk-font-display) !important;
+  font-size: 0.88rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  color: var(--kj-accent, var(--tk-red)) !important;
+}
+
+/* Matte-Black Tokyo Track Detail Modal */
+.track-modal-backdrop {
+  background: rgba(10, 10, 10, 0.76) !important;
+}
+
+.track-modal-card {
+  background:
+    radial-gradient(rgba(240, 233, 220, 0.045) 1px, transparent 1px),
+    var(--tk-black) !important;
+  background-size: 16px 16px, auto !important;
+  border: 1.5px solid var(--tk-line-strong) !important;
+  border-top: 4px solid var(--tk-red) !important;
+  border-radius: 0 !important;
+  clip-path: var(--tk-clip-card);
+  color: var(--tk-ink) !important;
+}
+
+.track-modal-close {
+  border-radius: 0 !important;
+  background: var(--tk-charcoal) !important;
+  border: 1px solid var(--tk-line-strong) !important;
+  color: var(--tk-ink) !important;
+}
+
+.track-modal-close:hover {
+  background: var(--tk-red) !important;
+  border-color: var(--tk-red) !important;
+  color: #161616 !important;
+}
+
+.track-modal-seal {
+  background: var(--tm-accent, var(--tk-red)) !important;
+  color: #161616 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  font-family: var(--tk-font-display) !important;
+  font-weight: 900 !important;
+}
+
+.track-modal-num {
+  color: var(--tk-lime) !important;
+}
+
+.track-modal-title {
+  font-family: var(--tk-font-display) !important;
+  font-size: clamp(1.7rem, 4vw, 2.3rem) !important;
+  font-weight: 900 !important;
+  font-style: italic !important;
+  text-transform: uppercase !important;
+  color: var(--tk-ink) !important;
+}
+
+.track-modal-desc,
+.track-modal-prompts,
+.track-modal-meta-box p {
+  color: var(--tk-ink-soft) !important;
+}
+
+.track-modal-meta-box {
+  background: var(--tk-charcoal) !important;
+  border: 1px solid var(--tk-line) !important;
+  border-radius: 0 !important;
+}
+
+.track-modal-label {
+  color: var(--tk-red) !important;
+  font-family: var(--tk-font-display) !important;
+  font-size: 0.88rem !important;
+  letter-spacing: 0.1em !important;
+}
+
+.track-modal-tag {
+  background: var(--tk-charcoal) !important;
+  border: 1px solid var(--tk-line-strong) !important;
+  border-radius: 0 !important;
+  color: var(--tk-ink) !important;
+  text-transform: uppercase;
+}
+
+/* ==========================================================================
+   6. STATION 03 · SHOGUNATE TREASURY (₹60,000 TOKYO POSTER REVEAL + DARK BENTO)
+   ========================================================================== */
+#prize-pot .pot-counter {
+  font-family: var(--tk-font-display) !important;
+  font-weight: 900 !important;
+  font-style: italic !important;
+  font-size: clamp(4.2rem, 8.6vw, 7.2rem) !important;
+  letter-spacing: 0.02em !important;
+  color: var(--tk-ink) !important;
+  -webkit-text-fill-color: var(--tk-ink) !important;
+  text-shadow:
+    4px 4px 0 #161616,
+    0 8px 28px rgba(0, 0, 0, 0.65) !important;
+}
+
+#prize-pot .pot-counter.is-jackpot {
+  color: var(--tk-lime) !important;
+  -webkit-text-fill-color: var(--tk-lime) !important;
+  text-shadow:
+    4px 4px 0 #161616,
+    0 10px 34px rgba(255, 73, 53, 0.45) !important;
+}
+
+#prize-pot .pot-sub {
+  background: var(--tk-black) !important;
+  border: 1px solid var(--tk-red) !important;
+  padding: 4px 14px !important;
+  font-family: var(--tk-font-display) !important;
+  font-size: 0.96rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.16em !important;
+  text-transform: uppercase !important;
+  color: var(--tk-ink) !important;
+}
+
+#prize-pot .pot-ghost-btn {
+  background: var(--tk-black) !important;
+  border: 1.5px solid var(--tk-line-strong) !important;
+  clip-path: var(--tk-clip-btn);
+  padding: 7px 16px !important;
+  font-family: var(--tk-font-display) !important;
+  font-size: 0.92rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  color: var(--tk-ink) !important;
+}
+
+#prize-pot .pot-ghost-btn.is-accent {
+  background: var(--tk-red) !important;
+  border-color: var(--tk-red) !important;
+  color: #161616 !important;
+}
+
+/* Dark Graphic Tokyo Prize Breakdown Bento Panels */
+#prize-pot .treasury-back-bar {
+  background: var(--tk-black) !important;
+  border: 1.5px solid var(--tk-line-strong) !important;
+  border-radius: 0 !important;
+  clip-path: var(--tk-clip-btn);
+}
+
+#prize-pot .treasury-back-btn {
+  color: var(--tk-ink) !important;
+  font-family: var(--tk-font-display) !important;
+  font-size: 0.96rem !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+#prize-pot .treasury-bar-label {
+  color: var(--tk-lime) !important;
+  font-family: var(--tk-font-display) !important;
+  font-size: 0.96rem !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+}
+
+.ed-bento-card {
+  background: rgba(22, 22, 22, 0.94) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border: 1.5px solid var(--tk-line-strong) !important;
+  border-left: 4px solid var(--tk-lime) !important;
+  border-radius: 0 !important;
+  clip-path: var(--tk-clip-card);
+  color: var(--tk-ink) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42) !important;
+}
+
+.ed-bento-card.is-hero-card {
+  background: #161616 !important;
+  border: 1.5px solid var(--tk-red) !important;
+  border-left: 6px solid var(--tk-red) !important;
+}
+
+.ed-bento-card:nth-child(3) {
+  border-left-color: var(--tk-blue) !important;
+}
+
+.ed-bento-card.is-bounty-card {
+  border-left-color: var(--tk-pink) !important;
+}
+
+.ed-bento-card:last-child {
+  border-left-color: var(--tk-amber) !important;
+}
+
+.ed-bento-badge {
+  color: var(--tk-ink-muted) !important;
+  font-family: var(--tk-font-body) !important;
+  letter-spacing: 0.1em !important;
+}
+
+.ed-bento-badge.is-gold {
+  color: var(--tk-red) !important;
+}
+
+.ed-bento-badge.is-bounty {
+  color: var(--tk-pink) !important;
+}
+
+.ed-bento-amt {
+  font-family: var(--tk-font-display) !important;
+  font-weight: 900 !important;
+  font-style: italic !important;
+  color: var(--tk-lime) !important;
+}
+
+.ed-bento-amt.is-gold {
+  color: var(--tk-red) !important;
+}
+
+.ed-bento-amt.is-bounty {
+  color: var(--tk-ink) !important;
+}
+
+.ed-bento-title {
+  font-family: var(--tk-font-display) !important;
+  font-weight: 900 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  color: var(--tk-ink) !important;
+}
+
+.ed-bento-desc {
+  color: var(--tk-ink-soft) !important;
+}
+
+/* ==========================================================================
+   7. ARCHIVES, ALLIANCES, SHOGUN'S KEEP REGISTRATION & ADMIN CONSOLE
+   ========================================================================== */
+.world-panel.is-scroll-stand .v1-rule-card,
+.world-panel.is-scroll-stand .v1-milestone,
+.world-panel.is-scroll-stand .v1-faq-item,
+.world-panel.is-scroll-stand .srj-tier-card,
+.world-panel.is-scroll-stand .srj-jury-card,
+.world-panel.is-scroll-stand .pq-card,
+.world-panel.is-scroll-stand .pq-panel {
+  background: var(--tk-charcoal) !important;
+  border: 1px solid var(--tk-line) !important;
+  border-left: 3px solid var(--tk-line-strong) !important;
+  border-radius: 0 !important;
+  padding: 14px 16px !important;
+  margin-bottom: 10px !important;
+}
+
+.world-panel.is-scroll-stand .v1-milestone.is-active,
+.world-panel.is-scroll-stand .srj-tier-card.is-gold,
+.world-panel.is-scroll-stand .srj-jury-card.is-selected {
+  border-left-color: var(--tk-red) !important;
+  background: rgba(255, 73, 53, 0.08) !important;
+}
+
+.world-panel.is-scroll-stand .v1-pill-btn,
+.world-panel.is-scroll-stand .v1-tab,
+.world-panel.is-scroll-stand .srj-btn,
+.world-panel.is-scroll-stand .srj-tier-cta,
+.world-panel.is-scroll-stand .pq-btn,
+.world-panel.is-scroll-stand .pq-team-btn {
+  background: var(--tk-charcoal) !important;
+  border: 1px solid var(--tk-line-strong) !important;
+  border-radius: 0 !important;
+  clip-path: var(--tk-clip-btn);
+  color: var(--tk-ink) !important;
+  font-family: var(--tk-font-display) !important;
+  font-size: 0.92rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+.world-panel.is-scroll-stand .v1-tab.is-active,
+.world-panel.is-scroll-stand .v1-tab[aria-selected='true'],
+.world-panel.is-scroll-stand .srj-btn-primary,
+.world-panel.is-scroll-stand .pq-btn-primary,
+.world-panel.is-scroll-stand .pq-team-btn.is-active {
+  background: var(--tk-red) !important;
+  border-color: var(--tk-red) !important;
+  color: #161616 !important;
+}
+
+.world-panel.is-scroll-stand input,
+.world-panel.is-scroll-stand textarea,
+.world-panel.is-scroll-stand select {
+  background: var(--tk-charcoal) !important;
+  border: 1.5px solid var(--tk-line-strong) !important;
+  border-radius: 0 !important;
+  color: var(--tk-ink) !important;
+  font-family: var(--tk-font-body) !important;
+}
+
+.world-panel.is-scroll-stand input:focus,
+.world-panel.is-scroll-stand textarea:focus,
+.world-panel.is-scroll-stand select:focus {
+  border-color: var(--tk-lime) !important;
+  outline: none !important;
+}
+
+/* Authenticated Organizer Console Overlay — Matte-Black System */
+.admin-console-shell {
+  background: var(--tk-black) !important;
+  border: 1.5px solid var(--tk-line-strong) !important;
+  border-top: 4px solid var(--tk-red) !important;
+  border-radius: 0 !important;
+  clip-path: var(--tk-clip-card);
+  color: var(--tk-ink) !important;
+}
+
+.admin-console-topbar {
+  background: var(--tk-charcoal) !important;
+  border-bottom: 1px solid var(--tk-line) !important;
+}
+
+.admin-console-brand strong {
+  font-family: var(--tk-font-display) !important;
+  font-size: 1.2rem !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase;
+  color: var(--tk-ink) !important;
+}
+
+.admin-close-btn {
+  border-radius: 0 !important;
+  clip-path: var(--tk-clip-btn);
+  background: var(--tk-black) !important;
+  color: var(--tk-ink) !important;
+}
+
+.admin-auth-gate h3 {
+  font-family: var(--tk-font-display) !important;
+  font-size: 2rem !important;
+  font-style: italic;
+  text-transform: uppercase;
+  color: var(--tk-ink) !important;
+}
+
+.admin-auth-form input {
+  background: var(--tk-charcoal) !important;
+  border: 1.5px solid var(--tk-line-strong) !important;
+  border-radius: 0 !important;
+  color: var(--tk-ink) !important;
+}
+
+/* Ultra-Lite 2.5D Fallback in Matte-Black Tokyo Style */
+html.is-ultra-lite .world-panel.is-scroll-stand {
+  background: var(--tk-black) !important;
+  border: 1.5px solid var(--tk-line-strong) !important;
+  border-radius: 0 !important;
+  clip-path: var(--tk-clip-card);
+}

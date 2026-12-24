@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Genesis 1.0 — Shogunate Hackathon</title>
+  <title>Genesis 1.0 — National Hackathon · ₹60,000 Prize Pool</title>
+  <meta name="description" content="Genesis 1.0 — National Level 24-Hour Hackathon at Global Academy of Technology (Dept. of CSE AI & ML) featuring a ₹60,000 prize pool in an interactive 3D Japanese Shogunate Castle." />
   <link rel="icon" type="image/webp" href="/genesis-logo.webp" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,700;1,800&family=Noto+Sans+JP:wght@500;700;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
@@ -49,6 +50,7 @@
       <div class="loader-bar-track">
         <div id="loader-bar-fill" class="loader-bar-fill"></div>
       </div>
+      <button id="loader-skip-btn" type="button" class="loader-skip-btn">Skip Intro →</button>
     </div>
   </div>
 
@@ -59,22 +61,25 @@
     </a>
 
     <nav class="nav-links" aria-label="Primary navigation">
-      <a href="#domains" data-nav-section="domains">Tracks</a>
-      <a href="#prize-pot" data-nav-section="prize-pot">Prizes</a>
-      <a href="#handbook" data-nav-section="handbook">Handbook</a>
-      <a href="#sponsors-hub" data-nav-section="sponsors-hub">Sponsors</a>
-      <a href="#portal-hub" data-nav-section="portal-hub">Portal</a>
+      <a href="#domains" data-nav-section="domains">Dojo</a>
+      <a href="#prize-pot" data-nav-section="prize-pot">Treasury</a>
+      <a href="#handbook" data-nav-section="handbook">Archives</a>
+      <a href="#sponsors-hub" data-nav-section="sponsors-hub">Alliances</a>
+      <a href="#portal-hub" data-nav-section="portal-hub">Keep</a>
     </nav>
 
     <div class="nav-actions">
+      <a href="#registration" data-nav-section="registration" class="nav-register-btn" title="Jump directly to Team Registration">
+        Register
+      </a>
       <button id="quality-toggle" type="button" class="nav-explore is-quality" aria-expanded="false" aria-controls="quality-popover" title="Graphics Quality & Performance Profile">
         GFX · AUTO
       </button>
-      <button id="sound-toggle" type="button" class="nav-explore is-sound is-locked" aria-pressed="true" title="Click to enable/toggle Japanese Koto string sounds">
+      <button id="sound-toggle" type="button" class="nav-explore is-sound is-locked" aria-pressed="true" title="Toggle Japanese Koto & Village Ambience">
         SFX · KOTO
       </button>
-      <button id="explore-toggle" type="button" class="nav-explore" aria-pressed="false" title="Open Shogunate Castle Map Menu">
-        Menu
+      <button id="explore-toggle" type="button" class="nav-explore" aria-pressed="false" title="Open Aerial Shogunate Castle Map">
+        Castle Map
       </button>
     </div>
 
@@ -113,12 +118,47 @@
   <div id="overview-layer" class="overview-layer" hidden>
     <div class="overview-bar">
       <div class="overview-chip">
-        <strong>SHOGUNATE CASTLE OVERVIEW</strong>
-        <span>Tap any landmark card on the map to fly directly to that chapter</span>
+        <strong>SHOGUNATE CASTLE MAP</strong>
+        <span>Select any landmark to fly directly · Visited chapters marked in vermilion</span>
       </div>
-      <button id="overview-exit" type="button" class="btn-vermilion is-sm">Close Overview</button>
+      <div class="overview-bar-right">
+        <div class="overview-compass" aria-hidden="true" title="Castle Keep faces North">
+          <span class="compass-n">N</span>
+          <span class="compass-needle"></span>
+        </div>
+        <button id="overview-exit" type="button" class="btn-vermilion is-sm">Close Map</button>
+      </div>
     </div>
+    <svg id="overview-route-svg" class="overview-route-svg" aria-hidden="true"></svg>
     <div id="overview-cards" class="overview-cards" aria-label="Castle Map Landmarks"></div>
+  </div>
+
+  <!-- Separate Authenticated Organizer Console Route (#admin) -->
+  <div id="admin-console-overlay" class="admin-console-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="admin-gate-title">
+    <div class="admin-console-shell">
+      <div class="admin-console-topbar">
+        <div class="admin-console-brand">
+          <span class="brand-seal">創</span>
+          <div>
+            <strong id="admin-gate-title">Genesis 1.0 · Organizer Operations Console</strong>
+            <small>Authenticated staff portal · QR Check-In, Meal Logs &amp; Round Control</small>
+          </div>
+        </div>
+        <button id="admin-close-btn" type="button" class="admin-close-btn" aria-label="Close Organizer Console">× Close</button>
+      </div>
+      <div id="admin-auth-gate" class="admin-auth-gate">
+        <p class="admin-auth-eyebrow">Restricted Staff Route</p>
+        <h3>Organizer Access Verification</h3>
+        <p class="admin-auth-desc">Enter the Genesis organizer passcode to unlock live QR check-in, meal logs, and team tracking.</p>
+        <form id="admin-auth-form" class="admin-auth-form">
+          <input id="admin-passcode-input" type="password" placeholder="Enter staff passcode" autocomplete="off" required />
+          <button type="submit" class="btn-vermilion">Unlock Console</button>
+        </form>
+        <p id="admin-auth-error" class="admin-auth-error" hidden>Invalid passcode. Demo staff code: <code>GENESIS-ADMIN</code></p>
+        <p class="admin-auth-hint">Demo organizer passcode: <code>GENESIS-ADMIN</code></p>
+      </div>
+      <div id="admin-console-mount" class="admin-console-mount" hidden></div>
+    </div>
   </div>
 
   <div id="scroll-track" aria-hidden="true"></div>
@@ -126,23 +166,37 @@
   <main id="world-source">
     <section id="hero" class="hero" data-cam-section="hero">
       <div class="hero-editorial">
-        <img class="logo" src="/genesis-logo.webp" alt="Genesis 1.0" />
+        <span class="hero-eyebrow">National Level Hackathon · Global Academy of Technology</span>
+        <img class="logo" src="/genesis-logo.webp" alt="Genesis 1.0 National Hackathon" />
         <p class="tag">Where ideas awaken and build the future</p>
-        <div class="cta">
-          <a class="btn-vermilion" href="#registration" data-nav-section="registration">Registration opening soon</a>
-          <a class="btn-editorial-link" href="#sponsors" data-nav-section="sponsors">Partner with us</a>
+        <div class="hero-meta-strip" aria-label="Event details">
+          <span><strong>₹60,000</strong> Prize Pool</span>
+          <i aria-hidden="true">·</i>
+          <span><strong>24-Hour</strong> Build Sprint</span>
+          <i aria-hidden="true">·</i>
+          <span><strong>Dept. of CSE (AI &amp; ML)</strong></span>
         </div>
-        <a class="scroll" href="#domains" data-nav-section="domains">Scroll to enter</a>
+        <div id="hero-countdown" class="hero-countdown" aria-live="polite">
+          <span class="hc-dot" aria-hidden="true"></span>
+          <span class="hc-label">Dates TBA · Registration Opening Soon</span>
+        </div>
+        <div class="cta">
+          <div class="cta-primary-row">
+            <a class="btn-vermilion" href="#registration" data-nav-section="registration">Register Your Team</a>
+            <button id="hero-enter-castle-btn" type="button" class="btn-castle-outline">Explore the Castle →</button>
+          </div>
+          <a class="btn-editorial-link" href="#sponsors" data-nav-section="sponsors">Partner With Us</a>
+        </div>
       </div>
     </section>
 
     <section id="prize-pot" class="prize-pot-sec" data-cam-section="prize-pot">
       <div class="pot-jackpot-plaque">
         <div id="pot-counter" class="pot-counter" aria-live="polite">₹0</div>
-        <p class="pot-sub">Total prize pool</p>
+        <p class="pot-sub">Official Prize Pool</p>
         <div class="pot-actions">
-          <button id="pot-replay-btn" type="button" class="pot-ghost-btn">Replay</button>
-          <button id="treasury-open-prizes-btn" type="button" class="pot-ghost-btn is-accent">Prize breakdown</button>
+          <button id="pot-replay-btn" type="button" class="pot-ghost-btn">Replay Reveal</button>
+          <button id="treasury-open-prizes-btn" type="button" class="pot-ghost-btn is-accent">Prize Breakdown</button>
         </div>
       </div>
     </section>
@@ -158,7 +212,8 @@
   </main>
 
   <footer class="site-footer">
-    GENESIS 1.0 · SHOGUNATE EDITION
+    <span>GENESIS 1.0 · SHOGUNATE EDITION · ₹60,000 PRIZE POOL</span>
+    <a href="#admin" id="footer-admin-link" class="footer-admin-link">Organizer Console</a>
   </footer>
 
   <script type="module" src="/src/main.js"></script>

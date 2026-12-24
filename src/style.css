@@ -47,7 +47,7 @@ html.no-webgl body {
   overflow-y: auto;
 }
 
-/* ---- Cinematic Waiting Screen (Sunlit Japanese Washi Folio from First Paint — ZERO Dark Flash!) ---- */
+/* ---- Cinematic Waiting Screen (Matte-Black Modern Tokyo Poster from First Paint — ZERO Flash!) ---- */
 #loader.intro-loader {
   position: fixed;
   inset: 0;
@@ -56,10 +56,8 @@ html.no-webgl body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(ellipse at 50% 42%, rgba(251, 246, 236, 0.95) 0%, rgba(238, 226, 203, 0.98) 100%),
-    url('/textures/washi_real_3.webp') center / cover no-repeat;
-  color: #1c1714;
+  background: #161616;
+  color: #f0e9dc;
   transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.85s ease;
 }
 #loader.intro-loader.done {

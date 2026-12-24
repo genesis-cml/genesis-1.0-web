@@ -90,43 +90,162 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
 
   const texLoader = new THREE.TextureLoader();
 
-  // ---- 1. Real Crisp $100 Bill Textures (from user's DOLLARS MONEY.zip) ----
-  const billFrontTex = texLoader.load('/textures/bill_front.webp');
-  billFrontTex.colorSpace = THREE.SRGBColorSpace;
-  billFrontTex.anisotropy = isMobile ? 2 : 4;
+  // ---- 1. Stylized Indian Rupee / Genesis ₹500 Banknote Textures (Replaces US Dollars!) ----
+  function createIndianRupeeTexture(isBack = false) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    const bg = ctx.createLinearGradient(0, 0, 512, 256);
+    bg.addColorStop(0.0, isBack ? '#d4ccb8' : '#dcd5c3');
+    bg.addColorStop(0.45, isBack ? '#c7bfab' : '#cfc7b2');
+    bg.addColorStop(1.0, isBack ? '#b9b29c' : '#c2baa4');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 256);
 
-  const billBackTex = texLoader.load('/textures/bill_back.webp');
-  billBackTex.colorSpace = THREE.SRGBColorSpace;
-  billBackTex.anisotropy = isMobile ? 2 : 4;
+    ctx.strokeStyle = 'rgba(72, 86, 68, 0.24)';
+    ctx.lineWidth = 2;
+    for (let x = 16; x < 496; x += 22) {
+      ctx.beginPath();
+      ctx.moveTo(x, 12);
+      ctx.quadraticCurveTo(x + 11, 128, x, 244);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = '#4a5744';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(12, 12, 488, 232);
+    ctx.strokeStyle = '#b48a38';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(20, 20, 472, 216);
+
+    ctx.fillStyle = 'rgba(180, 138, 56, 0.55)';
+    ctx.fillRect(318, 12, 7, 232);
+
+    ctx.fillStyle = 'rgba(248, 242, 228, 0.88)';
+    ctx.beginPath();
+    ctx.arc(256, 128, 72, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#9c7228';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = '#364432';
+    ctx.font = 'bold 46px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(isBack ? '創' : '₹500', 256, 120);
+
+    ctx.fillStyle = '#8c2d22';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText('GENESIS TREASURY', 256, 162);
+
+    ctx.fillStyle = '#2d3a2a';
+    ctx.font = 'bold 30px Georgia, serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('₹500', 34, 48);
+    ctx.fillText('₹500', 34, 212);
+    ctx.textAlign = 'right';
+    ctx.fillText('₹500', 478, 48);
+    ctx.fillText('₹500', 478, 212);
+
+    ctx.fillStyle = 'rgba(181, 50, 38, 0.85)';
+    ctx.fillRect(216, 0, 80, 256);
+    ctx.strokeStyle = '#f2d084';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(218, 2, 76, 252);
+    ctx.fillStyle = '#fbf3de';
+    ctx.font = 'bold 20px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('₹500', 256, 118);
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('GENESIS', 256, 142);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = isMobile ? 2 : 4;
+    return tex;
+  }
+
+  const billFrontTex = createIndianRupeeTexture(false);
+  const billBackTex = createIndianRupeeTexture(true);
 
   const stackSidesTex = texLoader.load('/textures/stack_sides.webp');
   stackSidesTex.colorSpace = THREE.SRGBColorSpace;
   stackSidesTex.anisotropy = isMobile ? 2 : 4;
 
-  // ---- 2. Wide, Open-Top Pure Frameless Crystal Glass Tank + Bottom Limestone Slab ----
+  // ---- 2. Traditional Dark Japanese Cedar Wooden Pedestal with Gold Trim, Genesis Crest & Soft Golden Glow ----
   const basePlinth = new THREE.Mesh(
-    new THREE.BoxGeometry(5.26, 0.09, 3.46),
+    new THREE.BoxGeometry(5.38, 0.14, 3.58),
     applyPotScanShader(
-      new THREE.MeshStandardMaterial({ color: 0x3b3026, roughness: 0.45, metalness: 0.25 }),
+      new THREE.MeshStandardMaterial({ color: 0x2c1b12, roughness: 0.44, metalness: 0.18 }),
       'plinth'
     )
   );
-  basePlinth.position.y = 0.045;
+  basePlinth.position.y = 0.07;
   basePlinth.receiveShadow = true;
   basePlinth.castShadow = true;
   group.add(basePlinth);
 
   const stoneSlab = new THREE.Mesh(
-    new THREE.BoxGeometry(5.02, 0.16, 3.22),
+    new THREE.BoxGeometry(5.06, 0.22, 3.26),
     applyPotScanShader(
-      new THREE.MeshStandardMaterial({ color: 0xe2d7c3, roughness: 0.52, metalness: 0.06 }),
+      new THREE.MeshStandardMaterial({ color: 0x3b2418, roughness: 0.48, metalness: 0.12 }),
       'slab'
     )
   );
-  stoneSlab.position.y = 0.16;
+  stoneSlab.position.y = 0.23;
   stoneSlab.receiveShadow = true;
   stoneSlab.castShadow = true;
   group.add(stoneSlab);
+
+  // Subtle burnished antique gold molding trim around the dark cedar pedestal
+  const goldTrimMat = applyPotScanShader(
+    new THREE.MeshStandardMaterial({ color: 0xd4a44a, roughness: 0.32, metalness: 0.72, emissive: 0x422a08, emissiveIntensity: 0.3 }),
+    'gold_trim'
+  );
+  const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(5.12, 0.035, 3.32), goldTrimMat);
+  goldTrim.position.y = 0.345;
+  group.add(goldTrim);
+
+  // Engraved circular Gold Genesis Crest medallion on front face of pedestal
+  const crestCanvas = document.createElement('canvas');
+  crestCanvas.width = 128;
+  crestCanvas.height = 128;
+  const cc = crestCanvas.getContext('2d');
+  cc.fillStyle = '#3b2418';
+  cc.beginPath();
+  cc.arc(64, 64, 60, 0, Math.PI * 2);
+  cc.fill();
+  cc.strokeStyle = '#e8c16d';
+  cc.lineWidth = 6;
+  cc.stroke();
+  cc.fillStyle = '#f5d88e';
+  cc.font = 'bold 62px Georgia, serif';
+  cc.textAlign = 'center';
+  cc.textBaseline = 'middle';
+  cc.fillText('創', 64, 66);
+  const crestTex = new THREE.CanvasTexture(crestCanvas);
+  crestTex.colorSpace = THREE.SRGBColorSpace;
+  const crestMesh = new THREE.Mesh(
+    new THREE.CircleGeometry(0.11, 20),
+    applyPotScanShader(new THREE.MeshStandardMaterial({ map: crestTex, roughness: 0.35, metalness: 0.5 }), 'crest')
+  );
+  crestMesh.position.set(0, 0.23, 1.645);
+  group.add(crestMesh);
+
+  // Soft golden under-glow halo beneath the glass vault
+  const underGlowMat = new THREE.MeshBasicMaterial({
+    color: 0xffd278,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const underGlow = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 4.0), underGlowMat);
+  underGlow.rotation.x = -Math.PI * 0.5;
+  underGlow.position.y = 0.025;
+  group.add(underGlow);
 
   // Pure Frameless Crystal-Clear Open-Top Glass Walls (ZERO wooden/metal corner posts!)
   const glassMat = applyPotScanShader(
@@ -388,8 +507,40 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
   looseInstanced.instanceMatrix.needsUpdate = true;
   const dummy = new THREE.Object3D();
 
+  // ---- 4b. Restrained Golden Particle Burst upon reaching ₹60,000! ----
+  const burstCount = isMobile ? 36 : 64;
+  const burstGeo = new THREE.PlaneGeometry(0.11, 0.11);
+  const burstMat = new THREE.MeshBasicMaterial({
+    color: 0xffe08a,
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+  const burstInst = new THREE.InstancedMesh(burstGeo, burstMat, burstCount);
+  burstInst.frustumCulled = false;
+  burstInst.renderOrder = 9;
+  const burstMeta = [];
+  for (let i = 0; i < burstCount; i++) {
+    burstMeta.push({
+      x: (rand() - 0.5) * 4.4,
+      y: 2.55 + rand() * 0.4,
+      z: (rand() - 0.5) * 2.5,
+      vx: (rand() - 0.5) * 1.4,
+      vy: 1.4 + rand() * 2.1,
+      vz: (rand() - 0.5) * 1.1,
+      rot: rand() * Math.PI * 2,
+    });
+    burstInst.setMatrixAt(i, zeroMat);
+  }
+  burstInst.instanceMatrix.needsUpdate = true;
+  group.add(burstInst);
+
   // ---- 5. Assassin's Creed Scan Appearance/Disappearance + Slow-Mo -> Rapid Avalanche Controller ----
   let isActive = false;
+  let hasPlayedOnce = false;
+  let burstElapsed = -1;
   let scanProgress = 0; // 0 = dematerialized, 1 = fully materialized via AC scan wave!
   let pourWallElapsed = 0;
   let simTime = 0;
@@ -408,6 +559,8 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
     hasTouchedCube = false;
     touchSimTime = 0;
     counterAlpha = 0;
+    burstElapsed = -1;
+    burstMat.opacity = 0;
     isFinished = false;
     lastRenderedSimTime = -1;
     if (stackInstanced) {
@@ -419,7 +572,10 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
   }
 
   function setActive(active) {
-    if (active && !isActive) resetRain();
+    // Auto-play once on first visit; on subsequent visits keep vault filled & let user click Replay!
+    if (active && !isActive && !hasPlayedOnce) {
+      resetRain();
+    }
     isActive = active;
   }
 
@@ -509,13 +665,37 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
 
         if (simTime >= physDuration) {
           isFinished = true;
+          hasPlayedOnce = true;
           hasTouchedCube = true;
           counterAlpha = 1;
           fillProgress = 1.0;
+          if (burstElapsed < 0) burstElapsed = 0;
         }
       } else {
         counterAlpha = 1;
         fillProgress = 1.0;
+      }
+
+      // Animate restrained golden particle burst on ₹60,000 completion
+      if (burstElapsed >= 0 && burstElapsed < 1.9) {
+        burstElapsed += dt;
+        const bp = burstElapsed / 1.9;
+        burstMat.opacity = Math.sin(bp * Math.PI) * 0.78;
+        for (let i = 0; i < burstCount; i++) {
+          const b = burstMeta[i];
+          dummy.position.set(
+            b.x + b.vx * burstElapsed,
+            b.y + b.vy * burstElapsed - 0.55 * burstElapsed * burstElapsed,
+            b.z + b.vz * burstElapsed
+          );
+          dummy.rotation.set(b.rot + burstElapsed * 2.5, b.rot + burstElapsed * 3.1, 0);
+          dummy.scale.setScalar(1.0 - bp * 0.6);
+          dummy.updateMatrix();
+          burstInst.setMatrixAt(i, dummy.matrix);
+        }
+        burstInst.instanceMatrix.needsUpdate = true;
+      } else if (burstElapsed >= 1.9) {
+        burstMat.opacity = 0;
       }
 
       if (Math.abs(simTime - lastRenderedSimTime) > 0.0004) {

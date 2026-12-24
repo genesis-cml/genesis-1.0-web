@@ -133,129 +133,103 @@ function createScrollStandTextures(maxAnisotropy = 4) {
   stoneTex.wrapT = THREE.RepeatWrapping;
   stoneTex.anisotropy = maxAnisotropy;
 
-  // 3. Ivory Washi Parchment with Traditional Japanese Geometric Corner Fretwork (1024x1024)
+  // 3. Premium Matte-Black Streetwear Parchment / Woven Banner Texture (1024x1024, Non-Glossy!)
   const paperCanvas = document.createElement('canvas');
   paperCanvas.width = 1024;
   paperCanvas.height = 1024;
   const pCtx = paperCanvas.getContext('2d');
   const rngP = mulberry32(9917);
 
-  // Warm ivory washi base with soft aged perimeter vignette
-  const baseGrad = pCtx.createRadialGradient(512, 512, 160, 512, 512, 740);
-  baseGrad.addColorStop(0.0, '#fbf1dc');
-  baseGrad.addColorStop(0.68, '#f4e3c1');
-  baseGrad.addColorStop(1.0, '#e3cb9e');
-  pCtx.fillStyle = baseGrad;
+  // Deep matte charcoal-black base (#161616) with subtle organic fabric/paper tonal variation
+  pCtx.fillStyle = '#161616';
   pCtx.fillRect(0, 0, 1024, 1024);
 
-  // Soft watercolor paper clouding
-  for (let i = 0; i < 85; i++) {
+  // Subtle organic matte fabric/paper clouding (keeps it tactile, NOT a flat digital LCD screen!)
+  for (let i = 0; i < 95; i++) {
     const x = rngP() * 1024;
     const y = rngP() * 1024;
-    const rx = 50 + rngP() * 140;
-    const ry = 40 + rngP() * 120;
+    const rx = 55 + rngP() * 150;
+    const ry = 45 + rngP() * 130;
     pCtx.fillStyle =
       rngP() < 0.55
-        ? `rgba(218, 185, 134, ${(0.04 + rngP() * 0.06).toFixed(3)})`
-        : `rgba(255, 250, 238, ${(0.05 + rngP() * 0.07).toFixed(3)})`;
+        ? `rgba(38, 36, 34, ${(0.12 + rngP() * 0.14).toFixed(3)})`
+        : `rgba(10, 10, 10, ${(0.14 + rngP() * 0.16).toFixed(3)})`;
     pCtx.beginPath();
     pCtx.ellipse(x, y, rx, ry, rngP() * Math.PI, 0, Math.PI * 2);
     pCtx.fill();
   }
 
-  // Organic mulberry kozo paper fibers
-  for (let i = 0; i < 620; i++) {
+  // Fine woven mulberry/cotton paper fibers & screen-print speckle grain
+  for (let i = 0; i < 820; i++) {
     const x = rngP() * 1024;
     const y = rngP() * 1024;
-    const len = 10 + rngP() * 34;
+    const len = 8 + rngP() * 28;
     const ang = rngP() * Math.PI * 2;
     pCtx.strokeStyle =
       rngP() < 0.65
-        ? `rgba(170, 136, 92, ${(0.07 + rngP() * 0.09).toFixed(3)})`
-        : `rgba(255, 252, 242, ${(0.12 + rngP() * 0.14).toFixed(3)})`;
-    pCtx.lineWidth = 0.8 + rngP() * 1.4;
+        ? `rgba(240, 233, 220, ${(0.025 + rngP() * 0.032).toFixed(3)})`
+        : `rgba(6, 6, 6, ${(0.18 + rngP() * 0.18).toFixed(3)})`;
+    pCtx.lineWidth = 0.7 + rngP() * 1.1;
     pCtx.beginPath();
     pCtx.moveTo(x, y);
-    pCtx.quadraticCurveTo(
-      x + Math.cos(ang + 0.35) * len * 0.5,
-      y + Math.sin(ang + 0.35) * len * 0.5,
-      x + Math.cos(ang) * len,
-      y + Math.sin(ang) * len
-    );
+    pCtx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
     pCtx.stroke();
   }
 
-  // Subtle gold-leaf flecks along edges
-  for (let i = 0; i < 70; i++) {
-    const gx = rngP() * 1024;
-    const gy = rngP() * 1024;
-    pCtx.fillStyle = `rgba(196, 150, 68, ${(0.14 + rngP() * 0.18).toFixed(3)})`;
-    pCtx.fillRect(gx, gy, 2 + rngP() * 3.5, 2 + rngP() * 3.5);
+  // Subtle top-right Tokyo rising-sun halftone dot screen-print accent (very restrained)
+  pCtx.fillStyle = 'rgba(255, 73, 53, 0.10)';
+  const sunCx = 875;
+  const sunCy = 155;
+  for (let gy = 48; gy < 310; gy += 16) {
+    for (let gx = 710; gx < 984; gx += 16) {
+      const dist = Math.hypot(gx - sunCx, gy - sunCy);
+      if (dist < 145) {
+        const r = Math.max(1.2, (1 - dist / 145) * 4.8);
+        pCtx.beginPath();
+        pCtx.arc(gx, gy, r, 0, Math.PI * 2);
+        pCtx.fill();
+      }
+    }
   }
 
-  // Traditional Japanese geometric corner fretwork border (exact match to reference!)
-  const m = 36; // outer border margin
-  const c = 42; // corner fretwork size
-  const step = 16;
-  pCtx.strokeStyle = 'rgba(130, 96, 58, 0.72)';
-  pCtx.lineWidth = 3.2;
-  pCtx.lineJoin = 'miter';
+  // Modern Tokyo streetwear editorial border + precision graphic registration corner marks
+  const m = 34;
+  const c = 38;
+  pCtx.strokeStyle = 'rgba(240, 233, 220, 0.18)';
+  pCtx.lineWidth = 2.0;
+  pCtx.strokeRect(m, m, 1024 - m * 2, 1024 - m * 2);
 
-  // Main inner border connecting the 4 corners
-  pCtx.beginPath();
-  pCtx.moveTo(m + c, m);
-  pCtx.lineTo(1024 - m - c, m);
-  pCtx.moveTo(m + c, 1024 - m);
-  pCtx.lineTo(1024 - m - c, 1024 - m);
-  pCtx.moveTo(m, m + c);
-  pCtx.lineTo(m, 1024 - m - c);
-  pCtx.moveTo(1024 - m, m + c);
-  pCtx.lineTo(1024 - m, 1024 - m - c);
-  pCtx.stroke();
-
-  // Delicate secondary outer hairline
-  pCtx.strokeStyle = 'rgba(130, 96, 58, 0.30)';
-  pCtx.lineWidth = 1.6;
-  pCtx.strokeRect(m - 8, m - 8, 1024 - (m - 8) * 2, 1024 - (m - 8) * 2);
-
-  // Interlocking Japanese corner fretwork motifs at all 4 corners
-  pCtx.strokeStyle = 'rgba(130, 96, 58, 0.76)';
-  pCtx.lineWidth = 3.2;
-  const drawCornerFret = (cx, cy, sx, sy) => {
+  // Crisp Tokyo Red & Warm Off-White corner brackets
+  pCtx.lineWidth = 3.6;
+  const drawCornerMark = (cx, cy, sx, sy, col) => {
     pCtx.save();
     pCtx.translate(cx, cy);
     pCtx.scale(sx, sy);
+    pCtx.strokeStyle = col;
     pCtx.beginPath();
-    pCtx.moveTo(c, 0);
+    pCtx.moveTo(0, c);
     pCtx.lineTo(0, 0);
-    pCtx.lineTo(0, c);
-    pCtx.moveTo(c, 0);
-    pCtx.lineTo(c, step * 1.45);
-    pCtx.lineTo(step * 0.75, step * 1.45);
-    pCtx.lineTo(step * 0.75, step * 0.75);
-    pCtx.lineTo(step * 1.45, step * 0.75);
-    pCtx.lineTo(step * 1.45, c);
-    pCtx.lineTo(0, c);
+    pCtx.lineTo(c, 0);
     pCtx.stroke();
     pCtx.restore();
   };
-  drawCornerFret(m, m, 1, 1);
-  drawCornerFret(1024 - m, m, -1, 1);
-  drawCornerFret(m, 1024 - m, 1, -1);
-  drawCornerFret(1024 - m, 1024 - m, -1, -1);
+  drawCornerMark(m - 2, m - 2, 1, 1, '#ff4935');
+  drawCornerMark(1024 - m + 2, m - 2, -1, 1, 'rgba(240, 233, 220, 0.72)');
+  drawCornerMark(m - 2, 1024 - m + 2, 1, -1, 'rgba(240, 233, 220, 0.72)');
+  drawCornerMark(1024 - m + 2, 1024 - m + 2, -1, -1, '#dfff00');
 
-  // Subtle top & bottom shadow where the paper meets the wooden rollers
-  const topRollShadow = pCtx.createLinearGradient(0, 0, 0, 48);
-  topRollShadow.addColorStop(0, 'rgba(68, 42, 18, 0.24)');
-  topRollShadow.addColorStop(1, 'rgba(68, 42, 18, 0.0)');
+  // Subtle top & bottom shadow where the black cloth/paper meets the darkened wooden rollers
+  const topRollShadow = pCtx.createLinearGradient(0, 0, 0, 52);
+  topRollShadow.addColorStop(0, 'rgba(0, 0, 0, 0.58)');
+  topRollShadow.addColorStop(1, 'rgba(0, 0, 0, 0.0)');
   pCtx.fillStyle = topRollShadow;
-  pCtx.fillRect(0, 0, 1024, 48);
+  pCtx.fillRect(0, 0, 1024, 52);
 
-  const botRollShadow = pCtx.createLinearGradient(0, 984, 0, 1024);
-  botRollShadow.addColorStop(0, 'rgba(68, 42, 18, 0.0)');
-  botRollShadow.addColorStop(1, 'rgba(68, 42, 18, 0.20)');
+  const botRollShadow = pCtx.createLinearGradient(0, 976, 0, 1024);
+  botRollShadow.addColorStop(0, 'rgba(0, 0, 0, 0.0)');
+  botRollShadow.addColorStop(1, 'rgba(0, 0, 0, 0.45)');
   pCtx.fillStyle = botRollShadow;
-  pCtx.fillRect(0, 984, 1024, 40);
+  pCtx.fillRect(0, 976, 1024, 48);
 
   const paperTex = new THREE.CanvasTexture(paperCanvas);
   paperTex.colorSpace = THREE.SRGBColorSpace;
@@ -263,15 +237,15 @@ function createScrollStandTextures(maxAnisotropy = 4) {
   paperTex.wrapT = THREE.ClampToEdgeWrapping;
   paperTex.anisotropy = maxAnisotropy;
 
-  // 4. Plain warm rolled parchment texture for the upper cylindrical roll (no corner fretwork)
+  // 4. Matte-Black rolled parchment texture for the upper cylindrical roll
   const rollPaperCanvas = document.createElement('canvas');
   rollPaperCanvas.width = 256;
   rollPaperCanvas.height = 256;
   const rCtx = rollPaperCanvas.getContext('2d');
-  rCtx.fillStyle = '#f2dfc0';
+  rCtx.fillStyle = '#1b1a19';
   rCtx.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 160; i++) {
-    rCtx.fillStyle = i % 2 === 0 ? 'rgba(182, 146, 98, 0.14)' : 'rgba(255, 250, 236, 0.16)';
+    rCtx.fillStyle = i % 2 === 0 ? 'rgba(240, 233, 220, 0.045)' : 'rgba(6, 6, 6, 0.24)';
     rCtx.fillRect(0, (i / 160) * 256, 256, 1.5);
   }
   const rollPaperTex = new THREE.CanvasTexture(rollPaperCanvas);
@@ -304,6 +278,7 @@ function createSingleScrollStand({
   paperHeight,
   groundLocalY,
   mountStyle = 'pillar',
+  structure = 'makimono',
 }) {
   const root = new THREE.Group();
   root.name = `scroll_stand_${id}`;
@@ -329,10 +304,59 @@ function createSingleScrollStand({
   const pillarTotalH = Math.max(2.2, pillarTopY - pillarBotY);
 
   const frameGroup = new THREE.Group();
-  frameGroup.name = mountStyle === 'beam' ? 'mounted_horizontal_beam' : 'wooden_stand';
+  frameGroup.name = `japanese_structure_${structure}`;
+  let keepDoorL = null;
+  let keepDoorR = null;
 
-  if (mountStyle === 'beam') {
-    // ---- Architectural Wide Horizontal Timber Bar with Grounded/Anchored Side Brackets (Zero Floating!) ----
+  if (structure === 'kosatsuba') {
+    // ---- KOSATSUBA (Traditional Edo Roofed Wooden Edict Noticeboard for Imperial Archives!) ----
+    const postOffsetX = halfW + pillarW * 1.18;
+    const stoneGeo = new THREE.CylinderGeometry(pillarW * 0.82, pillarW * 1.18, stoneH, 4, 1);
+    stoneGeo.rotateY(Math.PI * 0.25);
+    const pillarGeo = new THREE.BoxGeometry(pillarW * 0.92, pillarTotalH, pillarW * 0.92);
+
+    [-postOffsetX, postOffsetX].forEach((px) => {
+      const st = new THREE.Mesh(stoneGeo, materials.stone);
+      st.position.set(px, groundLocalY + stoneH * 0.5, 0);
+      st.castShadow = true;
+      st.receiveShadow = true;
+      frameGroup.add(st);
+
+      const post = new THREE.Mesh(pillarGeo, materials.wood);
+      post.position.set(px, pillarBotY + pillarTotalH * 0.5, 0);
+      post.castShadow = true;
+      post.receiveShadow = true;
+      frameGroup.add(post);
+    });
+
+    // Horizontal lintel beam spanning twin posts
+    const beamLen = postOffsetX * 2 + pillarW * 1.3;
+    const beamMesh = new THREE.Mesh(new THREE.BoxGeometry(beamLen, beamH, beamD), materials.wood);
+    beamMesh.position.set(0, beamCenterY, 0);
+    beamMesh.castShadow = true;
+    frameGroup.add(beamMesh);
+
+    // Pitched dark-kawara gable roof eaves sheltering the Imperial Archives scroll!
+    const roofSpan = beamLen + 0.65;
+    const roofSlopeGeo = new THREE.BoxGeometry(roofSpan, 0.14, 1.05);
+    const roofFront = new THREE.Mesh(roofSlopeGeo, materials.roofTile);
+    roofFront.position.set(0, beamCenterY + beamH * 1.02, 0.42);
+    roofFront.rotation.x = 0.42;
+    roofFront.castShadow = true;
+    frameGroup.add(roofFront);
+
+    const roofBack = new THREE.Mesh(roofSlopeGeo, materials.roofTile);
+    roofBack.position.set(0, beamCenterY + beamH * 1.02, -0.42);
+    roofBack.rotation.x = -0.42;
+    roofBack.castShadow = true;
+    frameGroup.add(roofBack);
+
+    // Ornate roof ridge beam with gold finials
+    const ridgeMesh = new THREE.Mesh(new THREE.BoxGeometry(roofSpan + 0.16, 0.20, 0.22), materials.woodDark);
+    ridgeMesh.position.set(0, beamCenterY + beamH * 1.48, 0);
+    frameGroup.add(ridgeMesh);
+  } else if (mountStyle === 'beam') {
+    // ---- Architectural Wide Horizontal Timber Bar (Hall of Alliances Ema Beam OR Shogun's Keep Doors!) ----
     const barHalfSpan = halfW + pillarW * 1.45;
     const beamLen = barHalfSpan * 2.0;
     const beamGeo = new THREE.BoxGeometry(beamLen, beamH, beamD);
@@ -342,14 +366,13 @@ function createSingleScrollStand({
     beamMesh.receiveShadow = true;
     frameGroup.add(beamMesh);
 
-    // Decorative beveled timber end-caps + iron end-collars + twin rear mounting arms that anchor back into the structure!
     const tipGeo = new THREE.BoxGeometry(pillarW * 0.28, beamH * 0.92, beamD * 0.92);
     const collarGeo = new THREE.BoxGeometry(pillarW * 0.36, beamH * 1.14, beamD * 1.14);
     const anchorArmGeo = new THREE.BoxGeometry(pillarW * 0.52, beamH * 0.72, 2.8);
     const wallPlateGeo = new THREE.BoxGeometry(pillarW * 0.92, beamH * 1.65, 0.18);
 
     [-1, 1].forEach((side) => {
-      const tip = new THREE.Mesh(tipGeo, materials.woodDark);
+      const tip = new THREE.Mesh(tipGeo, materials.gold);
       tip.position.set(side * (barHalfSpan + pillarW * 0.12), beamCenterY, 0);
       frameGroup.add(tip);
 
@@ -357,19 +380,54 @@ function createSingleScrollStand({
       collar.position.set(side * (barHalfSpan - pillarW * 0.35), beamCenterY, 0);
       frameGroup.add(collar);
 
-      // Sturdy horizontal timber tie-beam extending backward (-Z) into the temple/castle pillars so it NEVER floats!
       const anchorArm = new THREE.Mesh(anchorArmGeo, materials.woodDark);
       anchorArm.position.set(side * (barHalfSpan - pillarW * 0.45), beamCenterY, -1.4);
       anchorArm.castShadow = true;
       frameGroup.add(anchorArm);
 
-      // Forged iron mounting plate at the rear anchor
       const plate = new THREE.Mesh(wallPlateGeo, materials.iron);
       plate.position.set(side * (barHalfSpan - pillarW * 0.45), beamCenterY, -2.75);
       frameGroup.add(plate);
+
+      // Hall of Alliances: flanking wooden Ema votive plaques hanging from the lintel ends!
+      if (structure === 'ema-beam') {
+        const emaGeo = new THREE.BoxGeometry(0.42, 0.30, 0.05);
+        const emaMesh = new THREE.Mesh(emaGeo, materials.wood);
+        emaMesh.position.set(side * (barHalfSpan - pillarW * 0.52), beamCenterY - beamH * 1.35, 0.08);
+        emaMesh.rotation.z = side * 0.08;
+        frameGroup.add(emaMesh);
+      }
     });
+
+    // Shogun's Keep: Twin sliding Japanese Shoji/Cedar Ceremonial Keep Doors that part open on arrival!
+    if (structure === 'keep-doors') {
+      const doorW = halfW * 1.01;
+      const doorH = paperHeight + 0.16;
+      const buildKeepDoor = (side) => {
+        const dGrp = new THREE.Group();
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.09), materials.woodDark);
+        panel.castShadow = true;
+        dGrp.add(panel);
+        // Subtle gold lacquer frame rails & handle pull
+        const railTop = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.92, 0.06, 0.11), materials.gold);
+        railTop.position.y = doorH * 0.42;
+        dGrp.add(railTop);
+        const railBot = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.92, 0.06, 0.11), materials.gold);
+        railBot.position.y = -doorH * 0.42;
+        dGrp.add(railBot);
+        const pull = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.13, 12), materials.gold);
+        pull.rotation.x = Math.PI * 0.5;
+        pull.position.set(-side * (doorW * 0.36), 0, 0.01);
+        dGrp.add(pull);
+        dGrp.position.set(side * (doorW * 0.5), 0, 0.14);
+        return dGrp;
+      };
+      keepDoorL = buildKeepDoor(-1);
+      keepDoorR = buildKeepDoor(1);
+      frameGroup.add(keepDoorL, keepDoorR);
+    }
   } else {
-    // ---- 1. Stone Foundation Plinth ----
+    // ---- MAKIMONO (Inverted L-Shaped Cedar Stand + Stone Foundation + Vermilion Tassels for Dojo!) ----
     const stoneGroup = new THREE.Group();
     stoneGroup.name = 'stone_foundation';
     const stoneGeo = new THREE.CylinderGeometry(pillarW * 0.88, pillarW * 1.24, stoneH, 4, 1);
@@ -386,7 +444,6 @@ function createSingleScrollStand({
     stoneGroup.add(stoneCollar);
     root.add(stoneGroup);
 
-    // ---- 2. Inverted L-Shaped Wooden Stand (Pillar + Cap + Cantilever Beam + Diagonal Brace) ----
     const pillarGeo = new THREE.BoxGeometry(pillarW, pillarTotalH, pillarW);
     const pillarMesh = new THREE.Mesh(pillarGeo, materials.wood);
     pillarMesh.position.set(pillarX, pillarBotY + pillarTotalH * 0.5, 0);
@@ -410,7 +467,7 @@ function createSingleScrollStand({
     frameGroup.add(beamMesh);
 
     const tipGeo = new THREE.BoxGeometry(pillarW * 0.22, beamH * 0.84, beamD * 0.84);
-    const tipMesh = new THREE.Mesh(tipGeo, materials.woodDark);
+    const tipMesh = new THREE.Mesh(tipGeo, materials.gold);
     tipMesh.position.set(beamRightX + pillarW * 0.08, beamCenterY, 0);
     frameGroup.add(tipMesh);
 
@@ -427,6 +484,12 @@ function createSingleScrollStand({
     braceMesh.rotation.z = Math.PI * 0.25;
     braceMesh.castShadow = true;
     frameGroup.add(braceMesh);
+
+    // Vermilion silk tassel accents hanging from the right cantilever tip
+    const tasselGeo = new THREE.CylinderGeometry(0.03, 0.055, 0.36, 8);
+    const tasselMesh = new THREE.Mesh(tasselGeo, materials.vermilion);
+    tasselMesh.position.set(beamRightX - 0.06, beamCenterY - beamH * 0.9, 0);
+    frameGroup.add(tasselMesh);
   }
 
   // Forged Iron Hanging Straps (2 brackets wrapping over the cantilever beam down to the roller)
@@ -635,6 +698,19 @@ function createSingleScrollStand({
     bottomRodGroup.position.y = p < 0.01 ? retractedY : THREE.MathUtils.lerp(retractedY, openBotY, Math.min(1, p / 0.06));
     bottomRodGroup.position.z = inertiaSwing + (reducedMotion ? 0 : Math.sin(timeSec * 1.35) * 0.008 * p);
     bottomRodGroup.rotation.x = inertiaSwing * 0.9;
+
+    // 5. Shogun's Keep Ceremonial Sliding Doors: part open left & right smoothly as the Keep invitation reveals!
+    if (keepDoorL && keepDoorR) {
+      const doorSlide = THREE.MathUtils.clamp(p * 1.15, 0, 1);
+      const slideEase = doorSlide * doorSlide * (3 - 2 * doorSlide);
+      const baseHalf = halfW * 0.505;
+      const slideDist = halfW * 1.04;
+      keepDoorL.position.x = -(baseHalf + slideEase * slideDist);
+      keepDoorR.position.x = baseHalf + slideEase * slideDist;
+      const showDoors = p > 0.01 && fAlpha > 0.02 && slideEase < 0.99;
+      keepDoorL.visible = showDoors || p <= 0.01;
+      keepDoorR.visible = showDoors || p <= 0.01;
+    }
   }
 
   // Initialize cleanly in RETRACTED state
@@ -716,22 +792,49 @@ export function buildScrollStandSystem(standConfigs, { isMobile = false } = {}) 
       map: paperTex,
       color: 0xffffff,
       side: THREE.DoubleSide,
-      warmTint: 0xfff8ec,
-      shadowTint: 0xd2be9f, // Warm gentle ivory shadow so printed ink text stays 100% legible!
-      rimColor: 0xfff2d2,
-      rimStrength: 0.18,
-      terminator: 0.22,
-      softness: 0.30,
+      warmTint: 0x2a2826,
+      shadowTint: 0x101010,
+      rimColor: 0x4a4540,
+      rimStrength: 0.14,
+      terminator: 0.26,
+      softness: 0.34,
     }),
     rollPaper: createGhibliMaterial({
       map: rollPaperTex,
       color: 0xffffff,
-      warmTint: 0xfff7e6,
-      shadowTint: 0xc2aa8a,
-      rimColor: 0xfff0cc,
-      rimStrength: 0.24,
+      warmTint: 0x2c2a28,
+      shadowTint: 0x111111,
+      rimColor: 0x524c46,
+      rimStrength: 0.20,
+      terminator: 0.30,
+      softness: 0.26,
+    }),
+    roofTile: createGhibliMaterial({
+      color: 0x3b4252,
+      warmTint: 0x626b7e,
+      shadowTint: 0x222634,
+      rimColor: 0xc4ccd8,
+      rimStrength: 0.35,
+      terminator: 0.36,
+      softness: 0.15,
+    }),
+    gold: createGhibliMaterial({
+      color: 0xc89b44,
+      warmTint: 0xffe092,
+      shadowTint: 0x76531c,
+      rimColor: 0xfff0be,
+      rimStrength: 0.62,
       terminator: 0.32,
-      softness: 0.22,
+      softness: 0.14,
+    }),
+    vermilion: createGhibliMaterial({
+      color: 0xb53226,
+      warmTint: 0xe65b4a,
+      shadowTint: 0x6a1a14,
+      rimColor: 0xffa696,
+      rimStrength: 0.34,
+      terminator: 0.36,
+      softness: 0.16,
     }),
   };
 
@@ -746,6 +849,7 @@ export function buildScrollStandSystem(standConfigs, { isMobile = false } = {}) 
       paperHeight: cfg.paperHeight,
       groundLocalY: cfg.groundY - cfg.centerPos[1],
       mountStyle: cfg.mountStyle || 'pillar',
+      structure: cfg.structure || 'makimono',
     });
 
     stand.root.position.set(cfg.centerPos[0], cfg.centerPos[1], cfg.centerPos[2]);
