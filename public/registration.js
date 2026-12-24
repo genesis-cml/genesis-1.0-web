@@ -1,63 +1,11 @@
 'use strict';
 drawTheme();
 $('#entry-scene').innerHTML=railway();
-if(new URLSearchParams(location.search).get('preview')==='demo'){
- document.documentElement.dataset.workspace='demo';
- const previewSteps=['Team','Members','College IDs','Payment'];
- const preview={team:'',domain:new URLSearchParams(location.search).get('domain')||'',size:3,members:[],step:0};
- const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function previewProgress(step){
-  $('#steps').innerHTML=previewSteps.map((name,index)=>`<li ${step===index?'aria-current="step"':step>index?'class="past"':''}><span>${step>index?'✓':index+1}</span>${name}</li>`).join('');
- }
- function previewView(step,heading,caption,body){
-  preview.step=step;previewProgress(step);
-  $('#desk').innerHTML=`<div class="intro"><div class="label">${step<4?'Step '+(step+1)+' of 4':'GENESIS 1.0 · Preview'}</div><h2>${heading}</h2><p>${caption}</p></div>${body}`;
-  $('#desk').focus({preventScroll:true});scrollTo(0,0);
- }
- function previewTeam(){
-  previewView(0,'Team details','Choose a team name, domain, and team size. This demo keeps everything in this browser.',
-   `<p class="callout"><b>Frontend demo.</b> No registration is submitted and no payment is requested.</p>
-   <form id="preview-form"><label>Team name<input name="team" required maxlength="80" value="${safe(preview.team)}" placeholder="Enter your team name"></label>
-   <label>Domain<select name="domain" required><option value="">Choose a domain</option>${['Software Development','AI & ML','Cybersecurity'].map(domain=>`<option ${preview.domain===domain?'selected':''}>${domain}</option>`).join('')}</select></label>
-   <fieldset><legend>Team size, including the lead</legend><div class="choice">${[2,3,4].map(size=>`<label><input type="radio" name="size" value="${size}" ${preview.size===size?'checked':''}>${size}</label>`).join('')}</div></fieldset>
-   <div class="actions"><span></span><button type="submit">Continue</button></div></form>`);
-  $('#preview-form').onsubmit=event=>{event.preventDefault();const data=new FormData(event.currentTarget);preview.team=String(data.get('team')).trim();preview.domain=String(data.get('domain'));preview.size=Number(data.get('size'));preview.members=Array.from({length:preview.size},(_,index)=>preview.members[index]||{});previewMembers()};
- }
- function previewMembers(){
-  previewView(1,'Participant details','Enter sample details to preview the member registration form.',
-   `<p class="callout"><b>Use fictional details.</b> Nothing entered here is saved or sent.</p><form id="preview-form">
-   ${Array.from({length:preview.size},(_,index)=>{const person=preview.members[index]||{};return `<section class="person"><h3>${index===0?'Team lead':'Member '+(index+1)}</h3><label>Full name<input required maxlength="80" name="name-${index}" value="${safe(person.name)}" placeholder="Sample participant"></label><div class="pair"><label>Email address<input required type="email" name="email-${index}" value="${safe(person.email)}" placeholder="name@example.test"></label><label>Mobile number<input required type="tel" name="phone-${index}" pattern="[0-9+() -]{10,20}" value="${safe(person.phone)}" placeholder="Sample number"></label></div><label>College name<input required maxlength="120" name="college-${index}" value="${safe(person.college)}" placeholder="College name"></label></section>`}).join('')}
-   <div class="actions"><button type="button" class="link" id="preview-back">Back</button><button type="submit">College IDs <span class="next">${glyph('back')}</span></button></div></form>`);
-  $('#preview-back').onclick=previewTeam;
-  $('#preview-form').onsubmit=event=>{event.preventDefault();const data=new FormData(event.currentTarget);preview.members=Array.from({length:preview.size},(_,index)=>({name:String(data.get('name-'+index)).trim(),email:String(data.get('email-'+index)).trim(),phone:String(data.get('phone-'+index)).trim(),college:String(data.get('college-'+index)).trim()}));previewDocuments()};
- }
- function previewDocuments(){
-  previewView(2,'College ID cards','The live flow accepts one PDF per participant. The preview never uploads files.',
-   `<p class="callout"><b>Local preview only.</b> You can select sample PDFs to see the form state; files stay in your browser.</p><form id="preview-form"><strong>${safe(preview.team)} · ${safe(preview.domain)}</strong>
-   ${preview.members.map((person,index)=>`<label class="file">${safe(person.name)}<small>${safe(person.email)} · ${safe(person.college)}</small><input type="file" data-preview-file="${index}" accept=".pdf,application/pdf"><small>PDF · optional in this preview</small></label>`).join('')}
-   <label class="consent"><input type="checkbox" required><span>Preview the registration consent step</span></label><div class="actions"><button type="button" class="link" id="preview-back">Back</button><button type="submit">Continue to payment</button></div></form>`);
-  $('#preview-back').onclick=previewMembers;
-  $('#preview-form').onsubmit=event=>{event.preventDefault();previewPayment()};
- }
- function previewPayment(){
-  previewView(3,'Payment review','The live registration includes a team fee and payment verification.',
-   `<p class="callout"><b>Demo only. Do not transfer money.</b> This preview does not show bank details or accept payment proof.</p><dl><div><dt>Team</dt><dd>${safe(preview.team)}</dd></div><div><dt>Domain</dt><dd>${safe(preview.domain)}</dd></div><div><dt>Participants</dt><dd>${preview.members.length}</dd></div><div><dt>Live fee</dt><dd>₹1,000 per team</dd></div><div><dt>Preview status</dt><dd>No payment requested</dd></div></dl><div class="actions"><button type="button" class="link" id="preview-back">Back</button><button type="button" id="preview-finish">View sample confirmation</button></div>`);
-  $('#preview-back').onclick=previewDocuments;
-  $('#preview-finish').onclick=previewConfirmation;
- }
- function previewConfirmation(){
-  previewProgress(4);
-  const cards=preview.members.map((person,index)=>`<article class="pass"><div class="label">Sample pass · not valid for entry</div><h3>${safe(person.name)}</h3><p>${safe(preview.team)} · ${safe(preview.domain)}</p>${svgFor('GENESIS-DEMO-'+(index+1))}<small>Visual sample only · not linked to an event record</small></article>`).join('');
-  $('#desk').innerHTML=`<div class="intro"><div class="label">GENESIS 1.0 · Preview</div><h2>Registration preview complete</h2><p>This sample was not submitted or saved.</p></div><div class="stack"><strong>${safe(preview.team)}</strong><p>${safe(preview.domain)} · ${preview.members.length} participants</p><p class="callout"><b>Demo confirmation.</b> No team account or valid QR pass was created.</p></div><div class="cards">${cards}</div><div class="actions"><a class="link" href="/">Return to event home</a><button type="button" id="preview-restart">Start again</button></div>`;
-  $('#preview-restart').onclick=previewTeam;
- }
- previewTeam();
-}else{
 const steps=['Team','Members','College IDs','Payment'];
 const draft={name:'',domain:'',size:2,members:[],files:[]};
 try{draft.domain=new URLSearchParams(location.search).get('domain')||sessionStorage.getItem('genesis.domain')||''}catch{}
 let reg,poll,submitting=false;
-const demoNote='<p class="callout"><b>Demo registration.</b> Use sample files and test details only. No money should be sent.</p>';
+const demoNote='<p class="callout"><b>Transfers disabled.</b> Use sample files and test details only. No money should be sent.</p>';
 const signIn='<a class="button" href="/signin-with-chatgpt?return_to=%2Fregister" target="_top">Sign in with ChatGPT</a>';
 function progress(step){
  $('#steps').innerHTML=steps.map((n,i)=>`<li ${step===i?'aria-current="step"':step>i?'class="past"':''}><span>${step>i?glyph('check'):i+1}</span>${n}</li>`).join('');
@@ -165,18 +113,18 @@ function docsStep(){
 }
 function resetTest(){
  if(!reg.demo||!reg.id)return;
- desk.insertAdjacentHTML('beforeend','<button type="button" class="link restart" id="clear-test">Delete demo and start over</button>');
- $('#clear-test').onclick=e=>{if(!submitting&&confirm('Delete this test registration, sample files and demo passes?'))busy(e.currentTarget,async()=>{await request('clearTest',{id:reg.id});location.assign('/register')})};
+ desk.insertAdjacentHTML('beforeend','<button type="button" class="link restart" id="clear-test">Delete registration and start over</button>');
+ $('#clear-test').onclick=e=>{if(!submitting&&confirm('Delete this test registration, sample files and passes?'))busy(e.currentTarget,async()=>{await request('clearTest',{id:reg.id});location.assign('/register')})};
 }
 function paymentStep(){
  const b=reg.bank;
  render(3,'Bank transfer',reg.name+' · '+reg.count+' members · ₹1,000 per team',
- (reg.demo?'<p class="callout"><b>Demo only. Do not transfer money.</b> Enter a test reference such as DEMO12345678 and attach a sample image.</p>':'')+
+ (reg.demo?'<p class="callout"><b>Do not transfer money.</b> Enter a test reference such as GEN12345678 and attach a sample image.</p>':'')+
  (reg.correction?'<p class="callout"><b>Correct the payment proof</b><br>'+E(reg.correction)+'<br>Do not pay again.</p>':'')+
  '<dl>'+[['Amount','₹1,000'],['Account holder',b.holder],['Bank',b.bank],['Account number',b.account],['IFSC',b.ifsc]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+E(v)+'</dd></div>').join('')+'</dl><p>Return here with the same account to finish. If you have already transferred the fee, submit your proof only.</p>');
  form(`<label>UTR / transaction reference<input name="utr" required maxlength="35" minlength="8" pattern="[A-Za-z0-9]{8,35}" autocomplete="off" placeholder="Bank reference without spaces"></label>
  <label class="file">Transaction screenshot<input name="file" required type="file" accept="image/jpeg,image/png"><small>JPG or PNG up to 4 MB. Hide balances and unrelated transactions.</small></label>`,
- reg.demo?'Submit demo proof':'Submit for verification',null,async f=>{
+ reg.demo?'Submit proof':'Submit for verification',null,async f=>{
   const data=new FormData(f);data.set('id',reg.id);
   if(data.get('file').size>4194304)throw Error('Choose a screenshot up to 4 MB.');
   await request('pay',data);await refresh();
@@ -187,7 +135,7 @@ function passes(){
  const box=document.createElement('div');desk.append(box);
  for(const p of reg.passes){
   const el=document.createElement('div');el.className='pass';box.append(el);
-  el.innerHTML=`<div class="label">${p.demo?'Demo pass · not valid for entry':'Participant pass'}</div><h3>${E(p.name)}</h3><p>${E(p.team)} · ${E(p.domain)}</p>${svgFor(p.pass)}<button class="secondary">Save QR pass</button>`;
+  el.innerHTML=`<div class="label">${p.demo?'Pass · not valid for entry':'Participant pass'}</div><h3>${E(p.name)}</h3><p>${E(p.team)} · ${E(p.domain)}</p>${svgFor(p.pass)}<button class="secondary">Save QR pass</button>`;
   el.querySelector('button').onclick=()=>download(new Blob([svgFor(p.pass)],{type:'image/svg+xml'}),'GENESIS-pass.svg');
  }
 }
@@ -211,7 +159,7 @@ async function refresh(auto=false){
   }
   if(state.stage==='payment')return paymentStep();
   if(state.stage==='confirmed'||!state.stage){
-   render(4,state.stage?(state.demo?'Demo confirmed':'Team confirmed'):'Your QR pass',state.name||'Keep your pass private. Show it at check-in and meals.',
+   render(4,state.stage?(state.demo?'Team confirmed':'Team confirmed'):'Your QR pass',state.name||'Keep your pass private. Show it at check-in and meals.',
     state.code?`<div class="stack"><strong>Private team code</strong><code>${E(state.code)}</code><div class="buttons"><button id="copy" class="secondary">Copy code</button><button id="open">Open team dashboard</button></div><p>Each member can sign in at this page with their registered email to download their own QR pass.</p></div>`:'');
    if(state.code){
     $('#copy').onclick=e=>busy(e.currentTarget,async()=>{await navigator.clipboard.writeText(state.code);status('Code copied.')});
@@ -230,4 +178,3 @@ async function refresh(auto=false){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&reg?.stage==='submitted')refresh(true)});
 refresh();
-}

@@ -80,9 +80,9 @@ async function overview(background=false){
     <a href="/#home" class="viewsite" target="_blank" rel="noopener">${ico('site')}Event website${ico('out')}</a>
     <div class="role-line">
      ${ico('user')}
-     <div><strong>${role.isOwner?'Demo owner':'Demo organiser'}</strong>
+     <div><strong>${role.isOwner?'Event owner':'Organiser'}</strong>
       <small>${E(role.email)}</small></div>
-     ${role.isOwner?'<button type="button" id="reset-preview" data-exit>'+ico('refresh')+'Reset demo</button>':'<a href="/access/organiser" class="viewsite">Owner demo</a>'}
+     ${role.isOwner?'<button type="button" id="reset-preview" data-exit>'+ico('refresh')+'Reset workspace</button>':'<a href="/access/organiser" class="viewsite">Event owner</a>'}
     </div>
    </div>
   </aside>
@@ -91,7 +91,7 @@ async function overview(background=false){
     <button class="icon-btn" id="sections" aria-label="Open menu" aria-controls="side-menu" aria-expanded="false">${ico('menu')}</button>
     <span>Organiser desk</span>${ico('next')}<strong id="section-name"></strong>
    </div><div class="tools">
-    ${demoMode?'<span class="demo-tag" title="Changes stay in this browser">Demo</span>':'<span id="updated">Updated '+nowIST(d.serverTime)+'</span>'}
+    <span id="updated">Updated ${nowIST(d.serverTime)}</span>
     <button class="icon-btn" aria-label="Refresh data" title="Refresh data" id="refresh">${ico('refresh')}</button>
     <button class="icon-btn" data-mode></button>
     <a href="#scan" class="button">${glyph('scan')}Scan ID</a></div></div>
@@ -113,12 +113,12 @@ async function overview(background=false){
    if(jump.hasAttribute('data-participants'))$('#load-logs')?.click();
   }
  };
- if($('#reset-preview'))$('#reset-preview').onclick=()=>pop('Reset this demo?',`<p>Restore the original teams, crew and event settings. This removes demo registrations, files and check-ins for this site in this browser, including other open tabs.</p>
-  <button class="danger" type="submit">Reset demo</button>`,async()=>{
+ if($('#reset-preview'))$('#reset-preview').onclick=()=>pop('Reset this workspace?',`<p>Restore the original teams, crew and event settings. This removes registrations, files and check-ins for this site in this browser, including other open tabs.</p>
+  <button class="danger" type="submit">Reset workspace</button>`,async()=>{
    await request('resetPreview');
    currentTab='overview';confirmedView=false;target='';
    for(const k of Object.keys(filtersByPage))delete filtersByPage[k];
-   return 'Original demo restored.';
+   return 'Workspace restored.';
   });
  $('#refresh').onclick=async e=>{
   const btn=e.currentTarget;btn.disabled=true;
@@ -206,7 +206,7 @@ function drawNotices(){
  desk.querySelectorAll('[data-live]').forEach(btn=>btn.onclick=()=>busy(btn,async()=>{
   const entry=data.notices.find(n=>n.id===btn.dataset.live);
   await request('notice',{id:entry.id,message:entry.message,live:!entry.active});
-  await overview();status(demoMode?'Demo update saved.':entry.active?'Hidden from homepage.':'Published to homepage.');
+  await overview();status(demoMode?'Update saved.':entry.active?'Hidden from homepage.':'Published to homepage.');
  }));
 }
 
@@ -258,15 +258,15 @@ function editNotice(entry={}){
  <div class="buttons"><button type="submit" value="yes">${entry.active?'Publish changes':'Publish'}</button><button type="submit" value="no" class="secondary">${entry.active?'Save and hide':'Save draft'}</button></div>`,
  async (form,btn)=>{
   const live=btn.value==='yes';
-  await request('notice',{id:entry.id||'',live,message:form.message.value});return live?(demoMode?'Published in this demo.':'Published to homepage.'):'Saved as a draft.';
+  await request('notice',{id:entry.id||'',live,message:form.message.value});return live?(demoMode?'Published to homepage.':'Published to homepage.'):'Saved as a draft.';
  });
  const sync=()=>{$('#letter-count').textContent=f.message.value.length+' / 180';$('#sample').textContent=f.message.value.trim()||'Your update will appear here.'};f.message.oninput=sync;sync();
 }
 
 function revealCode(res){
  const modal=$('#editor');
- pop(demoMode?'Sample team code':'Private team code',`<div><h3>${E(res.name)}</h3><p>${E(res.email||'')}</p></div>
-  <code>${E(res.code)}</code><p>Open this team’s demo dashboard in the same browser. No email is sent.</p>
+ pop(demoMode?'Team code':'Private team code',`<div><h3>${E(res.name)}</h3><p>${E(res.email||'')}</p></div>
+  <code>${E(res.code)}</code><p>Open this team’s dashboard in the same browser. No email is sent.</p>
   <div class="buttons"><a class="button" href="/desk?team=${E(res.id)}" target="_blank" rel="noopener">Team dashboard</a>
   <button type="button" id="copycode" class="secondary">Copy access details</button><button class="link" type="button" id="dismiss">Done</button></div>
   <small id="copy-note" role="status"></small>`);
@@ -274,7 +274,7 @@ function revealCode(res){
 
  $('#copycode').onclick=async()=>{
   try{
-   await navigator.clipboard.writeText('GENESIS 1.0 · '+res.name+'\n'+location.origin+'/desk?login=1\nDemo team code: '+res.code);
+   await navigator.clipboard.writeText('GENESIS 1.0 · '+res.name+'\n'+location.origin+'/desk?login=1\nTeam code: '+res.code);
    if($('#copy-note'))$('#copy-note').textContent='Copied the team name, dashboard link and private code.';
   }catch{if($('#copy-note'))$('#copy-note').textContent='Select the code above to copy it manually.'}
  };
@@ -379,7 +379,7 @@ async function printAll(){
    for(const [i,team] of teams.entries()){
     if(route!==renderRoute)return;
     printBtn.textContent='Preparing team '+(i+1)+' of '+teams.length;
-    const cards=team.members.map(m=>'<article class="id"><div class="label">GENESIS 1.0 · Demo pass</div><h3>'+E(m.name)+'</h3><p>'+E(team.name)+'<br>'+E(team.domain)+'</p>'+svgFor(m.pass)+'</article>').join('');
+    const cards=team.members.map(m=>'<article class="id"><div class="label">GENESIS 1.0 · Pass</div><h3>'+E(m.name)+'</h3><p>'+E(team.name)+'<br>'+E(team.domain)+'</p>'+svgFor(m.pass)+'</article>').join('');
     box.insertAdjacentHTML('beforeend',cards);
     await new Promise(resolve=>requestAnimationFrame(resolve));
    }
@@ -392,16 +392,16 @@ async function inspectRequest(item){
  if(!$('#editor')||currentTab!=='requests')return;
  const confirmed=info.stage==='confirmed',check=info.stage==='submitted';
  const people=info.people||item.names.split('\n').map(name=>({name}));
- const form=pop('Demo registration',`<div><h2>${E(item.name)}</h2><p>${E(item.domain)} · ${E(fmt(item.created))}</p></div>
- <div class="proof-box"><h3>${E(stepNames[info.stage])} · Demo</h3>
+ const form=pop('Registration',`<div><h2>${E(item.name)}</h2><p>${E(item.domain)} · ${E(fmt(item.created))}</p></div>
+ <div class="proof-box"><h3>${E(stepNames[info.stage])}</h3>
  ${info.utr?`<p>₹1,000 · Simulated payment</p><p>Reference <strong>${E(info.utr)}</strong></p>${info.type?'<button type="button" data-doc="proof" class="link">'+ico('download')+'Sample screenshot</button>':'<small>No sample screenshot attached.</small>'}`:''}
  ${info.correction?'<p>'+E(info.correction)+'</p>':''}
- ${confirmed?`<p>Demo code · ${E(info.code)}</p><a href="/desk?team=${E(info.teamId)}" target="_blank" rel="noopener">Open dashboard</a>`:`<a href="/register?application=${E(id)}" target="_blank" rel="noopener">Open registration</a>`}</div>
+ ${confirmed?`<p>Code · ${E(info.code)}</p><a href="/desk?team=${E(info.teamId)}" target="_blank" rel="noopener">Open dashboard</a>`:`<a href="/register?application=${E(id)}" target="_blank" rel="noopener">Open registration</a>`}</div>
  ${people.map((p,i)=>`<section class="member-info">
  <strong>${E(p.name)}${i===0?' · Lead':''}</strong><p>${E(p.college||item.college)}</p><p>${E(p.email||item.email)} ${p.phone?' · '+E(p.phone):''}</p>
  <div class="buttons">${p.hasId?`<button type="button" class="link" data-doc="${i}">${ico('download')}ID card PDF</button>`:'<small>No sample PDF attached.</small>'}
  ${p.pass?`<button type="button" class="link" data-pass-index="${i}">${glyph('qr')}Save QR</button>`:''}</div></section>`).join('')}
- ${check?`<label class="verify-entry"><input type="checkbox" required>I understand this is a demo. No payment was made.</label>
+ ${check?`<label class="verify-entry"><input type="checkbox" required>I have reviewed the request. No payment was made.</label>
  <div class="buttons"><button type="submit">${glyph('check')}Approve team</button><button type="button" class="secondary" id="return-proof">Request correction</button></div>`:''}
  ${!confirmed?'<button type="button" class="link destructive" id="decline">Decline request</button>':''}`,
  async()=>{
@@ -420,7 +420,7 @@ async function inspectRequest(item){
   download(new Blob([svgFor(p.pass)],{type:'image/svg+xml'}),'GENESIS-'+p.name+'.svg');
  });
  if(!confirmed)$('#decline').onclick=()=>pop('Decline registration?',`<p>Release the hold and permanently remove the registration and uploaded documents for ${E(item.name)}.</p>
- <label class="verify-entry"><input type="checkbox" required>Remove this demo request and its sample files.</label>
+ <label class="verify-entry"><input type="checkbox" required>Remove this request and its sample files.</label>
  <button class="danger" type="submit">Decline request</button>`,async()=>{
   await request('decline',{id,version,checked:true});return 'Request declined.';
  });
@@ -446,7 +446,7 @@ async function reviewList(){
    states:confirmedView?[]:[['','All statuses'],['submitted','Verify payment'],['payment','Awaiting proof']],
    matches:(item,s)=>s==='demo'?item.demo:item.stage===s,
    search:r=>[r.name,r.college,r.email,r.names,r.domain],
-   row:r=>`<div><h3>${E(r.name)}${r.demo?' · Demo':''}</h3><small>${E(r.college)}</small></div>
+   row:r=>`<div><h3>${E(r.name)}</h3><small>${E(r.college)}</small></div>
     <span class="domain">${E(r.domain)}</span><span>${E(r.email)}</span><small>${E(stepNames[r.stage]||'Pending')}</small>
     <button data-review="${E(r.id)}">${confirmedView?'View':'Review'} ${ico('next')}</button>`
   });
@@ -566,7 +566,7 @@ function access(){
  function editStaff(staff={}){
   const form=pop(staff.email?'Edit permission':'Add staff',`<label>Sample staff email<input type="email" name="email" maxlength="254" value="${E(staff.email)}" required ${staff.email?'readonly':''}></label>
    <label>Permission<select name="permission">${opts(permissions,staff.permission)}</select></label>
-   <p>Use a fictional address. This only changes the demo.</p>
+   <p>Use a fictional address. Changes stay in this browser.</p>
    <label class="row" id="grant"><input type="checkbox" name="consent">Allow access to participant data, team files and event settings.</label>
    <button type="submit">Save access</button>`,async f=>{
     await request('staff',{email:f.email.value,permission:f.permission.value});return 'Staff access saved.';
@@ -611,7 +611,7 @@ function people(){
    <button type="submit">Save profile</button>${c.id?'<button type="button" id="remove-profile" class="link destructive">Remove profile</button>':''}`,async form=>{
     await request('person',new FormData(form));return 'Crew profile saved.';
    });
-  if(c.id)$('#remove-profile').onclick=()=>pop('Remove profile?',`<p>Remove ${E(c.name)} and their portrait from this browser’s demo?</p>
+  if(c.id)$('#remove-profile').onclick=()=>pop('Remove profile?',`<p>Remove ${E(c.name)} and their portrait from this browser?</p>
    <button type="submit" class="danger">Remove profile</button>`,async()=>{
     await request('removeProfile',{id:c.id});return 'Crew profile removed.';
    });

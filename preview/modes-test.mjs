@@ -9,42 +9,11 @@ import {buildDemo} from './build.mjs';
 import {demoRoutes} from './routes.mjs';
 
 assert.throws(()=>checkLiveConfig({}),/Live mode needs/);
-const control=await readFile(new URL('./mode.js',import.meta.url),'utf8');
-function switchTarget(path,mode,available){
- const url=new URL(path,'https://example.test');
- let target;
- const buttons={'#mode-button':{},'#stay':{},'#switch':{},dialog:{showModal(){}}};
- const root={querySelector:selector=>buttons[selector]};
- const host={attachShadow:()=>root,classList:{toggle(){}}};
- const document={
-  currentScript:{dataset:{siteMode:mode,live:available?'yes':'no'}},
-  getElementById(){return null},querySelector(){return null},
-  createElement:()=>host,head:{append(){}},body:{append(){}}
- };
- const location={pathname:url.pathname,hash:url.hash,search:url.search,assign:value=>target=value,replace:value=>target=value};
- runInNewContext(control,{document,location,URLSearchParams});
- if(!target){
-  buttons['#mode-button'].onclick();
-  buttons['#switch'].onclick?.();
-  assert.equal(/id="switch" type="button" disabled/.test(root.innerHTML),!available);
- }
- return target;
-}
-assert.equal(switchTarget('/?mode=live','demo',false),undefined);
-assert.equal(switchTarget('/desk?pass=private','live',true),'/demo/desk');
-assert.equal(switchTarget('/demo/desk?team=sample','demo',true),'/desk');
-assert.equal(switchTarget('/demo/register?application=local','demo',true),'/register');
-assert.equal(switchTarget('/demo/#crew','demo',true),'/#crew');
-assert.equal(switchTarget('/access/organiser?mode=live#scan','live',true),'/demo/access/organiser#scan');
-assert.equal(switchTarget('/demo/access/night-shift?as=sample#scan','demo',true),'/access/night-shift#scan');
-assert.equal(switchTarget('/register?preview=demo','live',true),'/demo/register');
-console.log('Mode switch, live configuration guard and isolation of form, pass and team parameters passed.');
-
 const temp=await mkdtemp(join(tmpdir(),'genesis-demo-'));
 try{
- await buildDemo(temp,true);
- for(const prefix of ['','/demo']){
-  const dir=prefix?temp:new URL('../dist/',import.meta.url);
+ await buildDemo(temp);
+ for(const prefix of ['']){
+  const dir=temp;
   const read=file=>readFile(typeof dir==='string'?join(dir,file):new URL(file,dir),'utf8');
   const files=await readdir(dir,{recursive:true});
   for(const r of demoRoutes(prefix)){
@@ -56,9 +25,13 @@ try{
    if(!/\.(js|html)$/.test(name))continue;
    const source=await read(name);
    assert.doesNotMatch(source,/\/api\/|\/auth\/|\bfetch\(/);
-   if(prefix&&name!=='mode.js')assert.doesNotMatch(source,/["']\/(?:#|access\/|desk(?:['"?]|\.(?:html|js))|register['"?])/);
+
    if(!name.endsWith('.html'))continue;
-   assert(source.includes('data-site-mode="demo" data-live="'+(prefix?'yes':'no')+'"'));
+   assert.doesNotMatch(source,/mode\.js|register-compact|\?preview=|\?mode=demo/);
+   if(name==='index.html'){
+    assert.match(source,/id="register-button"/);
+    assert.match(source,/aria-label="Team dashboard"/);
+   }
    const scripts=[];
    for(const [,attrs,inline] of source.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)){
     const file=attrs.match(/src="([^"?]+)/)?.[1];
@@ -86,5 +59,5 @@ try{
   assert.equal(decoded.data,origin+prefix+'/desk?pass='+token);
   assert.equal(parsePass(decoded.data),token);
  }
- console.log('Standalone and embedded routes, scripts and QR encoding/decoding passed.');
+ console.log('Static routes, scripts and QR encoding/decoding passed.');
 }finally{await rm(temp,{recursive:true,force:true})}

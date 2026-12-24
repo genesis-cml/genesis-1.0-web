@@ -102,7 +102,7 @@ document.addEventListener('click',e=>{
  window.scrollTo({top:to.offsetTop,behavior:still||d>innerHeight*1.8?'instant':'smooth'});
 });
 const form=q('#enquiry'), draft=q('#draft');
-form.addEventListener('input',e=>{e.target.setCustomValidity('');draft.textContent='Create a local demo draft. Nothing will be sent.'});
+form.addEventListener('input',e=>{e.target.setCustomValidity('');draft.textContent='Review your draft before sending.'});
 form.onsubmit=e=>{
  e.preventDefault();
  for(const inp of form.querySelectorAll('[required]')){
@@ -117,8 +117,8 @@ form.onsubmit=e=>{
   catch{const out=document.createElement('textarea');out.setAttribute('aria-label','Email draft');out.readOnly=true;out.value=body;draft.append(out);out.select()}
  };
  const preview=document.createElement('textarea');
- preview.setAttribute('aria-label','Demo email draft');preview.readOnly=true;preview.rows=5;preview.value=body;
- draft.replaceChildren('Demo draft · Nothing sent. ',action,preview);
+ preview.setAttribute('aria-label','Email draft');preview.readOnly=true;preview.rows=5;preview.value=body;
+ draft.replaceChildren('Draft · Nothing sent. ',action,preview);
 };
 
 const cam=q('#camera'),sections=qa('main section'),links=qa('header a,.route a');

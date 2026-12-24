@@ -18,7 +18,7 @@ function switcher(){
  desk.insertAdjacentHTML('beforeend',`<label class="history">Registrations in this browser<select id="registrations">${opts([['','New registration'],...options],reg.id||'')}</select></label>`);
  $('#registrations').onchange=e=>location.assign('/register?'+(e.target.value?'application='+encodeURIComponent(e.target.value):'new=1'));
 }
-const demoNote='<p class="callout"><b>Demo only.</b> Use fictional details and sample files. They stay in this browser. No payment or email will be sent.</p>';
+const demoNote='<p class="callout">Use fictional details and sample files. They stay in this browser. No payment or email will be sent.</p>';
 function progress(step){
  $('#steps').innerHTML=steps.map((n,i)=>`<li ${step===i?'aria-current="step"':step>i?'class="past"':''}><span>${step>i?glyph('check'):i+1}</span>${n}</li>`).join('');
 }
@@ -45,7 +45,7 @@ function form(inner,label,back,submit){
 function teamStep(){
  render(0,'Team details','Choose a name and one domain for your team.',demoNote);
  if(!reg.left){
-  render(0,'All team spots are filled','An organiser can free a spot in the demo.',demoNote+'<a href="/access/organiser?view=teams">Manage teams</a>');
+  render(0,'All team spots are filled','An organiser can free a spot in the organiser desk.',demoNote+'<a href="/access/organiser?view=teams">Manage teams</a>');
   switcher();return;
  }
  form(`<label>Team name<input required maxlength="80" name="team" value="${E(draft.name)}" placeholder="Enter your team name" autocomplete="off"></label>
@@ -79,7 +79,7 @@ function membersStep(index=0){
   draft.members[i]=Object.fromEntries(Array.from(new FormData(f),([key,val])=>[key,val.trim()]));
   if(prev&&(prev.name!==draft.members[i].name||prev.email!==draft.members[i].email))draft.files[i]=null;
  }
- render(1,'Participant details','Enter one participant at a time. Each will have an individual demo QR pass.',demoNote);
+ render(1,'Participant details','Enter one participant at a time. Each will have an individual QR pass.',demoNote);
  form(`<div class="person-nav" aria-label="Team members">${Array.from({length:draft.size},(_,j)=>`<button type="button" class="${i===j?'':'secondary'}" ${i===j?'aria-current="step"':''} data-member="${j}">${j===0?'Lead':j+1}</button>`).join('')}</div>
    <div class="person"><h3>${i?'Member '+(i+1):'Team lead · 1'} of ${draft.size}</h3>
    <label>Full name<input name="name" maxlength="80" autocomplete="off" required value="${E(p.name)}"></label>
@@ -116,7 +116,7 @@ function docsStep(){
  form(`<strong>${E(draft.name)} · ${E(draft.domain)}</strong>
  ${draft.members.map((p,i)=>`<label class="file">${E(p.name)}<small>${E(p.email)} · ${E(p.college)}</small>
  <input type="file" data-doc="${i}" accept=".pdf,application/pdf"><small>${draft.files[i]?'Selected · '+E(draft.files[i].name):'PDF · 2 MB maximum'}</small></label>`).join('')}
- <label class="consent"><input type="checkbox" required><span>I’m using sample details and understand this is a local demo.</span></label>`,
+ <label class="consent"><input type="checkbox" required><span>I understand these details stay in this browser.</span></label>`,
  'Continue to payment',()=>membersStep(draft.size-1),async()=>{
   const data=new FormData();
   draft.members.forEach((p,i)=>{
@@ -137,17 +137,17 @@ function docsStep(){
 }
 function resetTest(){
  if(!reg.demo||!reg.id)return;
- desk.insertAdjacentHTML('beforeend','<button type="button" class="link restart" id="clear-test">Delete demo and start over</button>');
- $('#clear-test').onclick=e=>{if(!submitting&&confirm('Delete this test registration, sample files and demo passes?'))busy(e.currentTarget,async()=>{await request('clearTest',{id:reg.id,version:reg.version});location.assign('/register?new=1')})};
+ desk.insertAdjacentHTML('beforeend','<button type="button" class="link restart" id="clear-test">Delete registration and start over</button>');
+ $('#clear-test').onclick=e=>{if(!submitting&&confirm('Delete this test registration, sample files and passes?'))busy(e.currentTarget,async()=>{await request('clearTest',{id:reg.id,version:reg.version});location.assign('/register?new=1')})};
 }
 function paymentStep(){
  render(3,'Payment review',reg.name+' · '+reg.count+' members · ₹1,000 per team',
   '<p class="callout"><b>Simulated payment.</b> Do not transfer money. Keep the sample reference or enter your own test value.</p>'+
   (reg.correction?'<p class="callout"><b>Correction requested</b><br>'+E(reg.correction)+'</p>':'')+
-  '<dl><div><dt>Team</dt><dd>'+E(reg.name)+'</dd></div><div><dt>Domain</dt><dd>'+E(reg.domain)+'</dd></div><div><dt>Demo fee</dt><dd>₹1,000</dd></div></dl>');
- form(`<label>Demo transaction reference<input name="utr" value="DEMO${E(reg.id.slice(0,8).toUpperCase())}" required maxlength="35" minlength="8" pattern="[A-Za-z0-9]{8,35}" autocomplete="off"></label>
+  '<dl><div><dt>Team</dt><dd>'+E(reg.name)+'</dd></div><div><dt>Domain</dt><dd>'+E(reg.domain)+'</dd></div><div><dt>Fee</dt><dd>₹1,000</dd></div></dl>');
+ form(`<label>Transaction reference<input name="utr" value="GEN${E(reg.id.slice(0,8).toUpperCase())}" required maxlength="35" minlength="8" pattern="[A-Za-z0-9]{8,35}" autocomplete="off"></label>
  <label class="file">Sample screenshot (optional)<input name="file" type="file" accept="image/jpeg,image/png"><small>JPG or PNG up to 4 MB. Use a sample image only.</small></label>`,
- 'Submit demo proof',null,async f=>{
+ 'Submit proof',null,async f=>{
   const data=new FormData(f);data.set('id',reg.id);data.set('version',reg.version);
   await request('pay',data);await refresh();
  });
@@ -157,7 +157,7 @@ function passes(){
  const box=document.createElement('div');desk.append(box);
  for(const p of reg.passes){
   const el=document.createElement('div');el.className='pass';box.append(el);
-  el.innerHTML=`<div class="label">Demo pass · not valid for entry</div><h3>${E(p.name)}</h3><p>${E(reg.name)} · ${E(reg.domain)}</p>${svgFor(p.pass)}<button class="secondary">Save QR pass</button>`;
+  el.innerHTML=`<div class="label">Pass · not valid for entry</div><h3>${E(p.name)}</h3><p>${E(reg.name)} · ${E(reg.domain)}</p>${svgFor(p.pass)}<button class="secondary">Save QR pass</button>`;
   el.querySelector('button').onclick=()=>download(new Blob([svgFor(p.pass)],{type:'image/svg+xml'}),'GENESIS-pass.svg');
  }
 }
@@ -175,13 +175,13 @@ async function refresh(auto=false){
    const removed=!!registrationId;
    if(removed)remember('');
    teamStep();
-   if(removed)status('This demo registration was declined or removed.',true);
+   if(removed)status('This registration was declined or removed.',true);
    return;
   }
   if(state.stage==='payment')return paymentStep();
   if(state.stage==='confirmed'){
-   render(4,'Demo confirmed',state.name+' · '+state.domain,
-    `<div class="stack"><strong>Demo team code</strong><code>${E(state.code)}</code><div class="buttons"><button id="copy" class="secondary">Copy code</button><button id="open">Open team dashboard</button></div><p>These passes work with the demo scanner in this browser only.</p></div>`);
+   render(4,'Team confirmed',state.name+' · '+state.domain,
+    `<div class="stack"><strong>Team code</strong><code>${E(state.code)}</code><div class="buttons"><button id="copy" class="secondary">Copy code</button><button id="open">Open team dashboard</button></div><p>These passes work with the scanner in this browser only.</p></div>`);
    $('#copy').onclick=e=>busy(e.currentTarget,async()=>{
     try{await navigator.clipboard.writeText(state.code);status('Code copied.')}
     catch{status('Select the code above to copy it manually.')}
@@ -190,12 +190,12 @@ async function refresh(auto=false){
    passes();
   }else{
    render(4,'Awaiting verification',state.name+' · '+state.domain,
-    `<div class="stack"><p class="callout">Demo request saved in this browser. Review and approve it in the organiser desk to issue a team code and QR passes.</p>
+    `<div class="stack"><p class="callout">Request saved in this browser. Review and approve it in the organiser desk to issue a team code and QR passes.</p>
      <a class="button" href="/access/organiser?review=${E(state.id)}" target="_blank" rel="noopener">Review as organiser</a>
      <button id="check" class="secondary">Check status</button></div>`);
    $('#check').onclick=e=>busy(e.currentTarget,()=>refresh());
   }
-  desk.insertAdjacentHTML('beforeend','<p class="restart"><a href="/register?new=1">Register another demo team</a></p>');
+  desk.insertAdjacentHTML('beforeend','<p class="restart"><a href="/register?new=1">Register another team</a></p>');
   switcher();resetTest();
  }catch(err){
   render(0,'Couldn’t load registration',err.message,'<button id="retry">Try again</button>');

@@ -239,7 +239,7 @@
    const {crew,cap,left,notices,schedule}=await sampleDesk.request('home');
    if(n!==version)return;
    HomeClock.sync(schedule,0);
-   label('[data-cap]',left===0?'All '+cap+' spots filled':left+' of '+cap+' demo team spots left');
+   label('[data-cap]',left===0?'All '+cap+' spots filled':left+' of '+cap+' team spots left');
    label('#rail-left',String(left));
    label('#capacity-label',left===0?'All spots filled':left===1?'Team spot left':'Team spots left');
    capacity(left>0);
@@ -247,7 +247,7 @@
    bulletins(notices);renderCrew(crew);
   }catch(err){
    if(!people)renderCrew(sampleDesk.previewCrew);
-   bulletins([{message:'Enable browser storage to use the interactive demo.'}]);
+   bulletins([{message:'Enable browser storage to continue.'}]);
    console.error(err);
   }
  }

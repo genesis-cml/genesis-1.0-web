@@ -15,7 +15,7 @@ const symbols={
 };
 const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${symbols[k]}"/></svg>`;
 const currentUrl=new URL(location.href);
-const sample=currentUrl.searchParams.get('preview')==='team'&&!currentUrl.searchParams.get('pass');
+const sample=false;
 const domainArtwork={'Software Development':'software','AI & ML':'intelligence','Cybersecurity':'security'};
 function sampleDomain(){
  let chosen=currentUrl.searchParams.get('domain');
@@ -50,7 +50,6 @@ function login(message=''){
     </form>
     <div class="support"><span>New here? <a href="/register">Register your team</a></span>
      <a href="/#contact">Get help</a></div>
-    <a class="preview-link" href="/demo/desk">${icon('list')} Preview a sample dashboard</a>
    </div>
    ${boardMarkup()}
  </div>`;
@@ -121,7 +120,7 @@ function renderTeam(team){
  desk.innerHTML=`
  ${sample?'<div class="example"><span>Read-only preview</span><select id="preview-domain" aria-label="Preview a domain"></select><a href="/desk">Exit preview</a></div>':''}
  <div class="team-heading apart"><canvas aria-hidden="true" class="team-device"></canvas>
-  <div><div class="label">${team.demo?"Demo · Passes are not valid for entry":"Team dashboard"}</div><h1>${E(team.name)}</h1>
+  <div><div class="label">${team.demo?"Passes are not valid for entry":"Team dashboard"}</div><h1>${E(team.name)}</h1>
   <p class="team-meta"><span>${E(team.domain)}</span>${team.college?E(team.college)+' · ':''}${team.members.length} ${team.members.length===1?'member':'members'}</p></div>
   ${sample?'':`<div class="account"><button class="minor" id="leave">Sign out</button><small id="sync" role="status">${synced(team.serverTime)}</small></div>`}
  </div>

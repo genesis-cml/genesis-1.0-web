@@ -117,7 +117,7 @@ console.log('Registration, sample documents, proof correction, approval, codes a
 const target=result.id;
 await request('release',{target:'AI & ML',brief:'Domain-specific challenge'});
 assert.equal((await team()).brief,'Domain-specific challenge');
-assert.notEqual((await request('team',{code:'DEMO-MERIDIAN'})).brief,(await team()).brief);
+assert.notEqual((await request('team',{code:'GEN-MERIDIAN'})).brief,(await team()).brief);
 assert.equal((await request('timer',{target:'all',stage:'Round 2',deadline:Date.now()+120000})).count,4);
 assert.equal((await team()).stage,'Round 2');
 const ppt=form({code:result.code,file:new File(['demo slides'],'deck.pptx')});
@@ -144,7 +144,7 @@ assert.equal((await request('registration',{id})).code,reset.code);
 await request('cancel',{id:target,name:teamName});
 assert.equal((await home()).left,76);
 assert.equal(tables.get('files').size,0);
-await assert.rejects(request('pass',{pass}),/demo pass/);
+await assert.rejects(request('pass',{pass}),/pass from this browser/);
 console.log('Rounds, upload windows, file round trips, check-in, meal stamps, duplicate handling and removal passed.');
 
 const email='demo@example.test';

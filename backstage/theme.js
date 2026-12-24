@@ -56,15 +56,15 @@ function railway(){
  </svg>`;
 }
 
-// Loaded inside the existing registration and staff shells in live builds.
-(()=>{
- const page=location.pathname.replace(/\/$/,'');
- const params=new URLSearchParams(location.search);
- if(demoMode||params.get('preview')==='demo'){
-  location.replace('/demo'+page+(location.hash==='#scan'?'#scan':''));
-  return;
+// The live workspace uses the site's normal navigation only.
+if(demoMode)location.replace(location.pathname);
+document.addEventListener('DOMContentLoaded',()=>{
+ for(const link of document.querySelectorAll('.demo-choice,a[href*="mode=demo"]')){
+  if(link.nextElementSibling?.matches('small'))link.nextElementSibling.remove();
+  link.remove();
  }
- const script=document.createElement('script');
- script.src='/mode.js';script.dataset.siteMode='live';script.dataset.live='yes';
- document.head.append(script);
-})();
+ for(const link of document.querySelectorAll('header nav a[href*="preview="]')){
+  link.href=link.pathname;
+  link.textContent=link.pathname==='/desk'?'Team dashboard':'Registration';
+ }
+});

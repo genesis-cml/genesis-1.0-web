@@ -155,10 +155,10 @@ try{const theme=new URLSearchParams(location.search).get('theme')||localStorage.
 <header><div class="wrap bar">
 <a class="brand" href="#home" aria-label="GENESIS 1.0 home"><i><span aria-hidden="true" class="flight symbol"></span></i><i><span aria-hidden="true" class="flight type"></span></i></a>
 <nav id="nav" aria-label="Main">
-<a href="#about">About</a><a href="#domains">Domains</a><a href="#prizes">Prizes</a><a href="#timeline">Timeline</a><a href="#guidelines">Guidelines</a><a href="#crew">Crew</a><a href="#partners">Partners</a><a href="#faq">FAQ</a><!-- live --><a href="/register?preview=demo" class="more">Registration</a><!-- /live --><!-- launch <a href="#registration" class="more">Registration</a> --><a href="#jury" class="more">Jury</a><a href="#contact" class="more">Contact</a>
+<a href="#about">About</a><a href="#domains">Domains</a><a href="#prizes">Prizes</a><a href="#timeline">Timeline</a><a href="#guidelines">Guidelines</a><a href="#crew">Crew</a><a href="#partners">Partners</a><a href="#faq">FAQ</a><!-- live --><a href="/register" class="more">Registration</a><!-- /live --><!-- launch <a href="#registration" class="more">Registration</a> --><a href="#jury" class="more">Jury</a><a href="#contact" class="more">Contact</a>
 </nav>
 
-<!-- live --><a class="compact register-compact" aria-label="Register your team" href="/register?preview=demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4ZM15 5v3m0 4v2m0 4v2"/></svg><span>Register your team</span><span class="short">Register</span></a><a class="compact" aria-label="Team dashboard demo" href="/desk?preview=team"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Team dashboard</span><span class="short">Dashboard</span></a><!-- /live -->
+<!-- live --><a class="compact" aria-label="Team dashboard" href="/desk"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Team dashboard</span><span class="short">Dashboard</span></a><!-- /live -->
 <button type="button" id="daylight" aria-label="Light theme" aria-pressed="false">
 <svg viewBox="0 0 24 24" aria-hidden="true" class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
 <svg viewBox="0 0 24 24" aria-hidden="true" class="moon"><path d="M20.7 14.2A9.2 9.2 0 0 1 9.8 3.3 9.2 9.2 0 1 0 20.7 14.2Z"/></svg></button>
@@ -222,11 +222,11 @@ try{const theme=new URLSearchParams(location.search).get('theme')||localStorage.
    <time id="rail-clock" role="timer" aria-live="off">
     <span><b>––</b><small>Days</small></span><span><b>––</b><small>Hrs</small></span><span><b>––</b><small>Min</small></span><span><b>––</b><small>Sec</small></span>
    </time></a>
-  <!-- live --><a href="/register?preview=demo" class="rail-spots"><b id="rail-left">80</b><small id="capacity-label">Sample spots</small></a><!-- /live --><!-- launch <a href="#registration" class="rail-spots"><b>Soon</b><small>Registration</small></a> -->
+  <!-- live --><a href="/register" class="rail-spots"><b id="rail-left">80</b><small id="capacity-label">Spots left</small></a><!-- /live --><!-- launch <a href="#registration" class="rail-spots"><b>Soon</b><small>Registration</small></a> -->
  </div>
  <div class="actions">
  <div class="hero-buttons">
- <!-- live --><a class="brush" id="register-button" href="/register?preview=demo"><span><svg aria-hidden="true"><use href="#ticket"/></svg>Register your team</span></a><!-- /live -->
+ <!-- live --><a class="brush" id="register-button" href="/register"><span><svg aria-hidden="true"><use href="#ticket"/></svg>Register your team</span></a><!-- /live -->
  <a class="partner-link" href="#partners">
   <svg aria-hidden="true"><use href="#handshake"/></svg>Partner with us
  </a>
@@ -238,7 +238,7 @@ try{const theme=new URLSearchParams(location.search).get('theme')||localStorage.
 <section id="about" data-dim=".04" tabindex="-1">
  <div class="wrap">
  <div class="kicker">About the hackathon</div>
- <h2>From brief<br><em>to demo.</em></h2>
+ <h2>From brief<br><em>to build.</em></h2>
  <p>GENESIS brings student teams from across India to Global Academy of Technology in Bengaluru for 24 hours of building together.</p>
  <p>Choose a domain when you register. On campus, you’ll get a problem statement, build a working prototype and present it to the jury.</p>
  <div class="actions"><a class="brush" href="#domains" data-travel="yes"><span>Explore domains</span></a><a href="#timeline" class="under">See the timeline</a></div>
@@ -290,7 +290,7 @@ try{const theme=new URLSearchParams(location.search).get('theme')||localStorage.
  <li><h3>Opening ceremony</h3><p>Meet the organisers and get your challenge.</p></li>
  <li><h3>Build and review</h3><p>Work on your prototype and complete Round 1.</p></li>
  <li><h3>PPT upload</h3><p>Submit your presentation after Round 1.</p></li>
- <li><h3>Final demos and awards</h3><p>Present your project and meet the winning teams.</p></li>
+ <li><h3>Final presentations and awards</h3><p>Present your project and meet the winning teams.</p></li>
  </ol>
  </div>
 </section>
@@ -302,7 +302,7 @@ try{const theme=new URLSearchParams(location.search).get('theme')||localStorage.
  <div><h3>Teams</h3><p>Register 2–4 members in one domain. Have a college ID PDF ready for each participant.</p></div>
  <div><h3>On site</h3><p>Each team member will scan their QR pass at check-in and again for each meal.</p></div>
  <div><h3>Round 1</h3><p>Get the brief on campus. The PPT upload opens after Round 1.</p></div>
- <div><h3>Demo</h3><p>Show your working prototype and explain the choices behind it.</p></div>
+ <div><h3>Presentation</h3><p>Show your working prototype and explain the choices behind it.</p></div>
  <div><h3>Judging</h3><p>We’ll publish the assessment criteria in the official rulebook.</p></div>
  </div><a class="under" href="#jury">Jury details</a></div>
 </section>
@@ -334,7 +334,7 @@ try{const theme=new URLSearchParams(location.search).get('theme')||localStorage.
  <label class="full">Proposed contribution <small>(optional)</small><input name="offer" maxlength="150"></label>
  <label class="full">Message<textarea name="message" required rows="2" maxlength="600"></textarea></label>
  <div class="full"><button type="submit" class="brush"><span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#envelope"/></svg>Create email draft</span><svg class="foil-star" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z" fill="currentColor" stroke="none"/></svg></button></div>
- <div id="draft" role="status" class="full">Create a local demo draft. Nothing will be sent.</div>
+ <div id="draft" role="status" class="full">Review your draft before sending.</div>
  </form>
  </div>
 </section>
@@ -343,10 +343,10 @@ try{const theme=new URLSearchParams(location.search).get('theme')||localStorage.
  <div><div class="kicker">FAQ</div><h2>Your <em>questions.</em></h2>
  <p>Still curious? <a class="under" href="#contact">Ask the organisers</a></p></div>
  <div class="questions">
- <!-- live --><details><summary>How do I get a team code?</summary><p>Your team lead submits a single <a href="/register?preview=demo">registration request</a>. After approval, the lead can retrieve your private code on the registration page. Use it to open the <a href="/desk?preview=team">team dashboard</a>.</p></details><!-- /live --><!-- launch <details><summary>When can we register?</summary><p><a href="#registration">Registration opens soon.</a> One team lead will register all 2–4 members.</p></details> -->
+ <!-- live --><details><summary>How do I get a team code?</summary><p>Your team lead submits a single <a href="/register">registration request</a>. After approval, the lead can retrieve your private code on the registration page. Use it to open the <a href="/desk">team dashboard</a>.</p></details><!-- /live --><!-- launch <details><summary>When can we register?</summary><p><a href="#registration">Registration opens soon.</a> One team lead will register all 2–4 members.</p></details> -->
  <details><summary>When and where is GENESIS?</summary><p><span data-date>13–14 March 2027</span> at <a href="https://maps.app.goo.gl/ZxiKZDX2ZfqTRvaz6" target="_blank" rel="noopener">Global Academy of Technology, Bengaluru</a>. <span data-time>Start time to be announced</span>.</p></details>
  <details><summary>Which domains can we choose?</summary><p>Software Development, AI &amp; ML or Cybersecurity. <a href="#domains">Explore the domains</a>.</p></details>
- <details><summary>When will we get our problem statement?</summary><p>On the day of the hackathon, at GAT.<!-- live --> Open your <a href="/desk?preview=team">team dashboard</a> to see your assigned challenge.<!-- /live --></p></details>
+ <details><summary>When will we get our problem statement?</summary><p>On the day of the hackathon, at GAT.<!-- live --> Open your <a href="/desk">team dashboard</a> to see your assigned challenge.<!-- /live --></p></details>
  <details><summary>What do we need for check-in and meals?</summary><p>Each team member needs their own QR pass from the team dashboard. Show it at check-in and again for lunch, snacks, dinner and breakfast.</p></details>
  <details><summary>How do we submit our presentation?</summary><p>After Round 1, upload your team’s PPT or PPTX through the team dashboard. The file must be 15 MB or smaller.</p></details>
  </div></div>
@@ -356,16 +356,16 @@ try{const theme=new URLSearchParams(location.search).get('theme')||localStorage.
   <div><div class="kicker">Team registration</div><h2>Register your<br><em>team.</em></h2>
    <p class="registration-count" data-cap>Checking spots…</p>
    <p>Register 2–4 students together. The entry fee is ₹1,000 per team.</p>
-   <p>Already have a code? <a href="/desk?login=1" class="under">Open team dashboard demo</a></p>
+   <p>Already have a code? <a href="/desk?login=1" class="under">Open team dashboard</a></p>
    <div class="actions"><a class="under" href="https://www.instagram.com/genesis.cml/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#instagram"/></svg>genesis.cml</a><a class="under" href="#contact">Contact us</a></div>
   </div>
   <div class="signup">
    <form id="application" action="/register" method="get">
     <input type="hidden" name="new" value="1"><h3 class="full">Before you begin</h3>
-    <p class="full">Use fictional details and optional sample files. Registration and payment are simulated in this browser.</p>
+    <p class="full">Choose a domain and have your team members’ details ready.</p>
     <label class="full">Domain<select name="domain"><option value="">Choose a domain</option><option>Software Development</option><option>AI &amp; ML</option><option>Cybersecurity</option></select></label>
     <div class="full"><button id="apply" class="brush" type="submit"><span><svg aria-hidden="true"><use href="#ticket"/></svg>Open registration</span><svg class="foil-star" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z" fill="currentColor" stroke="none"/></svg></button></div>
-    <a href="/desk?preview=team" class="under full">Preview the team dashboard</a>
+    <a href="/desk" class="under full">Open the team dashboard</a>
    </form>
   </div>
  </div>
@@ -405,12 +405,12 @@ try{const theme=new URLSearchParams(location.search).get('theme')||localStorage.
   </div>
   <div class="support"><h3>Help &amp; support</h3>
    <div class="help-groups">
-    <!-- live --><div><h4>Registration</h4><a href="/register?new=1">Register a team</a><a href="/access/night-shift?mode=demo">Scanner demo</a><a href="/register">Status &amp; QR passes</a><a href="#faq">FAQs</a></div><!-- /live --><!-- launch <div><h4>Registration</h4><a href="#registration">Registration updates</a><a href="#faq">FAQs</a></div> -->
-    <div><h4>Event day</h4><!-- live --><a href="/desk?preview=team">Team dashboard demo</a><a href="#guidelines">Guidelines</a><!-- /live --><!-- launch <a href="#guidelines">Guidelines</a> --><a href="#jury">Jury</a></div>
+    <!-- live --><div><h4>Registration</h4><a href="/register?new=1">Register a team</a><a href="/access/night-shift">Scanner</a><a href="/register">Status &amp; QR passes</a><a href="#faq">FAQs</a></div><!-- /live --><!-- launch <div><h4>Registration</h4><a href="#registration">Registration updates</a><a href="#faq">FAQs</a></div> -->
+    <div><h4>Event day</h4><!-- live --><a href="/desk">Team dashboard</a><a href="#guidelines">Guidelines</a><!-- /live --><!-- launch <a href="#guidelines">Guidelines</a> --><a href="#jury">Jury</a></div>
    </div>
-   <!-- live --><a class="organiser-link" href="/access/organiser?mode=demo" rel="nofollow">
+   <!-- live --><a class="organiser-link" href="/access/organiser" rel="nofollow">
     <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>
-    Organiser demo
+    Organiser desk
    </a><!-- /live -->
   </div>
  </div>

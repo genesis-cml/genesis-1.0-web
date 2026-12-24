@@ -252,7 +252,7 @@ async function run(){
  if(demoMode){
   let authorised=false;
   try{authorised=sessionStorage.getItem('genesis-demo')==='1'}catch{}
-  if(!authorised){location.replace('/demo'+location.pathname);return}
+  if(!authorised){location.replace(location.pathname);return}
  }
  const n=++route;
  const initial=document.body.classList.contains('opening');

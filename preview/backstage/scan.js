@@ -15,8 +15,8 @@ drawTheme();
 const stationSelect=()=>'<label class="station-choice">Station<select id="mode">'+opts(Object.entries(kinds),activeKind)+'</select></label>';
 function scannerPage(content){
  document.body.classList.add('scanning');
- desk.innerHTML='<div class="handheld"><div class="handtop">'+(role.admin?'<a href="#staff">'+glyph('back')+'Organiser desk</a>':'<a href="/access/organiser">'+glyph('back')+'Owner demo</a>')+
- (demoMode?'<span class="demo-tag">Demo</span>':'')+'<button type="button" class="icon-btn" data-mode></button></div>'+content+'</div>';
+ desk.innerHTML='<div class="handheld"><div class="handtop">'+(role.admin?'<a href="#staff">'+glyph('back')+'Organiser desk</a>':'<a href="/access/organiser">'+glyph('back')+'Event owner</a>')+
+ '<button type="button" class="icon-btn" data-mode></button></div>'+content+'</div>';
  drawTheme();scrollTo(0,0);
 }
 function closeCamera(message=''){
@@ -101,8 +101,8 @@ function lookup(){
  request('allids').then(({teams})=>{
   if(!samples.isConnected)return;
   const list=teams.flatMap(t=>t.members.map(m=>[m.pass,t.name+' · '+m.name]));
-  if(!list.length){samples.innerHTML='<a href="/access/organiser?view=teams">Add a demo team</a>';return}
-  samples.innerHTML='<label>Demo participant<select id="sample-person">'+opts(list)+'</select></label><button class="secondary" id="sample-id">Try a sample ID</button>';
+  if(!list.length){samples.innerHTML='<a href="/access/organiser?view=teams">Add a team</a>';return}
+  samples.innerHTML='<label>Participant<select id="sample-person">'+opts(list)+'</select></label><button class="secondary" id="sample-id">Try a sample ID</button>';
   $('#sample-id').onclick=()=>openScan($('#sample-person').value);
  }).catch(e=>scanError(e.message));
  $('#mode').onchange=e=>activeKind=e.target.value;
@@ -213,7 +213,7 @@ async function run(){
    else lookup();
   }
  }catch(e){
-  if(n===route){desk.innerHTML=title('GENESIS 1.0','Unable to open the demo',e.message)+'<button id="retry">Retry</button>';$('#retry').onclick=run}
+  if(n===route){desk.innerHTML=title('GENESIS 1.0','Unable to open the workspace',e.message)+'<button id="retry">Retry</button>';$('#retry').onclick=run}
  }finally{
   if(initial&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
    const remaining=800-(performance.now()-start);

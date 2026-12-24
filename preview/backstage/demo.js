@@ -6,10 +6,10 @@ const sampleDesk=(()=>{
  const stations={attendance:'Day 1 attendance',lunch:'Lunch',snacks:'Snacks',dinner:'Dinner',breakfast:'Breakfast'};
  const cap=80;
  const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
- const issue=()=> 'DEMO-'+uid().slice(0,8).toUpperCase();
+ const issue=()=> 'GEN-'+uid().slice(0,8).toUpperCase();
  const required=(rows,id)=>{
   const row=rows.find(r=>r.id===id);
-  if(!row)throw Error('This demo record has changed. Refresh to see the latest data.');
+  if(!row)throw Error('This record has changed. Refresh to see the latest data.');
   return row;
  };
  function clean(value,label){
@@ -50,22 +50,23 @@ const sampleDesk=(()=>{
  function initial(){
   const now=Date.now();
   const teams=[
-   createTeam('Meridian',fields[0],'Sample College',['Asha Rao','Kiran Das','Priya Sen','Sahil Roy']),
+   createTeam('Meridian',fields[0],'Hillview College',['Asha Rao','Kiran Das','Priya Sen','Sahil Roy']),
    createTeam('Parallax',fields[1],'Example Institute',['Maya Dev','Ishan Shah','Leena Rao']),
-   createTeam('Cipher',fields[2],'Demo University',['Riya Das','Sam Roy'])
+   createTeam('Cipher',fields[2],'Riverside University',['Riya Das','Sam Roy'])
   ];
-  for(const t of teams)t.code='DEMO-'+t.name.toUpperCase();
+  for(const t of teams)t.code='GEN-'+t.name.toUpperCase();
   teams[0].members[1].logs.push({kind:'attendance',time:now-300000});
   Object.assign(teams[0],{brief:'Design a campus lost-and-found service. Help students report a missing item, find likely matches and arrange a safe handover.',
    released:now-600000,uploads:true,stage:'Round 1',deadline:now+86400000});
   const people=['Sara Roy','Dev Raj','Isha Shah'].map(name=>({name,email:name.split(' ')[0].toLowerCase()+'@vector.test',college:'Example Institute'}));
   return {revision:0,teams,crew:previewCrew.map(p=>({...p,active:true})),
    schedule:{startDate:'2027-03-13',endDate:'2027-03-14',startTime:null,crewLive:true},
-   notices:[{id:'news-1',message:'GENESIS 1.0 · Interactive demo · Use sample details only',active:true,updated:now},
-    {id:'news-2',message:'Bring your individual QR pass to the check-in desk.',active:true,updated:now}],
+   notices:[{id:'news-1',message:'Team registration · 80 teams in total',active:true,updated:now},
+    {id:'news-2',message:'Problem statements will be revealed on campus',active:true,updated:now},
+    {id:'news-3',message:'Three domains · 24 hours · ₹60,000 in prizes',active:true,updated:now}],
    staff:[{id:'sample-scanner',email:'scanner@genesis.test',permission:'scanner'}],
    applications:[{id:uid(),name:'Vector',domain:fields[2],college:people[0].college,people,created:now-1800000,
-    stage:'submitted',version:1,utr:'DEMO12345678',demo:true,seed:true}]};
+    stage:'submitted',version:1,utr:'GEN12345678',demo:true,seed:true}]};
  }
 
  const name='genesis-preview-v1';
@@ -77,7 +78,7 @@ const sampleDesk=(()=>{
     open.result.createObjectStore('event').put(initial(),'current');
     open.result.createObjectStore('files');
    };
-   open.onerror=()=>reject(Error('Enable site storage to use the demo.'));
+   open.onerror=()=>reject(Error('Enable site storage to continue.'));
    open.onsuccess=()=>resolve(open.result);
   });
   return dbPromise;
@@ -109,7 +110,7 @@ const sampleDesk=(()=>{
    const tx=db.transaction(['event','files'],write?'readwrite':'readonly');
    const events=tx.objectStore('event'),files=tx.objectStore('files');
    let result,problem;
-   tx.onabort=()=>reject(problem||Error(tx.error?.name==='QuotaExceededError'?'Browser storage is full. Remove some demo files.':'Unable to access browser storage.'));
+   tx.onabort=()=>reject(problem||Error(tx.error?.name==='QuotaExceededError'?'Browser storage is full. Remove some files.':'Unable to access browser storage.'));
    tx.oncomplete=()=>{
     if(write)notify(op);
     if(result instanceof IDBRequest){
@@ -130,6 +131,11 @@ const sampleDesk=(()=>{
 
  function handle(state,files,op,p){
   const {teams,applications,crew,schedule,notices,staff,revision}=state;
+  // Update only the old built-in announcements, preserving organiser edits.
+  for(const n of notices){
+   if(n.id==='news-1'&&n.message.startsWith('GENESIS 1.0 · Interactive'))n.message='Team registration · 80 teams in total';
+   if(n.id==='news-2'&&n.message==='Bring your individual QR pass to the check-in desk.')n.message='Problem statements will be revealed on campus';
+  }
   const pending=applications.filter(a=>a.stage!=='confirmed');
   const left=Math.max(0,cap-teams.length-pending.length);
   const published=notices.filter(n=>n.active);
@@ -137,14 +143,14 @@ const sampleDesk=(()=>{
   const people=()=>teams.flatMap(t=>t.members.map(m=>({team:t.name,domain:t.domain,college:t.college,...m})));
   const byCode=code=>{
    const team=teams.find(t=>t.code===String(code).trim().toUpperCase());
-   if(!team)throw Error('Team code not recognised. Use a demo code from this browser.');
+   if(!team)throw Error('Team code not recognised. Use a code from this browser.');
    return team;
   };
   const teamInfo=t=>({name:t.name,id:t.id,code:t.code,demo:true});
   const unique=value=>{
    const name=clean(value,'a team name');
    if([...teams,...pending].some(t=>t.name.toLowerCase()===name.toLowerCase()))throw Error('This team name is taken. Choose a different name.');
-   if(!left)throw Error('All demo team spots are taken.');
+   if(!left)throw Error('All team spots are taken.');
    return name;
   };
   function application(){
@@ -172,8 +178,8 @@ const sampleDesk=(()=>{
     return {admin:!id||user.permission==='organiser',scanner:true,isOwner:!id,email:user?.email||'organiser@genesis.test'};
    }
    case 'staff':{
-    const email=clean(p.email,'a demo email').toLowerCase();
-    if(email==='organiser@genesis.test')throw Error('This address belongs to the demo owner.');
+    const email=clean(p.email,'an email').toLowerCase();
+    if(email==='organiser@genesis.test')throw Error('This address belongs to the event owner.');
     const existing=staff.find(s=>s.email===email);
     if(p.remove){if(existing)staff.splice(staff.indexOf(existing),1)}
     else if(existing)existing.permission=p.permission;
@@ -227,7 +233,7 @@ const sampleDesk=(()=>{
      if(p.file.size>4194304||!['image/png','image/jpeg'].includes(p.file.type))throw Error('Choose a JPG or PNG up to 4 MB.');
      files.put(p.file,a.id+'/proof');a.type=p.file.type;
     }else{files.delete(a.id+'/proof');a.type=''}
-    a.utr=clean(p.utr,'a demo reference');a.stage='submitted';a.correction='';a.version++;return {};
+    a.utr=clean(p.utr,'a reference');a.stage='submitted';a.correction='';a.version++;return {};
    }
    case 'registration':{
     const list=applications.filter(a=>!a.seed).reverse().map(({id,name,stage})=>({id,name,stage}));
@@ -252,7 +258,7 @@ const sampleDesk=(()=>{
    }
    case 'approve':case 'correct':{
     const a=application();
-    if(a.stage!=='submitted'||(op==='approve'&&!p.checked))throw Error('Review the submitted demo proof first.');
+    if(a.stage!=='submitted'||(op==='approve'&&!p.checked))throw Error('Review the submitted proof first.');
     a.version++;
     if(op==='correct'){
      a.correction=clean(p.note,'a message');a.stage='payment';a.utr='';a.type='';files.delete(a.id+'/proof');return {};
@@ -263,7 +269,7 @@ const sampleDesk=(()=>{
    case 'allids':return {teams};
    case 'pass':case 'scan':case 'stamp':{
     const person=people().find(m=>m.pass===p.pass);
-    if(!person)throw Error('Use a demo pass from this browser.');
+    if(!person)throw Error('Use a pass from this browser.');
     const duplicate=person.logs.some(l=>l.kind===p.kind);
     if(op==='stamp'&&!duplicate){
      if(!Object.hasOwn(stations,p.kind))throw Error('Select a station.');
@@ -318,7 +324,7 @@ const sampleDesk=(()=>{
     if(!p.id)crew.push(c);
     return {};
    }
-   default:throw Error('Unknown demo action.');
+   default:throw Error('Unknown action.');
   }
  }
  return {request,fields,stations,previewCrew};

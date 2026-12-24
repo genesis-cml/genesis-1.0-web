@@ -34,7 +34,7 @@ function login(message=''){
    <div class="access">
     <div class="label">${icon('tickets')} Participant access</div>
     <h1>Team dashboard</h1>
-    <p>Enter a code from this browser’s demo, or open a sample dashboard.</p>
+    <p>Enter your team code to continue.</p>
     <form id="login">
      <div class="code-label"><label for="team-code">Team code</label><a href="/register" class="find-code">Find code or QR pass</a></div>
      <div class="field">${icon('lock')}<input id="team-code" name="code" type="password" required autocomplete="off" maxlength="64" placeholder="Enter your team code" spellcheck="false" autocapitalize="none" aria-describedby="login-error">
@@ -44,7 +44,7 @@ function login(message=''){
     </form>
     <div class="support"><span>New here? <a href="/register">Register your team</a></span>
      <a href="/#contact">Get help</a></div>
-    <a class="preview-link" href="/desk?preview=team">${icon('list')} Preview a sample dashboard</a>
+    <a class="preview-link" href="/desk">${icon('list')} Open team dashboard</a>
    </div>
    ${boardMarkup()}
  </div>`;
@@ -82,10 +82,10 @@ function openPass(team,index){
   const log=m.logs.find(l=>l.kind===key);
   return `<li>${name}<span class="${log?'good':''}">${log?icon('ok')+'Recorded':'Pending'}</span></li>`;
  }).join('');
- passWindow.innerHTML=`<div class="apart"><div class="label">GENESIS 1.0 · Demo pass</div><button class="icon" aria-label="Close pass" id="close-pass">${icon('close')}</button></div>
+ passWindow.innerHTML=`<div class="apart"><div class="label">GENESIS 1.0 · Pass</div><button class="icon" aria-label="Close pass" id="close-pass">${icon('close')}</button></div>
  <h2 id="pass-title">${E(m.name)}</h2><p>${E(team.name)} · ${E(team.domain)}</p>
  ${svgFor(m.pass)}
- <small>Demo only · No event admission</small>
+ <small>Not valid for event admission</small>
  <ul class="stamps">${stamps}</ul>
  <div class="pass-actions"><button id="save-pass">Save QR code</button><a href="/access/night-shift?pass=${E(m.pass)}#scan" target="_blank" rel="noopener">Try check-in</a></div>`;
  $('#close-pass').onclick=()=>passWindow.close();
@@ -115,9 +115,9 @@ function renderTeam(team){
  document.body.dataset.domain=domainArtwork[team.domain]||'software';
  document.body.classList.add('manage');
  desk.innerHTML=`
- <div class="example"><span>Demo team</span><select id="preview-domain" aria-label="Choose demo team">${opts(team.choices.map(t=>[t.id,t.name+' · '+t.domain]),team.id)}</select><a href="/desk?login=1">Enter team code</a></div>
+ <div class="example"><span>Team</span><select id="preview-domain" aria-label="Choose team">${opts(team.choices.map(t=>[t.id,t.name+' · '+t.domain]),team.id)}</select><a href="/desk?login=1">Enter team code</a></div>
  <div class="team-heading apart"><canvas aria-hidden="true" class="team-device"></canvas>
-  <div><div class="label">${team.demo?"Demo · Passes are not valid for entry":"Team dashboard"}</div><h1>${E(team.name)}</h1>
+  <div><div class="label">Team dashboard</div><h1>${E(team.name)}</h1>
   <p class="team-meta"><span>${E(team.domain)}</span>${team.college?E(team.college)+' · ':''}${team.members.length} ${team.members.length===1?'member':'members'}</p></div>
   <div class="account"><button class="minor" id="leave">Sign out</button><small id="sync" role="status">${synced(team.serverTime)}</small></div>
  </div>
@@ -133,12 +133,12 @@ function renderTeam(team){
  <span class="state ${team.uploads?'good':''}">${team.uploads?'Open':icon('lock')+'Closed'}</span></div>
  ${hasDeck?`<p class="good">Received ${fmt(team.uploaded)}</p><button class="text-btn" id="slides">${E(team.filename)}</button>`:''}
  ${team.uploads?`<form id="submit">
-  <label>Local demo file · PPT or PPTX, up to 15 MB<input required name="file" type="file" accept=".ppt,.pptx"></label>
+  <label>Local file · PPT or PPTX, up to 15 MB<input required name="file" type="file" accept=".ppt,.pptx"></label>
   <button type="submit">${hasDeck?'Replace presentation':'Upload presentation'}</button></form>`:
   hasDeck?'<p>Submissions are closed. You can still download your file.</p>':'<p>Organisers open submissions after Round 1. Prepare a PPT or PPTX file up to 15 MB.</p>'}
  </section>
  <section id="participants"><div class="apart"><h2>${icon('tickets')}Participant passes</h2><button class="minor" id="print">Print all</button></div>
- <p>Try a pass with the demo scanner in this browser.</p><ul class="people">${roster(team)}</ul></section>
+ <p>Try a pass with the scanner in this browser.</p><ul class="people">${roster(team)}</ul></section>
  </div><aside><section class="when"><div class="event-logo"><img data-genesis-mark src="/mark${document.documentElement.dataset.theme==='light'?'-day':''}.webp" width="768" height="512" alt="GENESIS 1.0"></div>
  <div>${icon('calendar')}<div><strong>${E(EventTime.dates(schedule))}</strong><small>${E(EventTime.time(schedule))}</small></div></div>
  <div>${icon('place')}<div><strong>Global Academy of Technology</strong><small>Bengaluru · <a target="_blank" rel="noopener" href="https://maps.app.goo.gl/ZxiKZDX2ZfqTRvaz6">Directions</a></small></div></div></section>
@@ -204,7 +204,7 @@ async function sync(force=false){
  }catch(e){
   if(check!==seq||!$('#sync'))return;
   if(e.message.includes('code not recognised')){saveCode('');active=pending=null;passWindow.close();clearTimeout(watch);clearInterval(timer);login(e.message);return}
-  failures++;$('#sync').textContent='Couldn’t read demo data. Retrying…';
+  failures++;$('#sync').textContent='Couldn’t read data. Retrying…';
  }finally{checking=false}
 }
 passWindow.onclose=()=>{if(pending&&!uploading&&!$('#submit input')?.files.length)renderTeam(pending)};
@@ -222,8 +222,8 @@ async function run(){
   document.title='Participant pass · GENESIS 1.0';
   try{
    const p=await request('pass',{pass});
-   desk.innerHTML=`<div class="verify">${title('Demo pass',p.name,[p.team,p.domain,p.college].filter(Boolean).join(' · '))}
-    ${svgFor(p.pass)}<p>For demo check-in only.</p><a class="button" href="/access/night-shift?pass=${E(p.pass)}#scan">Open scanner</a>
+   desk.innerHTML=`<div class="verify">${title('Pass',p.name,[p.team,p.domain,p.college].filter(Boolean).join(' · '))}
+    ${svgFor(p.pass)}<p>Not valid for event admission.</p><a class="button" href="/access/night-shift?pass=${E(p.pass)}#scan">Open scanner</a>
     <p><a href="/desk">Team dashboard</a></p></div>`;
   }catch(e){desk.innerHTML='<div class="verify">'+title('Participant pass','Unable to read pass',e.message)+'<a href="/desk">Team dashboard</a></div>'}
   return;

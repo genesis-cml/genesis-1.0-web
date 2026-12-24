@@ -10,7 +10,7 @@ function makeQR(value){
  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+dim*10+'" height="'+dim*10+'" viewBox="0 0 '+dim+' '+dim+'" role="img" aria-label="Personal GENESIS pass" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path fill="#070719" d="'+d+'"/></svg>';
 }
 function ids(team){
- return team.members.map((m,i)=>'<article class="id"><div class="label">GENESIS 1.0 · Demo pass</div><h3>'+E(m.name)+'</h3><p>'+E(team.name)+'<br>'+E(team.domain)+'</p>'+svgFor(m.pass)+'<small>Scan for attendance and meals</small><div class="row">'+records(m.logs)+'</div><div class="buttons"><button class="link" data-qr="'+i+'">Save QR</button><button class="link" data-show="'+i+'">View pass</button></div></article>').join('');
+ return team.members.map((m,i)=>'<article class="id"><div class="label">GENESIS 1.0 · Pass</div><h3>'+E(m.name)+'</h3><p>'+E(team.name)+'<br>'+E(team.domain)+'</p>'+svgFor(m.pass)+'<small>Scan for attendance and meals</small><div class="row">'+records(m.logs)+'</div><div class="buttons"><button class="link" data-qr="'+i+'">Save QR</button><button class="link" data-show="'+i+'">View pass</button></div></article>').join('');
 }
 function bindIDs(team){
  desk.querySelectorAll('[data-qr]').forEach(b=>b.onclick=()=>{
@@ -33,7 +33,7 @@ function sign(team){return JSON.stringify({...team,serverTime:null})}
 function showTeam(team,staff=false){
  document.body.classList.add('manage');document.body.classList.remove('station');
  teamSig=sign(team);
- desk.innerHTML='<div class="lead"><div class="spread"><div class="label">'+(staff?(document.documentElement.dataset.workspace==='demo'?'Demo · Organiser view':'Organiser view'):'Team dashboard')+'</div><button class="link" id="leave">'+(staff?'All teams':'Sign out of team')+'</button></div><h1>'+E(team.name)+'</h1><p>'+[team.domain,team.college,team.members.length+(team.members.length===1?' participant':' participants')].filter(Boolean).map(E).join(' · ')+'</p><div class="row">'+team.members.map(m=>'<span class="stamp">'+E(m.name)+'</span>').join('')+'</div><small id="sync" role="status">'+(staff?'':'Last synced '+fmt(Date.now()))+'</small></div>'+
+ desk.innerHTML='<div class="lead"><div class="spread"><div class="label">'+(staff?(document.documentElement.dataset.workspace==='demo'?'Organiser view':'Organiser view'):'Team dashboard')+'</div><button class="link" id="leave">'+(staff?'All teams':'Sign out of team')+'</button></div><h1>'+E(team.name)+'</h1><p>'+[team.domain,team.college,team.members.length+(team.members.length===1?' participant':' participants')].filter(Boolean).map(E).join(' · ')+'</p><div class="row">'+team.members.map(m=>'<span class="stamp">'+E(m.name)+'</span>').join('')+'</div><small id="sync" role="status">'+(staff?'':'Last synced '+fmt(Date.now()))+'</small></div>'+
  '<div class="grid"><div class="panel stack"><div class="label">'+(team.released?'Released '+fmt(team.released):'Hackathon day')+'</div><h2>Problem statement</h2><p id="brief">'+E(team.brief||'Your organiser will release the challenge here. Keep this page open for updates.')+'</p>'+
  (team.deadline?'<hr><div class="label">'+E(team.stage)+'</div><div id="clock"></div><small>Ends '+fmt(team.deadline)+'</small>':'')+'</div>'+
  '<div class="panel stack"><div class="label">'+(team.uploads?'Submissions open':'Submissions closed')+'</div><h2>Presentation</h2>'+

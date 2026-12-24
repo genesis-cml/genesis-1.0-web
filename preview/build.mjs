@@ -10,16 +10,9 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const resolve=file=>existsSync(path.join(root,'preview',file))?path.join(root,'preview',file):path.join(root,file);
 const read=file=>readFile(resolve(file),'utf8');
 
-export async function buildDemo(out=path.join(root,'dist'),embedded=false){
- const prefix=embedded?'/demo':'';
- function scope(text){
-  if(!embedded)return text;
-  // Scope only page references. Assets are handled separately so strings in
-  // the storage, QR and reader libraries cannot change the saved records.
-  return text.replace(/(["'`])\/(?=#|\?crew=|access\/|desk(?:\.html)?(?:['"?`]|$)|register(?:['"?`]|$))/g,'$1/demo/')
-   .replaceAll("location.origin+'/'","location.origin+'/demo/'");
- }
- const write=(file,content)=>writeFile(path.join(out,file),scope(content));
+export async function buildDemo(out=path.join(root,'dist')){
+ const prefix="";
+ const write=(file,content)=>writeFile(path.join(out,file),content);
  await rm(out,{recursive:true,force:true});
  await mkdir(path.join(out,'access'),{recursive:true});
  const publicAssets=`
@@ -37,7 +30,7 @@ export async function buildDemo(out=path.join(root,'dist'),embedded=false){
  for(const name of ['demo','theme','organise','scan','reader']){
   await write(name+'.js',await read('backstage/'+name+'.js'));
  }
- await copyFile(resolve('mode.js'),path.join(out,'mode.js'));
+
  const palette=await read('backstage/console-style.html');
  const station=await read('backstage/station-style.html');
  const loader=await read('backstage/loader.html');
@@ -45,7 +38,7 @@ export async function buildDemo(out=path.join(root,'dist'),embedded=false){
  const access=`<!doctype html>
  <html lang="en-IN"><head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
- <title>Demo workspace · GENESIS 1.0</title><link rel="icon" href="/mark.webp">
+ <title>Event operations · GENESIS 1.0</title><link rel="icon" href="/mark.webp">
  ${theme}<link rel="stylesheet" href="/desk.css">${palette}${station}</head>
  <body class="manage opening">
  ${loader}
@@ -59,7 +52,7 @@ export async function buildDemo(out=path.join(root,'dist'),embedded=false){
   const head=`<head><meta charset="utf-8">
  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
  <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
- <script src="/demo.js"></script><script defer src="/mode.js" data-site-mode="demo" data-live="${embedded?'yes':'no'}"></script>`;
+ <script src="/demo.js"></script>`;
   html=html.replace('<meta charset="utf-8">','').replace('<html lang="en-IN">','<html lang="en-IN" data-workspace="demo">').replace('<head>',head);
   // All JS and stylesheets must come from this mode, even on a dual build.
   html=html.replace(/(src|href)="\/?([a-z0-9-]+\.(?:js|css))(?=[?"])/gi,'$1="'+prefix+'/$2');

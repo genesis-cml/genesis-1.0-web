@@ -78,7 +78,7 @@ async function overview(background=false){
     <a href="/#home" class="viewsite" target="_blank" rel="noopener">${ico('site')}Event website${ico('out')}</a>
     <div class="role-line">
      ${ico('user')}
-     <div><strong>${demoMode?'Demo account':role.isOwner?'Event owner':'Organiser'}</strong>
+     <div><strong>${demoMode?'Staff account':role.isOwner?'Event owner':'Organiser'}</strong>
       <small>${demoMode?'organiser@genesis.test':'GENESIS 1.0'}</small></div>
      ${demoMode?'<button type="button" data-exit>'+ico('exit')+'Sign out</button>':''}
     </div>
@@ -89,7 +89,7 @@ async function overview(background=false){
     <button class="icon-btn" id="sections" aria-label="Open menu" aria-controls="side-menu" aria-expanded="false">${ico('menu')}</button>
     <span>Organiser desk</span>${ico('next')}<strong id="section-name"></strong>
    </div><div class="tools">
-    ${demoMode?'<span class="demo-tag" title="Sample data resets on reload">Demo</span>':'<span id="updated">Updated '+nowIST(d.serverTime)+'</span>'}
+    <span id="updated">Updated ${nowIST(d.serverTime)}</span>
     <button class="icon-btn" aria-label="Refresh data" title="Refresh data" id="refresh">${ico('refresh')}</button>
     <button class="icon-btn" data-mode></button>
     <a href="#scan" class="button">${glyph('scan')}Scan ID</a></div></div>
@@ -193,7 +193,7 @@ function drawNotices(){
  desk.querySelectorAll('[data-live]').forEach(btn=>btn.onclick=()=>busy(btn,async()=>{
   const entry=data.notices.find(n=>n.id===btn.dataset.live);
   await request('notice',{id:entry.id,message:entry.message,live:!entry.active});
-  await overview();status(demoMode?'Demo update saved.':entry.active?'Hidden from homepage.':'Published to homepage.');
+  await overview();status(demoMode?'Update saved.':entry.active?'Hidden from homepage.':'Published to homepage.');
  }));
 }
 
@@ -245,15 +245,15 @@ function editNotice(entry={}){
  <div class="buttons"><button type="submit" value="yes">${entry.active?'Publish changes':'Publish'}</button><button type="submit" value="no" class="secondary">${entry.active?'Save and hide':'Save draft'}</button></div>`,
  async (form,btn)=>{
   const live=btn.value==='yes';
-  await request('notice',{id:entry.id||'',live,message:form.message.value});return live?(demoMode?'Published in this demo.':'Published to homepage.'):'Saved as a draft.';
+  await request('notice',{id:entry.id||'',live,message:form.message.value});return live?(demoMode?'Published to homepage.':'Published to homepage.'):'Saved as a draft.';
  });
  const sync=()=>{$('#letter-count').textContent=f.message.value.length+' / 180';$('#sample').textContent=f.message.value.trim()||'Your update will appear here.'};f.message.oninput=sync;sync();
 }
 
 function revealCode(res){
  const modal=$('#editor');
- pop(demoMode?'Sample team code':'Private team code',`<div><h3>${E(res.name)}</h3><p>${E(res.email||'')}</p></div>
-  <code>${E(res.code)}</code><p>${demoMode?'This sample code cannot open a live dashboard.':res.demo?'The demo team can open its dashboard at /register. Test passes are not valid for entry.':res.accepted!==undefined?'Code and QR passes are ready at /register. '+res.accepted+' of '+res.recipients+' pass emails accepted.':'Copy the code and share it privately with the team lead.'}</p>
+ pop(demoMode?'Team code':'Private team code',`<div><h3>${E(res.name)}</h3><p>${E(res.email||'')}</p></div>
+  <code>${E(res.code)}</code><p>${demoMode?'This sample code cannot open a live dashboard.':res.demo?'The team can open its dashboard at /register. Test passes are not valid for entry.':res.accepted!==undefined?'Code and QR passes are ready at /register. '+res.accepted+' of '+res.recipients+' pass emails accepted.':'Copy the code and share it privately with the team lead.'}</p>
   <div class="buttons"><button type="button" id="copycode">Copy access details</button><button class="secondary" type="button" id="dismiss">Done</button></div>
   <small id="copy-note" role="status"></small>`);
  $('#dismiss').onclick=()=>modal.close();
@@ -375,7 +375,7 @@ let confirmedView=false;
 async function paymentOptions(){
  const info=await request('bank');
  const f=pop('Payment settings',`<p>₹1,000 per team. Existing requests retain the account shown when their IDs were uploaded. Only new registrations use changes made here.</p>
- <label>Payment instructions<select name="mode">${opts([['demo','Demo · transfers disabled'],['live','Live bank transfer']],info.demo?'demo':'live')}</select></label>
+ <label>Payment instructions<select name="mode">${opts([['demo','Transfers disabled'],['live','Live bank transfer']],info.demo?'demo':'live')}</select></label>
  <fieldset id="bank-fields" class="stack">
  <label>Account holder<input name="holder" maxlength="80" required></label><label>Bank name<input name="bank" maxlength="80" required></label>
  <label>Account number<input name="account" inputmode="numeric" autocomplete="off" required></label>
@@ -395,19 +395,19 @@ async function inspectRequest(item){
  if(!$('#editor')||currentTab!=='requests')return;
  const test=info.demo,confirmed=info.stage==='confirmed',check=info.stage==='submitted';
  const people=info.people||item.names.split('\n').map(name=>({name}));
- const form=pop(test?'Demo registration':'Registration details',`<div><h2>${E(item.name)}</h2><p>${E(item.domain)} · ${E(fmt(item.created))}</p></div>
- <div class="proof-box"><h3>${E(stepNames[info.stage])}${test?' · Demo':''}</h3>
+ const form=pop(test?'Registration':'Registration details',`<div><h2>${E(item.name)}</h2><p>${E(item.domain)} · ${E(fmt(item.created))}</p></div>
+ <div class="proof-box"><h3>${E(stepNames[info.stage])}${test?' · Test':''}</h3>
  ${info.utr?`<p>₹1,000 · Account ending ${E(info.account)}</p><p>UTR <strong>${E(info.utr)}</strong></p><button type="button" data-doc="proof" class="link">${ico('download')}Transaction screenshot</button>`:''}
  ${info.correction?'<p>'+E(info.correction)+'</p>':''}
  ${info.stage==='legacy'?'<p>Previous registration form. Contact the lead to arrange re-registration with IDs and payment proof.</p>':''}
- ${confirmed?'<p>'+(test?'Demo passes are excluded from event attendance.':info.mail?'Email status shows acceptance by the mail provider.':'Email delivery is not configured. Members can sign in at /register for their passes.')+'</p>':''}</div>
+ ${confirmed?'<p>'+(test?'Passes are excluded from event attendance.':info.mail?'Email status shows acceptance by the mail provider.':'Email delivery is not configured. Members can sign in at /register for their passes.')+'</p>':''}</div>
  ${people.map((p,i)=>`<section class="member-info">
  <strong>${E(p.name)}${i===0?' · Lead':''}</strong><p>${E(p.college||item.college)}</p><p>${E(p.email||item.email)} ${p.phone?' · '+E(p.phone):''}</p>
  ${p.email?`<div class="buttons"><button type="button" class="link" data-doc="${i}">${ico('download')}ID card PDF</button>
  ${p.pass?`<button type="button" class="link" data-pass-index="${i}">${glyph('qr')}Save QR</button>`:''}</div>`:''}
  ${confirmed&&!test?'<small>Email · '+(p.delivery==='accepted'?'Accepted':'Pending')+'</small>':''}</section>`).join('')}
  ${check?`<label class="verify-entry"><input type="checkbox" required>${test?'I understand this is a test. No payment was made.':'I checked all college IDs and matched ₹1,000 and this UTR in the bank statement.'}</label>
- <div class="buttons"><button type="submit">${glyph('check')}${test?'Confirm demo':'Confirm registration'}</button><button type="button" class="secondary" id="return-proof">Request correction</button></div>`:''}
+ <div class="buttons"><button type="submit">${glyph('check')}${test?'Confirm test':'Confirm registration'}</button><button type="button" class="secondary" id="return-proof">Request correction</button></div>`:''}
  ${!confirmed?'<button type="button" class="link destructive" id="decline">Decline request</button>':!test&&info.mail&&people.some(p=>p.delivery!=='accepted')?'<button type="submit">Send pending pass emails</button>':''}`,
  async()=>{
   if(confirmed){const result=await request('notify',{id,version});return result.accepted+' of '+people.length+' emails accepted.'}
@@ -448,10 +448,10 @@ async function reviewList(){
   if(!requests.length){root.innerHTML=empty(confirmedView?'No confirmed registrations':'No pending requests',confirmedView?'Verified registrations will appear here.':'New registrations will appear here for review.',quick('teams','View confirmed teams'));return}
   directory(requests,{
    placeholder:'Team, email or member',noun:'registration',columns:['Team','Domain','Lead email','Status',''],
-   states:confirmedView||demoMode?[]:[['','All statuses'],['submitted','Verify payment'],['payment','Awaiting proof'],['legacy','Previous form'],['demo','Demo']],
+   states:confirmedView||demoMode?[]:[['','All statuses'],['submitted','Verify payment'],['payment','Awaiting proof'],['legacy','Previous form'],['demo','Test']],
    matches:(item,s)=>s==='demo'?item.demo:item.stage===s,
    search:r=>[r.name,r.college,r.email,r.names,r.domain],
-   row:r=>`<div><h3>${E(r.name)}${r.demo?' · Demo':''}</h3><small>${E(r.college)}</small></div>
+   row:r=>`<div><h3>${E(r.name)}</h3><small>${E(r.college)}</small></div>
     <span class="domain">${E(r.domain)}</span><span>${E(r.email)}</span><small>${E(stepNames[r.stage]||'Pending')}</small>
     <button data-review="${E(r.id)}">${confirmedView?'View':'Review'} ${ico('next')}</button>`
   });
