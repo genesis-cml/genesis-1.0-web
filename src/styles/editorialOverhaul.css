@@ -1285,35 +1285,40 @@ textarea:focus-visible {
 }
 
 /* ==========================================================================
-   OPEN-AIR ARTFUL PRIZE POOL BREAKDOWN (Floating Directly Over Blurred Vault — ZERO Paper Box!)
+   FROSTED GLASS PRIZE POOL BREAKDOWN (High-Contrast Frosted Glass Over Blurred Vault!)
    ========================================================================== */
 #prize-pot .treasury-prizes-wrap {
-  background: radial-gradient(ellipse at 50% 45%, rgba(16, 12, 10, 0.56) 0%, rgba(16, 12, 10, 0.28) 68%, transparent 100%) !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
+  background: linear-gradient(160deg, rgba(22, 18, 16, 0.64) 0%, rgba(16, 13, 12, 0.54) 100%) !important;
+  backdrop-filter: blur(22px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+  border: 1px solid rgba(255, 246, 232, 0.24) !important;
+  border-radius: 20px !important;
+  box-shadow:
+    0 24px 64px rgba(10, 8, 6, 0.44),
+    inset 0 1px 0 rgba(255, 250, 242, 0.22) !important;
   max-height: 68vh !important;
   padding: 0 !important;
+  overflow: hidden !important;
 }
 
 #prize-pot .treasury-back-bar {
-  background: transparent !important;
-  border-bottom: 1px solid rgba(251, 247, 238, 0.22) !important;
-  padding: 8px 6px 12px !important;
+  background: rgba(18, 14, 12, 0.34) !important;
+  border-bottom: 1px solid rgba(255, 246, 232, 0.16) !important;
+  padding: 12px 20px !important;
 }
 
 #prize-pot .treasury-back-btn {
   color: #ffe8b0 !important;
-  text-shadow: 0 2px 14px rgba(14, 10, 8, 0.85) !important;
+  text-shadow: 0 1px 8px rgba(14, 10, 8, 0.65) !important;
 }
 
 #prize-pot .treasury-bar-label {
-  color: rgba(251, 247, 238, 0.72) !important;
-  text-shadow: 0 2px 12px rgba(14, 10, 8, 0.8) !important;
+  color: rgba(251, 247, 238, 0.78) !important;
+  text-shadow: none !important;
 }
 
 #prize-pot .treasury-prizes-body {
-  padding: 16px 6px 20px !important;
+  padding: 18px 20px 22px !important;
 }
 
 #prize-pot .ed-prizes {

@@ -967,21 +967,59 @@ addEventListener(
   { passive: false }
 );
 
-// Mobile touch swipe handler synced with the exact same TOP boundary progress bar (~5 swipes, reversible!)
+// Mobile touch swipe handler with tactile bearing-style scroll inertia + TOP boundary progress bar
 let touchStartX = 0;
 let touchStartY = 0;
 let touchLastY = 0;
+let touchLastTs = 0;
+let touchVelY = 0;
 let touchStartScrollTop = 0;
 let touchScrollBox = null;
+let inertiaBox = null;
+let inertiaVel = 0;
+let inertiaRafId = 0;
+let inertiaLastTs = 0;
+
+function stopScrollInertia() {
+  if (inertiaRafId) {
+    cancelAnimationFrame(inertiaRafId);
+    inertiaRafId = 0;
+  }
+  inertiaVel = 0;
+  inertiaBox = null;
+}
+
+function stepScrollInertia(now) {
+  if (!inertiaBox || Math.abs(inertiaVel) < 18) {
+    stopScrollInertia();
+    return;
+  }
+  const dtI = Math.min(0.05, Math.max(0.001, (now - inertiaLastTs) / 1000));
+  inertiaLastTs = now;
+  const maxScroll = Math.max(0, inertiaBox.scrollHeight - inertiaBox.clientHeight);
+  const nextTop = THREE.MathUtils.clamp(inertiaBox.scrollTop + inertiaVel * dtI, 0, maxScroll);
+  inertiaBox.scrollTop = nextTop;
+  // Hit top or bottom stop cleanly
+  if (nextTop <= 0.5 || nextTop >= maxScroll - 0.5) {
+    stopScrollInertia();
+    return;
+  }
+  // High-friction precision bearing decay: smooth short coast, settles crisply without floatiness
+  inertiaVel *= Math.exp(-8.8 * dtI);
+  inertiaRafId = requestAnimationFrame(stepScrollInertia);
+}
 
 addEventListener(
   'touchstart',
   (e) => {
+    stopScrollInertia();
     const t = e.touches[0];
     if (!t) return;
     touchStartX = t.clientX;
     touchStartY = t.clientY;
     touchLastY = t.clientY;
+    touchLastTs = performance.now();
+    touchVelY = 0;
     const activeWp = worldPanels[activeStationIdx];
     touchScrollBox =
       e.target?.closest?.('.merged-hub-body, .treasury-prizes-body, .world-panel-scroll') ||
@@ -1000,10 +1038,17 @@ addEventListener(
     if (exploreMode || introPhase !== 'done' || transitionPhase !== 'idle') return;
     const t = e.touches[0];
     if (!t) return;
+    const now = performance.now();
     const dyStep = touchLastY - t.clientY; // >0 = swiping up (scroll down)
+    const dtMove = Math.max(0.004, (now - touchLastTs) / 1000);
     const dxTotal = Math.abs(touchStartX - t.clientX);
     const dyTotal = Math.abs(touchStartY - t.clientY);
     touchLastY = t.clientY;
+    touchLastTs = now;
+
+    // Smooth finger velocity estimate (px/s) for bearing-style release coast
+    const instVel = THREE.MathUtils.clamp(dyStep / dtMove, -2200, 2200);
+    touchVelY = touchVelY * 0.55 + instVel * 0.45;
 
     if (Math.abs(dyStep) < 1.5 || dyTotal < dxTotal * 1.1) return;
 
@@ -1018,7 +1063,7 @@ addEventListener(
       return;
     }
 
-        if (canScrollInner) {
+    if (canScrollInner) {
       const atTop = touchScrollBox.scrollTop <= 4;
       const atBottom = touchScrollBox.scrollTop + touchScrollBox.clientHeight >= touchScrollBox.scrollHeight - 16;
       if ((dyStep < 0 && !atTop) || (dyStep > 0 && !atBottom)) {
@@ -1057,7 +1102,23 @@ addEventListener(
 addEventListener(
   'touchend',
   () => {
-    // Kept clean: progress bar advances smoothly during touchmove and relaxes after 2.2s idle
+    // Launch subtle high-friction bearing inertia coast when releasing a scroll gesture inside a scrollable page
+    if (
+      touchScrollBox &&
+      transitionPhase === 'idle' &&
+      Math.abs(edgeProgress) < 0.02 &&
+      Math.abs(touchVelY) > 95 &&
+      performance.now() - touchLastTs < 90
+    ) {
+      const canScrollInner = touchScrollBox.scrollHeight > touchScrollBox.clientHeight + 4;
+      if (canScrollInner) {
+        inertiaBox = touchScrollBox;
+        inertiaVel = THREE.MathUtils.clamp(touchVelY * 0.58, -1250, 1250);
+        inertiaLastTs = performance.now();
+        inertiaRafId = requestAnimationFrame(stepScrollInertia);
+      }
+    }
+    touchVelY = 0;
   },
   { passive: true }
 );

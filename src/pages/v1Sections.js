@@ -731,7 +731,7 @@ function bindDomains(section, signal) {
     { signal, passive: true }
   );
 
-  // Desktop click to pin/unpin (ignores synthetic clicks right after touch!)
+  // Desktop click to expand/collapse (ignores synthetic clicks right after touch!)
   rack.addEventListener(
     'click',
     (e) => {
@@ -739,9 +739,22 @@ function bindDomains(section, signal) {
       const card = e.target.closest('.kakejiku-scroll');
       if (!card || !rack.contains(card)) return;
       pinnedCard = pinnedCard === card ? null : card;
-      setActiveScroll(pinnedCard || card);
+      setActiveScroll(pinnedCard);
     },
     { signal }
+  );
+
+  // Click / tap anywhere outside the expanded track collapses it back cleanly!
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!pinnedCard) return;
+      const clickedCard = e.target?.closest?.('.kakejiku-scroll');
+      if (clickedCard && rack.contains(clickedCard)) return;
+      pinnedCard = null;
+      setActiveScroll(null);
+    },
+    { signal, passive: true }
   );
 
   // Keyboard accessibility
