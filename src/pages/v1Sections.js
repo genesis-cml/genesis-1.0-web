@@ -19,7 +19,9 @@ export const DOMAINS_DATA = [
     title: 'AI & Autonomous Agents',
     tagline: 'Multi-agent reasoning, developer copilots, and real-world workflow automation.',
     description:
-      'Build intelligent systems that perceive context, plan across tools, and collaborate reliably with humans.',
+      'Build intelligent systems that perceive context, plan across tools, and collaborate reliably with humans under real latency, safety, and evaluation constraints.',
+    deliverables: 'Working live agent demo with verifiable tool-call traces, fallback guardrails, and reproducible evaluation metrics.',
+    judgingFocus: 'Reasoning reliability, real tool integration, latency/cost discipline, and human-in-the-loop safety.',
     prompts: [
       'Autonomous research, triage, or debugging agents with verifiable tool traces',
       'Local-first or edge-optimized multimodal assistants for low-bandwidth setups',
@@ -37,7 +39,9 @@ export const DOMAINS_DATA = [
     title: 'Web3 & Open Innovation',
     tagline: 'Decentralized coordination, verifiable trust, and open-source developer tooling.',
     description:
-      'Reimagine digital ownership, public goods infrastructure, or wild-card technical breakthroughs without boundaries.',
+      'Reimagine digital ownership, public goods infrastructure, or wild-card technical breakthroughs without boundaries — from zero-knowledge rails to open dev-tools.',
+    deliverables: 'Open-source repository with working testnet/protocol demo, architecture diagram, and clear developer onboarding.',
+    judgingFocus: 'Protocol originality, cryptographic or systems rigor, composability, and real developer utility.',
     prompts: [
       'Zero-knowledge or privacy-preserving identity and credential verification',
       'Transparent public-goods funding, DAO governance, or open supply-chain rails',
@@ -55,7 +59,9 @@ export const DOMAINS_DATA = [
     title: 'Social Impact',
     tagline: 'Civic accessibility, climate resilience, and inclusive community technology.',
     description:
-      'Engineer practical solutions that uplift underserved communities, protect ecosystems, and bridge everyday access gaps.',
+      'Engineer practical, field-ready solutions that uplift underserved communities, protect ecosystems, and bridge everyday accessibility or civic service gaps.',
+    deliverables: 'Accessible, mobile-first prototype with measurable impact thesis, offline/low-bandwidth consideration, and real user flow.',
+    judgingFocus: 'Measurable community impact, inclusive accessibility, real-world deployability, and empathy in UX.',
     prompts: [
       'Assistive interfaces, multilingual voice access, and neurodiverse learning tools',
       'Hyper-local climate monitoring, waste reduction, or water/energy optimization',
@@ -73,7 +79,9 @@ export const DOMAINS_DATA = [
     title: 'AR/VR & 3D Web',
     tagline: 'Spatial computing, WebGL/WebGPU worlds, and interactive visual storytelling.',
     description:
-      'Push browser-native 3D rendering, shaders, and spatial UX into memorable, high-framerate interactive experiences.',
+      'Push browser-native 3D rendering, custom GLSL/TSL shaders, and spatial UX into memorable, high-framerate interactive experiences that run smoothly on everyday hardware.',
+    deliverables: 'Live interactive 3D/XR web experience running smoothly at 60 FPS with responsive controls and polished visual direction.',
+    judgingFocus: 'Visual craft, real-time frame-rate optimization, spatial interaction intuition, and creative shader engineering.',
     prompts: [
       'Interactive 3D product configurators, virtual campuses, or cultural preservation twins',
       'Browser-based WebXR training simulators and collaborative spatial whiteboards',
@@ -91,7 +99,9 @@ export const DOMAINS_DATA = [
     title: 'FinTech & HealthTech',
     tagline: 'Trusted financial rails, fraud defense, and preventive care workflows.',
     description:
-      'Design high-trust software for personal finance, micro-commerce, clinical triage, and patient-centered wellness.',
+      'Design high-trust, privacy-first software for personal finance, micro-commerce, real-time fraud defense, clinical triage, and patient-centered preventive care.',
+    deliverables: 'End-to-end interactive workflow with clear data privacy model, anomaly/triage logic, and resilient error handling.',
+    judgingFocus: 'Trust & security architecture, regulatory/privacy awareness, clinical or financial accuracy, and clarity of UX.',
     prompts: [
       'Real-time UPI/payment anomaly detection and vernacular financial literacy copilots',
       'Preventive health screening, medication adherence, and streamlined clinic intake',
@@ -319,6 +329,7 @@ export function renderDomainsSection() {
             <div class="kj-icon">${domain.icon}</div>
             <h3 class="kj-title">${escapeHtml(domain.title)}</h3>
             <p class="kj-tagline">${escapeHtml(domain.tagline)}</p>
+            <div class="kj-inline-tags">${tagsHtml}</div>
             <span class="kj-cue" aria-hidden="true"><i class="kj-cue-dot"></i>View Track Details →</span>
           </div>
           <div id="${panelId}" class="kj-detail" aria-hidden="true">
@@ -685,13 +696,24 @@ function bindDomains(section, signal) {
       <div class="track-modal-head">
         <span class="track-modal-seal" style="--tm-accent:${escapeHtml(domain.accent)}">${escapeHtml(domain.kanji)}</span>
         <div>
-          <span class="track-modal-num">${escapeHtml(domain.jpNum)} · Track ${escapeHtml(domain.index)}</span>
+          <span class="track-modal-num">${escapeHtml(domain.jpNum)} · Track ${escapeHtml(domain.index)} · ₹60K Pool Eligible</span>
           <h3 class="track-modal-title">${escapeHtml(domain.title)}</h3>
         </div>
       </div>
       <p class="track-modal-desc">${escapeHtml(domain.description)}</p>
-      <span class="track-modal-label">Challenge Prompts</span>
+      <div class="track-modal-meta-grid">
+        <div class="track-modal-meta-box">
+          <span class="track-modal-label">Expected Deliverable</span>
+          <p>${escapeHtml(domain.deliverables)}</p>
+        </div>
+        <div class="track-modal-meta-box">
+          <span class="track-modal-label">Judging Focus</span>
+          <p>${escapeHtml(domain.judgingFocus)}</p>
+        </div>
+      </div>
+      <span class="track-modal-label">Challenge Prompts &amp; Problem Spaces</span>
       <ul class="track-modal-prompts">${promptsHtml}</ul>
+      <span class="track-modal-label">Key Technologies &amp; Themes</span>
       <div class="track-modal-tags">${tagsHtml}</div>
     `;
     modalOpenedAt = performance.now();

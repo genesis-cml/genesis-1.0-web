@@ -1205,6 +1205,7 @@ textarea:focus-visible {
 .world-panel.is-scroll-stand .kakejiku-scroll,
 .world-panel.is-scroll-stand .kj-scroll {
   flex: none !important;
+  grid-column: auto !important;
   width: 100% !important;
   min-height: 0 !important;
   height: auto !important;
@@ -1214,10 +1215,41 @@ textarea:focus-visible {
   border-bottom: 1px solid rgba(112, 82, 48, 0.24) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  padding: 12px 4px !important;
+  padding: 12px 6px !important;
   margin: 0 !important;
   transform: none !important;
   transition: background-color 180ms ease !important;
+}
+
+.world-panel.is-scroll-stand .kj-sheet,
+.world-panel.is-scroll-stand .kj-front {
+  min-height: 0 !important;
+  height: auto !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.world-panel.is-scroll-stand .kj-detail {
+  display: none !important;
+}
+
+.world-panel.is-scroll-stand .kj-inline-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.world-panel.is-scroll-stand .kj-inline-tags .kj-tag {
+  font-size: 0.7rem !important;
+  padding: 2px 8px !important;
+  border: 1px solid rgba(112, 82, 48, 0.28) !important;
+  border-radius: 999px !important;
+  color: var(--ed-ink-soft) !important;
+  background: rgba(255, 251, 242, 0.45) !important;
 }
 
 .world-panel.is-scroll-stand .kakejiku-scroll::before,
@@ -1278,14 +1310,16 @@ textarea:focus-visible {
   .world-panel.is-scroll-stand .kakejiku-rack {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 14px 24px !important;
+    gap: 12px 24px !important;
+    align-items: start !important;
   }
   .world-panel.is-scroll-stand .kakejiku-scroll {
-    padding: 14px 10px !important;
+    grid-column: auto !important;
+    padding: 12px 10px !important;
     border-bottom: 1px solid rgba(112, 82, 48, 0.26) !important;
   }
   .world-panel.is-scroll-stand .kakejiku-scroll:last-child {
-    grid-column: 1 / -1;
+    grid-column: 1 / -1 !important;
   }
   .world-panel.is-scroll-stand .kj-title {
     font-size: 1.24rem !important;
@@ -1483,19 +1517,46 @@ textarea:focus-visible {
 
 .track-modal-card {
   position: relative;
-  width: min(94vw, 560px);
-  max-height: 82vh;
+  width: min(94vw, 640px);
+  max-height: 84vh;
   overflow-y: auto;
-  padding: 26px 26px 24px;
+  padding: 28px 28px 26px;
   border-radius: 18px;
   background:
-    linear-gradient(168deg, rgba(252, 247, 238, 0.96), rgba(243, 233, 214, 0.96)),
+    linear-gradient(168deg, rgba(252, 247, 238, 0.97), rgba(243, 233, 214, 0.97)),
     url('/textures/washi_real_3.webp') center / cover no-repeat;
   border: 1px solid rgba(112, 82, 48, 0.28);
   box-shadow: 0 28px 72px rgba(14, 10, 8, 0.42);
   color: var(--ed-ink);
   transform: translateY(10px) scale(0.97);
   transition: transform 240ms var(--ed-ease-out);
+}
+
+.track-modal-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.track-modal-meta-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 252, 245, 0.65);
+  border: 1px solid rgba(112, 82, 48, 0.18);
+}
+
+.track-modal-meta-box p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--ed-ink-soft);
+}
+
+@media (max-width: 600px) {
+  .track-modal-meta-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .track-modal-backdrop.is-open .track-modal-card {

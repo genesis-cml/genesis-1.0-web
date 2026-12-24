@@ -2088,8 +2088,8 @@ if (renderer) {
     if (mobileZoomBlend > 0.002 && curStationObj?.scrollStand) {
       const stand = scrollStands.standsById.get(curStationObj.id);
       if (stand) {
-        // Mobile: 5.25m (full-screen tight reading); PC: 5.85m (almost same close zoom, keeps stand & village gently visible!)
-        const zoomDist = isMobileDevice ? 5.25 : 5.85;
+        // Mobile: 4.75m (tight full-screen reading); PC: 5.15m (rich close zoom filling frame cleanly!)
+        const zoomDist = isMobileDevice ? 4.75 : 5.15;
         const zoomPosX = curStationObj.panelPos[0] + stand.frontNormal.x * zoomDist;
         const zoomPosY = curStationObj.panelPos[1] - (isMobileDevice ? 0.08 : 0.04);
         const zoomPosZ = curStationObj.panelPos[2] + stand.frontNormal.z * zoomDist;
