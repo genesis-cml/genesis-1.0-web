@@ -151,7 +151,49 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
   rightPane.renderOrder = 6;
   group.add(rightPane);
 
-  // Pure glass-edge refraction highlight lines (crisp glass-on-glass bevel seam, zero wooden frame!)
+  // Thick tempered aqua-glass bevelled edges & open-top rim (matches the exact Frameless Glass reference!)
+  const glassEdgeMat = applyPotScanShader(
+    new THREE.MeshPhysicalMaterial({
+      color: 0xbaf2f0,
+      emissive: new THREE.Color(0x5ab8ba),
+      emissiveIntensity: 0.35,
+      transparent: true,
+      opacity: 0.52,
+      roughness: 0.06,
+      metalness: 0.05,
+      clearcoat: 1.0,
+      depthWrite: false,
+    }),
+    'glass_edge'
+  );
+  const edgeThick = 0.048;
+  const vEdgeGeo = new THREE.BoxGeometry(edgeThick, gh, edgeThick);
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const ve = new THREE.Mesh(vEdgeGeo, glassEdgeMat);
+      ve.position.set(sx * (gw * 0.5), glassY, sz * (gd * 0.5));
+      ve.renderOrder = 7;
+      group.add(ve);
+    }
+  }
+  const hEdgeXGeo = new THREE.BoxGeometry(gw + edgeThick, edgeThick, edgeThick);
+  const hEdgeZGeo = new THREE.BoxGeometry(edgeThick, edgeThick, gd + edgeThick);
+  for (const sy of [0.24 + edgeThick * 0.5, 0.24 + gh]) {
+    for (const sz of [-1, 1]) {
+      const hx = new THREE.Mesh(hEdgeXGeo, glassEdgeMat);
+      hx.position.set(0, sy, sz * (gd * 0.5));
+      hx.renderOrder = 7;
+      group.add(hx);
+    }
+    for (const sx of [-1, 1]) {
+      const hz = new THREE.Mesh(hEdgeZGeo, glassEdgeMat);
+      hz.position.set(sx * (gw * 0.5), sy, 0);
+      hz.renderOrder = 7;
+      group.add(hz);
+    }
+  }
+
+  // Crisp inner glass-edge refraction specular line
   const rimEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(gw, gh, gd));
   const rimMat = new THREE.ShaderMaterial({
     transparent: true,
