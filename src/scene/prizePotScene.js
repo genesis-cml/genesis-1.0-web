@@ -1,22 +1,70 @@
 import * as THREE from 'three';
 
 /**
- * Shogunate Treasury — Crystal Museum Glass Display Tank + Real Blender Bullet
+ * Shogunate Treasury — Pure Frameless Crystal Glass Display Tank + Real Blender Bullet
  * Rigid-Body 520-Stack $100 Cash Avalanche + 650 Fluttering Loose $100 Bills!
  *
- * - ZERO fake inner box! All 520 real 3D $100 cash stacks were physically simulated
- *   in Blender 5.3 Bullet Rigid-Body Physics (colliding with the floor, 4 glass walls,
- *   and each other until filling the 2.65m glass tank right to the brim!).
- * - Zero live physics CPU cost at runtime: smoothly interpolates (lerp + slerp)
- *   the pre-baked 540 KB binary trajectory file (cash_physics.bin) in 1 GPU draw call!
- * - Plus 650 real curved loose $100 bills pouring in a dramatic MrBeast waterfall
- *   that stops cleanly right as the tank fills and the ₹1,00,000 counter hits jackpot.
+ * - Pure frameless glass edges (zero wooden/metal corner posts) on the bottom limestone slab.
+ * - Assassin's Creed 3D Scan Wave materialization (bottom -> top on enter, top -> bottom on exit, ZERO scaling pop!).
+ * - Starts immediately in dramatic slow-mo (0.32x) -> accelerates rapidly (1.28x) into a thrilling avalanche,
+ *   with the ₹0 -> ₹1,00,000 counter synced 1:1 to that exact speed curve!
  */
 export function buildPrizePotExperience({ isMobile = false } = {}) {
   const group = new THREE.Group();
   group.name = 'shogunate_treasury_glass_case';
   group.position.set(0, 0.02, 52.0);
   group.visible = false;
+
+  // Shared Assassin's Creed local-Y scan wave uniforms for the entire glass case + cash!
+  const potScanUniforms = {
+    uPotScanY: { value: -0.5 },
+    uPotScanActive: { value: 1.0 },
+  };
+
+  function applyPotScanShader(mat, cacheTag) {
+    mat.customProgramCacheKey = () => `pot_ac_scan_${cacheTag}`;
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uPotScanY = potScanUniforms.uPotScanY;
+      shader.uniforms.uPotScanActive = potScanUniforms.uPotScanActive;
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>\nvarying float vPotWorldY;`
+        )
+        .replace(
+          '#include <worldpos_vertex>',
+          `#include <worldpos_vertex>
+           vec4 potWp = vec4(transformed, 1.0);
+           #ifdef USE_INSTANCING
+             potWp = instanceMatrix * potWp;
+           #endif
+           potWp = modelMatrix * potWp;
+           vPotWorldY = potWp.y;`
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+           uniform float uPotScanY;
+           uniform float uPotScanActive;
+           varying float vPotWorldY;`
+        )
+        .replace(
+          '#include <dithering_fragment>',
+          `if (uPotScanActive > 0.5) {
+             float dy = vPotWorldY - uPotScanY;
+             if (dy > 0.14) discard;
+             float scanLine = exp(-abs(dy) * 26.0);
+             gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.15, 1.18, 1.24), scanLine * 0.88);
+             if (dy > 0.0) {
+               gl_FragColor.a *= clamp(1.0 - dy / 0.14, 0.0, 1.0);
+             }
+           }
+           #include <dithering_fragment>`
+        );
+    };
+    return mat;
+  }
 
   const texLoader = new THREE.TextureLoader();
 
@@ -33,11 +81,13 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
   stackSidesTex.colorSpace = THREE.SRGBColorSpace;
   stackSidesTex.anisotropy = isMobile ? 2 : 4;
 
-  // ---- 2. Wide, Open-Top Crystal Museum Glass Tank + Sunlit Limestone Slab ----
-  // Dimensions match Blender Bullet physics colliders: 4.64m wide x 2.84m deep x 2.40m glass height!
+  // ---- 2. Wide, Open-Top Pure Frameless Crystal Glass Tank + Bottom Limestone Slab ----
   const basePlinth = new THREE.Mesh(
     new THREE.BoxGeometry(5.26, 0.09, 3.46),
-    new THREE.MeshStandardMaterial({ color: 0x3b3026, roughness: 0.45, metalness: 0.25 })
+    applyPotScanShader(
+      new THREE.MeshStandardMaterial({ color: 0x3b3026, roughness: 0.45, metalness: 0.25 }),
+      'plinth'
+    )
   );
   basePlinth.position.y = 0.045;
   basePlinth.receiveShadow = true;
@@ -46,26 +96,32 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
 
   const stoneSlab = new THREE.Mesh(
     new THREE.BoxGeometry(5.02, 0.16, 3.22),
-    new THREE.MeshStandardMaterial({ color: 0xe2d7c3, roughness: 0.52, metalness: 0.06 })
+    applyPotScanShader(
+      new THREE.MeshStandardMaterial({ color: 0xe2d7c3, roughness: 0.52, metalness: 0.06 }),
+      'slab'
+    )
   );
   stoneSlab.position.y = 0.16;
   stoneSlab.receiveShadow = true;
   stoneSlab.castShadow = true;
   group.add(stoneSlab);
 
-  // 4 Crystal-Clear Open-Top Glass Walls (Front, Back, Left, Right — NO top lid!)
-  const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0xe8f8ff,
-    transparent: true,
-    opacity: 0.14,
-    roughness: 0.04,
-    metalness: 0.06,
-    reflectivity: 0.92,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
+  // Pure Frameless Crystal-Clear Open-Top Glass Walls (ZERO wooden/metal corner posts!)
+  const glassMat = applyPotScanShader(
+    new THREE.MeshPhysicalMaterial({
+      color: 0xe8f8ff,
+      transparent: true,
+      opacity: 0.15,
+      roughness: 0.04,
+      metalness: 0.04,
+      reflectivity: 0.94,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+    'glass'
+  );
 
   const gw = 4.66;
   const gh = 2.42;
@@ -95,56 +151,84 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
   rightPane.renderOrder = 6;
   group.add(rightPane);
 
-  // Sleek ultra-thin brushed-gold glass corner trims + bright open-top glass rim edge
-  const cornerMat = new THREE.MeshStandardMaterial({ color: 0xc9a968, roughness: 0.28, metalness: 0.78 });
-  const postGeo = new THREE.BoxGeometry(0.055, gh + 0.04, 0.055);
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      const post = new THREE.Mesh(postGeo, cornerMat);
-      post.position.set(sx * (gw * 0.5), glassY, sz * (gd * 0.5));
-      post.renderOrder = 7;
-      group.add(post);
-    }
-  }
+  // Pure glass-edge refraction highlight lines (crisp glass-on-glass bevel seam, zero wooden frame!)
   const rimEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(gw, gh, gd));
-  const rimLines = new THREE.LineSegments(
-    rimEdges,
-    new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })
-  );
+  const rimMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uPotScanY: potScanUniforms.uPotScanY,
+      uPotScanActive: potScanUniforms.uPotScanActive,
+    },
+    vertexShader: /* glsl */ `
+      varying float vPotWorldY;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vPotWorldY = wp.y;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uPotScanY;
+      uniform float uPotScanActive;
+      varying float vPotWorldY;
+      void main() {
+        float a = 0.68;
+        vec3 col = vec3(0.92, 0.98, 1.0);
+        if (uPotScanActive > 0.5) {
+          float dy = vPotWorldY - uPotScanY;
+          if (dy > 0.12) discard;
+          float glow = exp(-abs(dy) * 24.0);
+          col = mix(col, vec3(1.2, 1.25, 1.3), glow);
+          a = min(1.0, a + glow * 0.45);
+        }
+        gl_FragColor = vec4(col, a);
+      }
+    `,
+  });
+  const rimLines = new THREE.LineSegments(rimEdges, rimMat);
   rimLines.position.y = glassY;
   rimLines.renderOrder = 8;
   group.add(rimLines);
 
   // ---- 3. 520 Real 3D $100 Cash Stacks (Blender Bullet Rigid-Body Baked Physics — 1 Draw Call!) ----
   const stackGeo = new THREE.BoxGeometry(0.64, 0.16, 0.30);
-  const sideMat = new THREE.MeshStandardMaterial({
-    map: stackSidesTex,
-    roughness: 0.72,
-    metalness: 0.04,
-    emissive: new THREE.Color(0x161a12),
-    emissiveIntensity: 0.25,
-  });
-  const topMat = new THREE.MeshStandardMaterial({
-    map: billFrontTex,
-    roughness: 0.65,
-    metalness: 0.05,
-    emissive: new THREE.Color(0x181f15),
-    emissiveIntensity: 0.28,
-  });
-  const botMat = new THREE.MeshStandardMaterial({
-    map: billBackTex,
-    roughness: 0.68,
-    metalness: 0.05,
-    emissive: new THREE.Color(0x181f15),
-    emissiveIntensity: 0.28,
-  });
-  // BoxGeometry material order: +X, -X, +Y (top), -Y (bottom), +Z, -Z
+  const sideMat = applyPotScanShader(
+    new THREE.MeshStandardMaterial({
+      map: stackSidesTex,
+      roughness: 0.72,
+      metalness: 0.04,
+      emissive: new THREE.Color(0x161a12),
+      emissiveIntensity: 0.25,
+    }),
+    'stack_side'
+  );
+  const topMat = applyPotScanShader(
+    new THREE.MeshStandardMaterial({
+      map: billFrontTex,
+      roughness: 0.65,
+      metalness: 0.05,
+      emissive: new THREE.Color(0x181f15),
+      emissiveIntensity: 0.28,
+    }),
+    'stack_top'
+  );
+  const botMat = applyPotScanShader(
+    new THREE.MeshStandardMaterial({
+      map: billBackTex,
+      roughness: 0.68,
+      metalness: 0.05,
+      emissive: new THREE.Color(0x181f15),
+      emissiveIntensity: 0.28,
+    }),
+    'stack_bot'
+  );
   const stackMats = [sideMat, sideMat, topMat, botMat, sideMat, sideMat];
 
   let physCount = 0;
   let physNumKf = 0;
   let physDuration = 5.0;
-  let physData = null; // Int16Array
+  let physData = null;
   let stackInstanced = null;
 
   const tmpPosA = new THREE.Vector3();
@@ -181,7 +265,6 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
   // ---- 4. 650 Real Curved Fluttering Loose $100 Bills (MrBeast Waterfall Accent — 1 Draw Call!) ----
   const looseCount = isMobile ? 360 : 650;
   const billGeo = new THREE.PlaneGeometry(0.46, 0.22, 4, 2);
-  // Give each bill a natural aerodynamic S-arch curve so it catches sunlight like real paper currency!
   const bPos = billGeo.attributes.position;
   for (let i = 0; i < bPos.count; i++) {
     const bx = bPos.getX(i);
@@ -190,14 +273,17 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
   }
   billGeo.computeVertexNormals();
 
-  const billMat = new THREE.MeshStandardMaterial({
-    map: billFrontTex,
-    roughness: 0.62,
-    metalness: 0.05,
-    side: THREE.DoubleSide,
-    emissive: new THREE.Color(0x1b2417),
-    emissiveIntensity: 0.30,
-  });
+  const billMat = applyPotScanShader(
+    new THREE.MeshStandardMaterial({
+      map: billFrontTex,
+      roughness: 0.62,
+      metalness: 0.05,
+      side: THREE.DoubleSide,
+      emissive: new THREE.Color(0x1b2417),
+      emissiveIntensity: 0.30,
+    }),
+    'loose_bill'
+  );
 
   const looseInstanced = new THREE.InstancedMesh(billGeo, billMat, looseCount);
   looseInstanced.name = 'mrbeast_loose_bills';
@@ -236,18 +322,18 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
   looseInstanced.instanceMatrix.needsUpdate = true;
   const dummy = new THREE.Object3D();
 
-  // ---- 5. Playback Controller (Exact Sync with ₹1,00,000 Counter!) ----
+  // ---- 5. Assassin's Creed Scan Appearance/Disappearance + Slow-Mo -> Rapid Avalanche Controller ----
   let isActive = false;
-  let wallElapsed = 0;
+  let scanProgress = 0; // 0 = dematerialized, 1 = fully materialized via AC scan wave!
+  let pourWallElapsed = 0;
   let simTime = 0;
-  let popScale = 0;
   let tiltBoost = 0;
   let fillProgress = 0;
   let isFinished = false;
   let lastRenderedSimTime = -1;
 
   function resetRain() {
-    wallElapsed = 0;
+    pourWallElapsed = 0;
     simTime = 0;
     fillProgress = 0;
     isFinished = false;
@@ -266,44 +352,63 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
   }
 
   function update(dt) {
-    const targetPop = isActive ? 1 : 0;
-    popScale += (targetPop - popScale) * (1 - Math.exp(-6.5 * dt));
+    // Assassin's Creed vertical scan wave: sweeps 0 -> 1 (bottom -> top) on enter, 1 -> 0 (top -> bottom) on exit!
+    const scanSpeed = isActive ? 1.45 : 1.75; // ~0.68s appear, ~0.57s disappear
+    if (isActive) {
+      scanProgress = Math.min(1, scanProgress + dt * scanSpeed);
+    } else {
+      scanProgress = Math.max(0, scanProgress - dt * scanSpeed);
+    }
 
-    if (popScale < 0.006 && !isActive) {
+    if (scanProgress <= 0.001 && !isActive) {
       group.visible = false;
+      potScanUniforms.uPotScanActive.value = 1.0;
+      potScanUniforms.uPotScanY.value = -0.5;
       return { tiltBoost: 0, fillProgress: 0, shakeAmp: 0, isFinished: false };
     }
 
     group.visible = true;
-    const easePop = 1 - Math.pow(1 - Math.min(1, popScale), 3);
-    group.scale.setScalar(0.05 + 0.95 * easePop);
+    group.scale.setScalar(1.0); // ZERO scale-up/scale-down pop!
+
+    if (scanProgress >= 0.999 && isActive) {
+      // Once glass case has finished scanning in, turn off vertical clip so overhead falling bills render cleanly!
+      potScanUniforms.uPotScanActive.value = 0.0;
+      potScanUniforms.uPotScanY.value = 20.0;
+    } else {
+      const easedScan = scanProgress * scanProgress * (3 - 2 * scanProgress);
+      potScanUniforms.uPotScanActive.value = 1.0;
+      // Sweeps cleanly from y = -0.15m (below slab) up to y = 3.15m (above glass rim & settled pile!)
+      potScanUniforms.uPotScanY.value = -0.15 + easedScan * 3.30;
+    }
 
     const targetTilt = isActive ? 1.45 : 0;
     tiltBoost += (targetTilt - tiltBoost) * (1 - Math.exp(-3.4 * dt));
 
     let shakeAmp = 0;
 
-    if (isActive && popScale > 0.35) {
-      wallElapsed += dt;
+    // Begin pouring immediately as the glass case completes its Assassin's Creed scan-in!
+    if (isActive && scanProgress >= 0.92) {
+      pourWallElapsed += dt;
 
-      // Subtle cinematic slow-mo speed dip right as the massive torrent slams into the glass case (1.0 -> 0.45x -> 1.0)
-      let timeScale = 1.0;
-      if (wallElapsed >= 0.40 && wallElapsed < 1.05) {
-        const u = (wallElapsed - 0.40) / 0.65;
-        timeScale = 1.0 - 0.55 * (u * u * (3 - 2 * u));
-      } else if (wallElapsed >= 1.05 && wallElapsed < 1.65) {
-        timeScale = 0.45;
-      } else if (wallElapsed >= 1.65 && wallElapsed < 2.35) {
-        const u = (wallElapsed - 1.65) / 0.70;
-        timeScale = 0.45 + 0.55 * (u * u * (3 - 2 * u));
+      // NO initial normal speed! Starts IMMEDIATELY in dramatic slow-mo (0.30x) -> smoothly accelerates to rapid (1.32x)!
+      let timeScale = 0.30;
+      if (pourWallElapsed < 0.95) {
+        timeScale = 0.30;
+      } else if (pourWallElapsed < 2.25) {
+        const u = (pourWallElapsed - 0.95) / 1.30;
+        const ease = u * u * (3 - 2 * u);
+        timeScale = 0.30 + 1.02 * ease; // 0.30x -> 1.32x rapid surge!
+      } else {
+        timeScale = 1.32;
       }
 
       if (!isFinished) {
         simTime = Math.min(physDuration, simTime + dt * timeScale);
+        // Exact 1:1 speed sync: counter starts slow in slow-mo, then surges rapidly right with the cash avalanche!
         fillProgress = THREE.MathUtils.clamp(simTime / physDuration, 0, 1);
 
-        if (simTime > 0.35 && simTime < physDuration - 0.20) {
-          shakeAmp = 0.026 * (0.45 + 0.55 * fillProgress);
+        if (simTime > 0.25 && simTime < physDuration - 0.15) {
+          shakeAmp = 0.024 * (0.35 + 0.65 * (timeScale / 1.32));
         }
         if (simTime >= physDuration) {
           isFinished = true;
@@ -311,10 +416,6 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
         }
       } else {
         fillProgress = 1.0;
-        const postDone = wallElapsed - (physDuration + 0.65);
-        if (postDone >= 0 && postDone < 0.38) {
-          shakeAmp = 0.055 * (1.0 - postDone / 0.38);
-        }
       }
 
       if (Math.abs(simTime - lastRenderedSimTime) > 0.0004) {
@@ -338,7 +439,6 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
             const y0 = physData[o0 + 1] * 0.001;
             const y1 = physData[o1 + 1] * 0.001;
             const py = y0 + (y1 - y0) * alpha;
-            // Hide stacks still waiting way high above the camera (>11m) until they enter the pouring waterfall!
             if (py > 11.2) {
               stackInstanced.setMatrixAt(i, zeroMat);
               continue;
@@ -390,7 +490,6 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
               Math.cos(lt * 7.0 + b.phase) * 0.65 * (1 - u)
             );
           } else {
-            // Settled naturally on top of the overflowing pile!
             dummy.position.set(b.landX, b.landY, b.landZ);
             dummy.rotation.set(-Math.PI * 0.5 + Math.sin(b.phase) * 0.16, b.restRy, Math.cos(b.phase) * 0.14);
           }
