@@ -1,0 +1,311 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: 'Hanayoru';
+  src: url('/fonts/Hanayoru-Demo.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.font-hanayoru {
+  font-family: 'Hanayoru', 'Space Grotesk', sans-serif;
+}
+
+@font-face {
+  font-family: 'Zyukiharu';
+  src: url('/fonts/Zyukiharu.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.font-zyukiharu {
+  font-family: 'Zyukiharu', 'Gokure Japan Demo', sans-serif;
+}
+
+:root {
+  --burnt-orange: #D96B27;
+  --gold: #F4A933;
+  --vermilion: #D63628;
+  --deep-indigo: #162038;
+  --dark-teal: #0E2630;
+  --cream: #FAF4E8;
+  --ink-black: #12151C;
+  --text-cream: #FAF4E8;
+  --text-cream-soft: rgba(250, 244, 232, 0.86);
+  --text-cream-muted: rgba(250, 244, 232, 0.68);
+  --text-ink: #162038;
+  --text-ink-soft: rgba(22, 32, 56, 0.82);
+  --hairline-cream: rgba(250, 244, 232, 0.22);
+  --hairline-gold: rgba(244, 169, 51, 0.45);
+  --hairline-ink: rgba(22, 32, 56, 0.22);
+}
+
+@layer base {
+  html {
+    background-color: var(--dark-teal);
+    color: var(--text-cream);
+    font-family: 'Space Grotesk', 'Noto Sans JP', system-ui, sans-serif;
+    overflow-x: clip;
+    scroll-behavior: auto;
+  }
+
+  body {
+    background-color: var(--dark-teal);
+    color: var(--text-cream);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--burnt-orange);
+    color: var(--cream);
+  }
+}
+
+@font-face {
+  font-family: 'Gokure Japan';
+  src: url('/fonts/Gokure%20Japan%20Demo.ttf') format('truetype');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Gokure Japan';
+  src: url('/fonts/Gokure%20Japan%20Italic%20Demo.ttf') format('truetype');
+  font-weight: 400 800;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* Maximum 4 SIL Open Font License families + optional local Gokure Japan */
+.font-serif-editorial {
+  font-family: 'Shippori Mincho', 'Noto Sans JP', Georgia, serif;
+}
+
+.font-jp-brush {
+  font-family: 'Gokure Japan', 'Shojumaru', 'Shippori Mincho', serif;
+}
+
+.font-sans-clean {
+  font-family: 'Space Grotesk', 'Noto Sans JP', system-ui, sans-serif;
+}
+
+.font-numeral {
+  font-family: 'Space Grotesk', 'Noto Sans JP', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle organic watercolour paper grain overlay */
+.washi-paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.065'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+/* Ink & watercolour text legibility without heavy boxes */
+.ink-text-shadow {
+  text-shadow: 0 2px 20px rgba(14, 38, 48, 0.72), 0 1px 4px rgba(18, 21, 28, 0.55);
+}
+
+.cream-text-shadow {
+  text-shadow: 0 1px 14px rgba(250, 244, 232, 0.85);
+}
+
+/* Primary solid cream CTA on dark/sunset sky (follows Reference A rule) */
+.btn-cream-solid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 46px;
+  padding: 0.75rem 1.85rem;
+  background-color: var(--cream);
+  color: var(--dark-teal);
+  font-family: 'Space Grotesk', 'Noto Sans JP', sans-serif;
+  font-weight: 700;
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+  border: 1.5px solid var(--cream);
+  transition: transform 220ms ease, background-color 220ms ease, color 220ms ease;
+  cursor: pointer;
+}
+
+.btn-cream-solid:hover {
+  transform: translateY(-2px);
+  background-color: var(--gold);
+  border-color: var(--gold);
+  color: var(--ink-black);
+}
+
+/* Fine outlined button for transparent navigation & secondary actions */
+.btn-ink-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0.55rem 1.35rem;
+  background: transparent;
+  color: var(--cream);
+  border: 1px solid rgba(250, 244, 232, 0.52);
+  font-family: 'Space Grotesk', 'Noto Sans JP', sans-serif;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  transition: border-color 220ms ease, background-color 220ms ease, color 220ms ease;
+  cursor: pointer;
+}
+
+.btn-ink-outline:hover {
+  border-color: var(--gold);
+  background-color: rgba(250, 244, 232, 0.1);
+  color: var(--cream);
+}
+
+/* Subtle water-ripple animation for seamless section seams */
+@keyframes ink-ripple-drift {
+  0%, 100% {
+    transform: translateX(0) scaleY(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateX(-18px) scaleY(1.06);
+    opacity: 0.72;
+  }
+}
+
+.animate-ink-ripple {
+  animation: ink-ripple-drift 11s ease-in-out infinite;
+}
+
+@keyframes logo-glow-pulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 8px rgba(244, 169, 51, 0.45))
+      drop-shadow(0 2px 10px rgba(14, 38, 48, 0.7));
+  }
+  50% {
+    filter: drop-shadow(0 0 14px rgba(250, 244, 232, 0.75))
+      drop-shadow(0 0 24px rgba(244, 169, 51, 0.55));
+  }
+}
+
+.animate-logo-glow {
+  animation: logo-glow-pulse 3.2s ease-in-out infinite;
+}
+
+/* Japanese Sumi-e Paint Brush (筆) Custom Cursor */
+html,
+body {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 2 L10 5 L12 10 L7 12 Z' fill='%23DC2626'/%3E%3Cpath d='M7 12 L12 10 L15 13 L11 16 Z' fill='%231C1917'/%3E%3Cpath d='M11 16 L15 13 L17 15 L13 18 Z' fill='%23F4A933'/%3E%3Cpath d='M13 18 L17 15 L30 28 L27 31 Z' fill='%2378350F' stroke='%23D4A373' stroke-width='0.6'/%3E%3C/svg%3E") 2 2, auto;
+}
+
+a,
+button,
+[role='button'],
+select,
+summary {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 2 L11 4.5 L13 10.5 L6.5 13 Z' fill='%23EF4444'/%3E%3Cpath d='M6.5 13 L13 10.5 L16 13.5 L10.5 16.5 Z' fill='%231C1917'/%3E%3Cpath d='M10.5 16.5 L16 13.5 L18 15.5 L13 18.5 Z' fill='%23FACC15'/%3E%3Cpath d='M13 18.5 L18 15.5 L30 28 L27 31 Z' fill='%23451A03' stroke='%23F4A933' stroke-width='0.8'/%3E%3C/svg%3E") 2 2, pointer !important;
+}
+
+input,
+textarea {
+  cursor: text;
+}
+
+@keyframes lanternSway {
+  0%, 100% {
+    transform: rotate(-1.8deg);
+  }
+  50% {
+    transform: rotate(1.8deg);
+  }
+}
+
+/* Subtle anime manga speed-lines texture for high-energy sections */
+.anime-speed-lines {
+  background-image: repeating-conic-gradient(
+    from 0deg at 78% 48%,
+    rgba(250, 244, 232, 0.045) 0deg 1.2deg,
+    transparent 1.2deg 6.5deg
+  );
+}
+
+/* Controlled liquid-glass surface with subtle specular rim */
+.liquid-glass-panel {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(255, 255, 255, 0.03) 52%,
+    rgba(168, 85, 247, 0.09) 100%
+  );
+  border: 1px solid rgba(250, 244, 232, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 18px 42px rgba(7, 8, 18, 0.36);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: border-color 280ms ease, box-shadow 280ms ease, transform 280ms ease;
+}
+
+.liquid-glass-panel:hover {
+  border-color: rgba(244, 169, 51, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 22px 48px rgba(7, 8, 18, 0.48);
+}
+
+/* Circular theme transition originating from the toggle button */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* Liquid Mercury Silver (Dark Theme) & Luminous Ruby (Light Theme) for GENESIS 1.0 */
+.genesis-shimmer-dark-theme {
+  background-image: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #f1f5f9 18%,
+    #94a3b8 42%,
+    #ffffff 54%,
+    #cbd5e1 72%,
+    #475569 88%,
+    #f8fafc 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 1px rgba(255, 255, 255, 0.35))
+    drop-shadow(0 4px 14px rgba(0, 0, 0, 0.85));
+}
+
+.genesis-shimmer-light-theme {
+  background-image: linear-gradient(
+    180deg,
+    #1e293b 0%,
+    #090d16 40%,
+    #000000 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.45))
+    drop-shadow(0 3px 10px rgba(255, 255, 255, 0.25));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ink-ripple,
+  .animate-logo-glow {
+    animation: none !important;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
