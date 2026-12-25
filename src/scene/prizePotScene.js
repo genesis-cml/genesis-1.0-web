@@ -97,13 +97,13 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
     c.height = 256;
     const ctx = c.getContext('2d');
     const bg = ctx.createLinearGradient(0, 0, 512, 256);
-    bg.addColorStop(0.0, isBack ? '#d4ccb8' : '#dcd5c3');
-    bg.addColorStop(0.45, isBack ? '#c7bfab' : '#cfc7b2');
-    bg.addColorStop(1.0, isBack ? '#b9b29c' : '#c2baa4');
+    bg.addColorStop(0.0, isBack ? '#c4ba9e' : '#cfc5aa');
+    bg.addColorStop(0.45, isBack ? '#b5ab8d' : '#c0b596');
+    bg.addColorStop(1.0, isBack ? '#a3987b' : '#aea384');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 512, 256);
 
-    ctx.strokeStyle = 'rgba(72, 86, 68, 0.24)';
+    ctx.strokeStyle = 'rgba(54, 72, 48, 0.30)';
     ctx.lineWidth = 2;
     for (let x = 16; x < 496; x += 22) {
       ctx.beginPath();
@@ -112,35 +112,35 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
       ctx.stroke();
     }
 
-    ctx.strokeStyle = '#4a5744';
+    ctx.strokeStyle = '#33462e';
     ctx.lineWidth = 6;
     ctx.strokeRect(12, 12, 488, 232);
-    ctx.strokeStyle = '#b48a38';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#b88628';
+    ctx.lineWidth = 2.5;
     ctx.strokeRect(20, 20, 472, 216);
 
-    ctx.fillStyle = 'rgba(180, 138, 56, 0.55)';
-    ctx.fillRect(318, 12, 7, 232);
+    ctx.fillStyle = 'rgba(186, 136, 40, 0.72)';
+    ctx.fillRect(318, 12, 8, 232);
 
-    ctx.fillStyle = 'rgba(248, 242, 228, 0.88)';
+    ctx.fillStyle = 'rgba(246, 238, 218, 0.92)';
     ctx.beginPath();
     ctx.arc(256, 128, 72, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#9c7228';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#9c6c1e';
+    ctx.lineWidth = 3.5;
     ctx.stroke();
 
-    ctx.fillStyle = '#364432';
+    ctx.fillStyle = '#243520';
     ctx.font = 'bold 46px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(isBack ? '創' : '₹500', 256, 120);
 
-    ctx.fillStyle = '#8c2d22';
+    ctx.fillStyle = '#9e261c';
     ctx.font = 'bold 16px sans-serif';
     ctx.fillText('GENESIS TREASURY', 256, 162);
 
-    ctx.fillStyle = '#2d3a2a';
+    ctx.fillStyle = '#1f2e1c';
     ctx.font = 'bold 30px Georgia, serif';
     ctx.textAlign = 'left';
     ctx.fillText('₹500', 34, 48);
@@ -149,7 +149,7 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
     ctx.fillText('₹500', 478, 48);
     ctx.fillText('₹500', 478, 212);
 
-    ctx.fillStyle = 'rgba(181, 50, 38, 0.85)';
+    ctx.fillStyle = 'rgba(186, 42, 32, 0.92)';
     ctx.fillRect(216, 0, 80, 256);
     ctx.strokeStyle = '#f2d084';
     ctx.lineWidth = 2.5;
@@ -247,17 +247,17 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
   underGlow.position.y = 0.025;
   group.add(underGlow);
 
-  // Pure Frameless Crystal-Clear Open-Top Glass Walls (ZERO wooden/metal corner posts!)
+  // Pure Frameless Crystal-Clear Neutral Museum Glass Walls (ZERO milky cyan fog!)
   const glassMat = applyPotScanShader(
     new THREE.MeshPhysicalMaterial({
-      color: 0xe8f8ff,
+      color: 0xffffff,
       transparent: true,
-      opacity: 0.15,
-      roughness: 0.04,
-      metalness: 0.04,
-      reflectivity: 0.94,
+      opacity: 0.075,
+      roughness: 0.03,
+      metalness: 0.02,
+      reflectivity: 0.85,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.03,
+      clearcoatRoughness: 0.02,
       depthWrite: false,
       side: THREE.DoubleSide,
     }),
@@ -292,16 +292,16 @@ export function buildPrizePotExperience({ isMobile = false } = {}) {
   rightPane.renderOrder = 6;
   group.add(rightPane);
 
-  // Thick tempered aqua-glass bevelled edges & open-top rim (matches the exact Frameless Glass reference!)
+  // Subtle neutral-crystal bevelled glass edges & open-top rim (no cyan neon cast!)
   const glassEdgeMat = applyPotScanShader(
     new THREE.MeshPhysicalMaterial({
-      color: 0xbaf2f0,
-      emissive: new THREE.Color(0x5ab8ba),
-      emissiveIntensity: 0.35,
+      color: 0xf2f4f6,
+      emissive: new THREE.Color(0x3a3e42),
+      emissiveIntensity: 0.14,
       transparent: true,
-      opacity: 0.52,
-      roughness: 0.06,
-      metalness: 0.05,
+      opacity: 0.36,
+      roughness: 0.05,
+      metalness: 0.04,
       clearcoat: 1.0,
       depthWrite: false,
     }),

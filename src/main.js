@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { CSS3DRenderer, CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
-import { LightProbeGenerator } from 'three/examples/jsm/lights/LightProbeGenerator.js';
 
 import {
   sharedGhibliUniforms,
   createSkyDomeMaterial,
 } from './shaders/ghibliMaterials.js';
 import {
+  parseCastleGIAO,
   styleShogunateCastle,
   buildHorizonMountains,
   buildSunbeams,
@@ -56,6 +56,13 @@ function mountPages() {
   if (pqMod?.initPortalsQr && pqMount) {
     pqMod.initPortalsQr(pqMount);
   }
+
+  // Additional chapters from the event blueprint share the existing castle hubs.
+  mainEl.insertAdjacentHTML('beforeend', `
+    <section id="about" class="panel blueprint-chapter"><p class="blueprint-kicker">THE GATHERING · 01</p><h2>24 hours to make an idea real.</h2><p>GENESIS 1.0 brings students from across India to Global Academy of Technology for a national hackathon. Choose a domain, meet your team, and turn an on-campus challenge into a working prototype.</p><div class="blueprint-stats"><span><b>80</b> team capacity</span><span><b>2–4</b> students per team</span><span><b>₹1,000</b> per team</span><span><b>₹60,000</b> prize pool</span></div><p>13–14 March 2027 · Bengaluru · Start time to be confirmed</p></section>
+    <section id="crew" class="panel blueprint-chapter"><p class="blueprint-kicker">THE PEOPLE BEHIND GENESIS</p><h2>Meet the crew.</h2><p>Faculty and student organisers bring together technical work, registration, logistics, hospitality, sponsorship, media and more.</p><div class="blueprint-stats"><span><b>Dr. Chandramma R</b> Head of Department</span><span><b>Jagadeesh B N</b> Faculty Convener</span><span><b>Jayashri Badiger</b> Faculty Co-Convener</span></div><p>More crew profiles will be shared when confirmed.</p></section>
+    <section id="contact" class="panel blueprint-chapter"><p class="blueprint-kicker">FIND YOUR WAY</p><h2>Come build with us.</h2><p>Global Academy of Technology<br>Ideal Homes Township, RR Nagar<br>Bengaluru 560098</p><p><a href="https://maps.google.com/?q=Global+Academy+of+Technology+Bengaluru" target="_blank" rel="noopener">Get directions ↗</a></p><p>Questions about the event or registration?<br><a href="mailto:genesis.cml@gat.ac.in">genesis.cml@gat.ac.in</a></p></section>
+  `);
 
   // ---- Build 6-Station Merged Washi Hubs (keeps all existing event listeners & JS state intact!) ----
   function createMergedHub(hubId, tabs) {
@@ -129,6 +136,7 @@ function mountPages() {
   }
 
   createMergedHub('handbook', [
+    { id: 'about', label: 'About' },
     { id: 'guidelines', label: 'Guidelines' },
     { id: 'timeline', label: 'Timeline' },
     { id: 'faq', label: 'FAQ' },
@@ -136,6 +144,8 @@ function mountPages() {
   createMergedHub('sponsors-hub', [
     { id: 'sponsors', label: 'Sponsors & Partners' },
     { id: 'jury', label: 'Judges & Jury' },
+    { id: 'crew', label: 'Crew' },
+    { id: 'contact', label: 'Contact' },
   ]);
   // Station 06 — The Shogun's Keep: Primary Registration experience + Team Portal shortcut!
   createMergedHub('portal-hub', [
@@ -210,7 +220,6 @@ const potReplayBtn = document.getElementById('pot-replay-btn');
 const treasuryOpenPrizesBtn = document.getElementById('treasury-open-prizes-btn');
 const treasuryBackPotBtn = document.getElementById('treasury-back-pot-btn');
 const heroEnterCastleBtn = document.getElementById('hero-enter-castle-btn');
-const loaderSkipBtn = document.getElementById('loader-skip-btn');
 
 const isMobileDevice =
   window.innerWidth <= 820 ||
@@ -337,12 +346,15 @@ const SECTION_ROUTE_MAP = {
   'prize-pot': { stationId: 'prize-pot', prizesOpen: false },
   prizes: { stationId: 'prize-pot', prizesOpen: true },
   handbook: { stationId: 'handbook' },
+  about: { stationId: 'handbook', tab: 'about' },
   guidelines: { stationId: 'handbook', tab: 'guidelines' },
   timeline: { stationId: 'handbook', tab: 'timeline' },
   faq: { stationId: 'handbook', tab: 'faq' },
   'sponsors-hub': { stationId: 'sponsors-hub' },
   sponsors: { stationId: 'sponsors-hub', tab: 'sponsors' },
   jury: { stationId: 'sponsors-hub', tab: 'jury' },
+  crew: { stationId: 'sponsors-hub', tab: 'crew' },
+  contact: { stationId: 'sponsors-hub', tab: 'contact' },
   'portal-hub': { stationId: 'portal-hub' },
   registration: { stationId: 'portal-hub', tab: 'registration' },
   dashboard: { stationId: 'portal-hub', tab: 'dashboard' },
@@ -404,10 +416,7 @@ if (scrollTrack) {
   scrollTrack.style.display = 'none';
 }
 
-// Disable audio completely on phones to prevent touch-audio bugs
-if (isMobileDevice) {
-  soundEngine.setEnabled(false);
-}
+// Audio is always enabled on both PC & Mobile (auto-unlocks on first user gesture)
 
 const canvas = document.getElementById('scene');
 const css3dContainer = document.getElementById('css3d-layer');
@@ -698,10 +707,8 @@ const qualityToggleBtn = document.getElementById('quality-toggle');
 const qualityPopover = document.getElementById('quality-popover');
 const qualityTelemetryEl = document.getElementById('qp-telemetry');
 const qualityOptionBtns = [...document.querySelectorAll('[data-quality-opt]')];
-const soundToggleBtn = document.getElementById('sound-toggle');
 const heroExploreBtn = document.getElementById('hero-explore-btn');
 const overviewLayer = document.getElementById('overview-layer');
-const overviewExitBtn = document.getElementById('overview-exit');
 const overviewCardsEl = document.getElementById('overview-cards');
 const stationLabelEl = document.getElementById('station-label');
 const stationPrevBtn = document.getElementById('station-prev');
@@ -711,6 +718,12 @@ const mobileNavDrawer = document.getElementById('mobile-nav-drawer');
 
 let exploreMode = false; // Top-down Aerial Castle Overview mode
 let overviewBlend = 0;
+let overviewYaw = 0;
+let overviewYawTarget = 0;
+let overviewYawVel = 0;
+let overviewDragActive = false;
+let overviewDragPointerId = null;
+let overviewDragLastX = 0;
 let activeStationIdx = 0;
 let prevStationIdx = 0;
 const visitedStations = new Set([0]);
@@ -763,7 +776,7 @@ function syncQualityUi(status) {
         ? 'GFX · 2.5D'
         : `GFX · ${status.tier.toUpperCase()}`;
   if (qualityToggleBtn) qualityToggleBtn.textContent = shortLabel;
-  if (exploreToggleBtn) exploreToggleBtn.textContent = narrowPhone ? 'Map' : 'Castle Map';
+  if (exploreToggleBtn) exploreToggleBtn.textContent = 'Overview';
   if (qualityTelemetryEl) {
     qualityTelemetryEl.textContent =
       status.tier === 'ultra-lite'
@@ -860,9 +873,10 @@ function beginCameraMove(fromIdx, toIdx, { fromCurrentPose = false } = {}) {
   transitionPhase = 'moving';
   phaseElapsed = 0;
   phaseStartTs = performance.now();
+  soundEngine.playCameraBreeze(moveDuration);
 }
 
-// ---- Reversible Boundary Scroll-Resistance Progress Bar (Deliberate on PC trackpads/wheels, ~2.5 swipes Mobile) ----
+// ---- Boundary Scroll-Resistance Progress Bar (Deliberate on PC trackpads/wheels, ~2.5 swipes Mobile) ----
 const EDGE_SCROLL_REQUIRED = isMobileDevice ? 340 : 2600;
 let edgeProgress = 0; // -1 (prev) .. 0 .. +1 (next)
 let lastEdgeWheelTs = 0;
@@ -870,19 +884,23 @@ let lastEdgeWheelTs = 0;
 function resetEdgeBars() {
   edgeProgress = 0;
   for (const wp of worldPanels) {
-    wp.edgeBar?.classList.remove('is-reverse');
+    wp.edgeBar?.classList.remove('is-reverse', 'is-visible');
     if (wp.edgeFill) wp.edgeFill.style.width = '0%';
   }
 }
 
 function renderActiveEdgeBar() {
   const wp = worldPanels[activeStationIdx];
-  if (!wp || !wp.edgeBar || !wp.edgeFill) return;
   const goingNext = edgeProgress > 0.005 && activeStationIdx < STATIONS.length - 1;
   const goingPrev = edgeProgress < -0.005 && activeStationIdx > 0;
-  wp.edgeBar.classList.toggle('is-reverse', goingPrev);
-  const pct = goingNext || goingPrev ? Math.min(1, Math.abs(edgeProgress)) * 100 : 0;
-  wp.edgeFill.style.width = `${pct.toFixed(1)}%`;
+  const active = goingNext || goingPrev;
+  const pct = active ? Math.min(1, Math.abs(edgeProgress)) * 100 : 0;
+
+  if (wp && wp.edgeBar && wp.edgeFill) {
+    wp.edgeBar.classList.toggle('is-reverse', goingPrev);
+    wp.edgeBar.classList.toggle('is-visible', active);
+    wp.edgeFill.style.width = `${pct.toFixed(1)}%`;
+  }
 }
 
 function scrollToStation(idx, { fromOverview = false } = {}) {
@@ -1024,19 +1042,15 @@ addEventListener(
       wp?.scrollBox;
     const canScrollInner = scrollBox && scrollBox.scrollHeight > scrollBox.clientHeight + 3;
 
-    // If user already started pulling the edge bar, let opposite-direction scroll reverse it smoothly FIRST!
-    if (Math.abs(edgeProgress) > 0.01) {
-      const pullingSameDir = Math.sign(rawDy) === Math.sign(edgeProgress);
-      if (!pullingSameDir) {
-        e.preventDefault();
-        lastEdgeWheelTs = performance.now();
-        edgeProgress += rawDy / EDGE_SCROLL_REQUIRED;
-        if (Math.sign(edgeProgress) !== Math.sign(edgeProgress - rawDy / EDGE_SCROLL_REQUIRED)) {
-          edgeProgress = 0;
-        }
-        renderActiveEdgeBar();
-        return;
+    // If user scrolls in the OPPOSITE direction while a threshold bar is partially filled,
+    // immediately cancel/reset the threshold bar so the page itself scrolls back right away!
+    if (Math.abs(edgeProgress) > 0.005 && Math.sign(rawDy) !== Math.sign(edgeProgress)) {
+      resetEdgeBars();
+      if (canScrollInner) {
+        return; // immediately allow natural scroll inside the page!
       }
+      e.preventDefault();
+      return;
     }
 
     // Scroll inside the current page first whenever it has remaining content in that direction
@@ -1157,14 +1171,11 @@ addEventListener(
     if (Math.abs(dyStep) < 1.5 || dyTotal < dxTotal * 1.1) return;
 
     const canScrollInner = touchScrollBox && touchScrollBox.scrollHeight > touchScrollBox.clientHeight + 4;
-    // Reverse progress bar smoothly if user swipes the opposite way while bar is active
-    if (Math.abs(edgeProgress) > 0.01 && Math.sign(dyStep) !== Math.sign(edgeProgress)) {
-      lastEdgeWheelTs = performance.now();
-      const prevSign = Math.sign(edgeProgress);
-      edgeProgress += dyStep / EDGE_SCROLL_REQUIRED;
-      if (Math.sign(edgeProgress) !== prevSign) edgeProgress = 0;
-      renderActiveEdgeBar();
-      return;
+    // If user swipes in the OPPOSITE direction while the threshold bar is partially filled,
+    // immediately cancel/reset the threshold bar so the page itself scrolls back right away!
+    if (Math.abs(edgeProgress) > 0.005 && Math.sign(dyStep) !== Math.sign(edgeProgress)) {
+      resetEdgeBars();
+      // Fall through to canScrollInner below so the page immediately scrolls in the new direction!
     }
 
     if (canScrollInner) {
@@ -1230,36 +1241,22 @@ addEventListener(
   { passive: true }
 );
 
-// Sound toggle + global UI hover/click Japanese koto audio (Desktop ONLY — disabled on phones)
-if (isMobileDevice) {
-  if (soundToggleBtn) soundToggleBtn.style.display = 'none';
-} else {
-  soundEngine.onUnlock(() => {
-    if (soundToggleBtn) {
-      soundToggleBtn.classList.remove('is-locked');
-      soundToggleBtn.textContent = soundEngine.enabled ? 'SFX · KOTO' : 'SFX · OFF';
-    }
-  });
-
-  soundToggleBtn?.addEventListener('click', () => {
-    const on = soundEngine.toggle();
-    soundToggleBtn.classList.remove('is-locked');
-    soundToggleBtn.setAttribute('aria-pressed', String(on));
-    soundToggleBtn.textContent = on ? 'SFX · KOTO' : 'SFX · OFF';
-  });
-
+// Global ASMR wood/shoji UI foley (always active on both PC & Mobile)
+if (!isMobileDevice) {
   document.addEventListener('pointerover', (e) => {
     if (e.target?.closest?.('a, button, .v1-domain-card, .v1-prize-card, .v1-bounty-card, .pq-team-btn')) {
       soundEngine.playHover();
     }
   });
-
-  document.addEventListener('click', (e) => {
-    if (e.target?.closest?.('a, button')) {
-      soundEngine.playClick();
-    }
-  });
 }
+
+document.addEventListener('click', (e) => {
+  if (e.target?.closest?.('.v1-domain-card, .subtab-btn, .v1-modal-close')) {
+    soundEngine.playShojiSlide(true);
+  } else if (e.target?.closest?.('a, button')) {
+    soundEngine.playClick();
+  }
+});
 
 function scrollToSectionId(id, opts) {
   if (id === 'admin' || id === 'organizers') {
@@ -1409,12 +1406,54 @@ function setExploreMode(enabled) {
   document.documentElement.classList.toggle('explore-mode', enabled);
   exploreToggleBtn?.setAttribute('aria-pressed', String(enabled));
   if (overviewLayer) overviewLayer.hidden = !enabled;
+  if (!enabled) {
+    overviewDragActive = false;
+    overviewDragPointerId = null;
+    overviewYawVel = 0;
+    document.documentElement.classList.remove('is-overview-dragging');
+  } else {
+    overviewYaw = 0;
+    overviewYawTarget = 0;
+    overviewYawVel = 0;
+  }
+  soundEngine.playShojiSlide(enabled);
   closeMobileMenu();
 }
 
 exploreToggleBtn?.addEventListener('click', () => setExploreMode(!exploreMode));
 heroExploreBtn?.addEventListener('click', () => setExploreMode(true));
-overviewExitBtn?.addEventListener('click', () => setExploreMode(false));
+
+// Single-axis (horizontal Y-orbit ONLY — zero pitch, zero zoom) drag rotation in Overview mode (PC mouse + Mobile finger)
+window.addEventListener('pointerdown', (e) => {
+  if (!exploreMode || overviewDragActive) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (e.target?.closest?.('.nav, .overview-cards, button, a, .quality-popover')) return;
+  overviewDragActive = true;
+  overviewDragPointerId = e.pointerId;
+  overviewDragLastX = e.clientX;
+  overviewYawVel = 0;
+  document.documentElement.classList.add('is-overview-dragging');
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!exploreMode || !overviewDragActive || e.pointerId !== overviewDragPointerId) return;
+  const dx = e.clientX - overviewDragLastX;
+  overviewDragLastX = e.clientX;
+  const sens = isMobileDevice ? 0.0082 : 0.0062;
+  const deltaYaw = -dx * sens;
+  overviewYawTarget += deltaYaw;
+  overviewYawVel = deltaYaw * 42;
+});
+
+const endOverviewDrag = (e) => {
+  if (!overviewDragActive) return;
+  if (e && e.pointerId !== overviewDragPointerId) return;
+  overviewDragActive = false;
+  overviewDragPointerId = null;
+  document.documentElement.classList.remove('is-overview-dragging');
+};
+window.addEventListener('pointerup', endOverviewDrag);
+window.addEventListener('pointercancel', endOverviewDrag);
 
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
@@ -1445,9 +1484,9 @@ if (renderer) {
   renderer.setClearColor(0x040406, 1); // Pitch-black Animus void before the 3D scan wave sweeps in!
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // Static shadow baking: Shogunate buildings & sun are static, so bake once after load (0ms/frame shadow cost!)
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = false;
@@ -1464,29 +1503,80 @@ if (renderer) {
 
   const scene = new THREE.Scene();
 
-  // ---- Crisp Daytime Ghibli Lighting for the Shogunate Castle ----
-  const sunPos = new THREE.Vector3(54, 72, 58);
-  const sunDir = sunPos.clone().normalize();
+  // ---- Balanced, Airy Natural Summer Daylight + Cinema Diffuser & Multi-Bounce GI Stack ----
+  // Permanently locked sun angle: SUN 0° (Torii front / behind intro camera), EL 55°
+  const SUN_TARGET = new THREE.Vector3(0, 6, 22);
+  const SUN_ORBIT_RADIUS = 98;
+  const SUN_AZIMUTH_DEG = 0;
+  const SUN_ELEVATION_DEG = 55;
+  const sunAzRad = (SUN_AZIMUTH_DEG * Math.PI) / 180;
+  const sunElRad = (SUN_ELEVATION_DEG * Math.PI) / 180;
+  const sunHoriz = SUN_ORBIT_RADIUS * Math.cos(sunElRad);
+  const sunDx = Math.sin(sunAzRad) * sunHoriz;
+  const sunDy = Math.sin(sunElRad) * SUN_ORBIT_RADIUS;
+  const sunDz = Math.cos(sunAzRad) * sunHoriz;
+  const sunPos = new THREE.Vector3(
+    SUN_TARGET.x + sunDx,
+    SUN_TARGET.y + sunDy,
+    SUN_TARGET.z + sunDz
+  );
+  const sunDir = new THREE.Vector3(sunDx, sunDy, sunDz).normalize();
+  sharedGhibliUniforms.uSunDir.value.copy(sunDir);
 
-  const hemi = new THREE.HemisphereLight(0xbce2ff, 0x849e72, 1.16);
+  // Neutral-white sky ambient + warm stone/wood bounce (balanced so real cast shadows remain clearly visible & soft!)
+  const hemi = new THREE.HemisphereLight(0xf6f7f9, 0xa89b88, 0.40);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight(0xfff1cf, 2.15);
+  // Primary Key Sun (SUN 0°, EL 55°) — dominant shadow-caster with creamy soft feathered penumbra (radius 4.0)
+  const sun = new THREE.DirectionalLight(0xfff6e8, 2.55);
   sun.position.copy(sunPos);
-  sun.target.position.set(0, 6, 22);
+  sun.target.position.copy(SUN_TARGET);
   scene.add(sun.target);
   sun.castShadow = true;
   const shadowRes = isMobileDevice || activePreset.shadowSize <= 1024 ? 1024 : 2048;
   sun.shadow.mapSize.set(shadowRes, shadowRes);
-  sun.shadow.camera.left = -64;
-  sun.shadow.camera.right = 64;
-  sun.shadow.camera.top = 64;
-  sun.shadow.camera.bottom = -64;
+  sun.shadow.camera.left = -74;
+  sun.shadow.camera.right = 74;
+  sun.shadow.camera.top = 74;
+  sun.shadow.camera.bottom = -74;
   sun.shadow.camera.near = 10;
-  sun.shadow.camera.far = 210;
-  sun.shadow.bias = -0.00045;
-  sun.shadow.normalBias = 0.04;
+  sun.shadow.camera.far = 235;
+  sun.shadow.bias = -0.00035;
+  sun.shadow.normalBias = 0.035;
+  sun.shadow.radius = 4.0;
   scene.add(sun);
+
+  // Layer 1: Subtle Virtual Bounce Cards (Shadowless Ground-Bounce + Opposite Sky Kicker — lifts deepest eaves without erasing shadows!)
+  const groundBounceLight = new THREE.DirectionalLight(0xffe6c4, 0.16);
+  groundBounceLight.position.set(0, -24, 58);
+  groundBounceLight.target = sun.target;
+  groundBounceLight.castShadow = false;
+  scene.add(groundBounceLight);
+
+  const skyKickerLight = new THREE.DirectionalLight(0xf0f6ff, 0.11);
+  skyKickerLight.position.set(-58, 40, -44);
+  skyKickerLight.target = sun.target;
+  skyKickerLight.castShadow = false;
+  scene.add(skyKickerLight);
+
+  // Layer 4: Subtle Hero-Spot Bounce Cards (gentle warm courtyard bounce that never washes out cast shadows)
+  const heroBounceGroup = new THREE.Group();
+  heroBounceGroup.name = 'hero_bounce_cards';
+  const heroBounceSpecs = [
+    // Torii Plaza: subtle sunlit stone bounce under Crimson Torii eaves
+    { pos: [0.0, 2.8, 72.8], color: 0xffebd0, intensity: 0.24, distance: 22, decay: 1.5 },
+    // Treasury Courtyard: subtle warm stone reflection around Treasury & surrounding eaves
+    { pos: [0.0, 3.2, 53.2], color: 0xffebd4, intensity: 0.26, distance: 24, decay: 1.5 },
+    // Upper Shogun's Keep Terrace: subtle upper stone terrace bounce into Keep entrance
+    { pos: [-6.8, 10.6, 9.2], color: 0xffeed8, intensity: 0.28, distance: 24, decay: 1.5 },
+  ];
+  for (const spec of heroBounceSpecs) {
+    const pt = new THREE.PointLight(spec.color, spec.intensity, spec.distance, spec.decay);
+    pt.position.set(...spec.pos);
+    pt.castShadow = false;
+    heroBounceGroup.add(pt);
+  }
+  scene.add(heroBounceGroup);
 
   // ---- Atmosphere: Mountains, Sunbeams, Drifting Petals, Clouds, Birds, Shrine Lanterns, Dust & Prize Pot ----
   scene.add(buildHorizonMountains({ isMobile: isMobileDevice }));
@@ -1562,6 +1652,7 @@ if (renderer) {
     sunbeamsGroup.visible = activePreset.sunbeams;
     shrineLanterns.visible = activePreset.lanternGlows;
     ambientDust.visible = activePreset.ambientDust;
+    heroBounceGroup.visible = status.tier !== 'low';
     petalsMesh.geometry.instanceCount = Math.min(maxPetals, activePreset.petals);
   }
   qualityManager.onChange(applyQualityStatus);
@@ -1629,15 +1720,17 @@ if (renderer) {
       sharedGhibliUniforms.uScanActive.value = 1.0;
       sharedGhibliUniforms.uScanProgress.value = 0.0;
       sharedGhibliUniforms.uScanRadius.value = 0.0;
+      soundEngine.playScanWave();
     }
   }
 
-  loaderSkipBtn?.addEventListener('click', () => {
-    finishWaitingAndStartScan({ skipScanImmediately: true });
-  });
+  const bakedGIAOPromise = fetch('/models/shogunate/castle_giao.bin')
+    .then((res) => (res.ok ? res.arrayBuffer() : null))
+    .then((buf) => (buf ? parseCastleGIAO(buf) : null))
+    .catch(() => null);
 
-  loadGLTFWithProgress('/models/shogunate/castle.glb')
-    .then(async (castleGltf) => {
+  Promise.all([loadGLTFWithProgress('/models/shogunate/castle.glb'), bakedGIAOPromise])
+    .then(async ([castleGltf, bakedGIAO]) => {
       qualityManager.recordAssetTransfer(3450000, Math.max(1, performance.now() - assetLoadStart));
       setLoaderProgress(92, 'Compiling Shaders & Lighting…');
 
@@ -1646,21 +1739,59 @@ if (renderer) {
         createSkyDomeMaterial(null, sunDir)
       );
 
-      // Bake spherical-harmonics LightProbe from procedural sky dome (zero per-frame GI cost!)
-      const envScene = new THREE.Scene();
-      envScene.add(sky);
-      const cubeRT = new THREE.WebGLCubeRenderTarget(64, { type: THREE.HalfFloatType });
-      const cubeCam = new THREE.CubeCamera(0.1, 400, cubeRT);
-      cubeCam.update(renderer, envScene);
-      const lightProbe = await LightProbeGenerator.fromCubeRenderTarget(renderer, cubeRT);
-      lightProbe.intensity = 0.96;
+      // Layer 3: Upgraded Multi-Direction Sky/Ground LightProbe (IBL Bounce — analytical CPU SH, 0 GPU readbacks, 100% mobile-safe!)
+      // Warm sunlit-stone lower hemisphere + neutral-white mid-horizon + soft sky zenith (zero blue wash!)
+      const sh = new THREE.SphericalHarmonics3();
+      const shCoeffs = sh.coefficients;
+      const shBasis = new Array(9).fill(0);
+      const sampleDir = new THREE.Vector3();
+      const smoothstepJs = (e0, e1, x) => {
+        const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+        return t * t * (3 - 2 * t);
+      };
+      const SH_SAMPLES = 256;
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < SH_SAMPLES; i++) {
+        const y = 1 - ((i + 0.5) / SH_SAMPLES) * 2;
+        const radius = Math.sqrt(Math.max(0, 1 - y * y));
+        const theta = goldenAngle * i;
+        sampleDir.set(Math.cos(theta) * radius, y, Math.sin(theta) * radius);
+
+        let r, g, b;
+        if (y < 0) {
+          const t = smoothstepJs(0.0, -0.75, y);
+          // horizonWhite (0.97, 0.96, 0.94) -> stoneGround (0.84, 0.74, 0.59)
+          r = 0.97 + (0.84 - 0.97) * t;
+          g = 0.96 + (0.74 - 0.96) * t;
+          b = 0.94 + (0.59 - 0.94) * t;
+        } else {
+          const t = smoothstepJs(0.0, 0.85, y);
+          // horizonWhite (0.97, 0.96, 0.94) -> softZenith (0.86, 0.92, 0.99)
+          r = 0.97 + (0.86 - 0.97) * t;
+          g = 0.96 + (0.92 - 0.96) * t;
+          b = 0.94 + (0.99 - 0.94) * t;
+        }
+        const sunLobe = Math.pow(Math.max(sampleDir.dot(sunDir), 0), 3.0) * 0.22;
+        r += 1.0 * sunLobe;
+        g += 0.95 * sunLobe;
+        b += 0.86 * sunLobe;
+
+        THREE.SphericalHarmonics3.getBasisAt(sampleDir, shBasis);
+        for (let j = 0; j < 9; j++) {
+          shCoeffs[j].x += shBasis[j] * r;
+          shCoeffs[j].y += shBasis[j] * g;
+          shCoeffs[j].z += shBasis[j] * b;
+        }
+      }
+      const shNorm = (4 * Math.PI) / SH_SAMPLES;
+      for (let j = 0; j < 9; j++) shCoeffs[j].multiplyScalar(shNorm);
+      const lightProbe = new THREE.LightProbe(sh, 0.20);
       scene.add(lightProbe);
-      cubeRT.dispose();
 
       scene.add(sky);
 
-      // Style, spatially split for behind/side frustum culling, and add the Shogunate Castle map
-      const castle = styleShogunateCastle(castleGltf.scene, sunDir, { isMobile: isMobileDevice });
+      // Style, attach offline-baked GI/AO, spatially split for behind/side frustum culling, and add the Shogunate Castle map
+      const castle = styleShogunateCastle(castleGltf.scene, sunDir, { isMobile: isMobileDevice, bakedGIAO });
       castleRootRef = castle;
       scene.add(castle);
 
@@ -1807,7 +1938,6 @@ if (renderer) {
     if (!isMobileDevice) {
       mouse.x = (e.clientX / innerWidth - 0.5) * 2;
       mouse.y = (e.clientY / innerHeight - 0.5) * 2;
-      soundEngine.playMoveTick(e.clientX, e.clientY);
       dotFields.onPointerMove(e.clientX, e.clientY);
     }
   });
@@ -2060,21 +2190,11 @@ if (renderer) {
   const sunWorldTarget = new THREE.Vector3();
   const sunProjVec = new THREE.Vector3();
   const sunScreenPos = new THREE.Vector2(0.75, 0.85);
-  const moodDaySun = new THREE.Color(0xfff1cf);
-  const moodGoldSun = new THREE.Color(0xffc98a);
-  const moodDuskSun = new THREE.Color(0xff9c6b);
-  const moodDayHemi = new THREE.Color(0xbce2ff);
-  const moodGoldHemi = new THREE.Color(0xffd9b8);
-  const moodDuskHemi = new THREE.Color(0x8a8fd4);
-  const moodDayFog = new THREE.Color(0xc8e7fc);
-  const moodGoldFog = new THREE.Color(0xf7d2b4);
-  const moodDuskFog = new THREE.Color(0xd1a4b8);
-  const sunFlareTint = new THREE.Color(0xffe6b8);
+  const sunFlareTint = new THREE.Color(0xfff6e2);
   let smoothFov = baseFov;
   let smoothRoll = 0;
   let prevYaw = STATION_ANGLES[0].yaw;
   let walkCycle = 0;
-  let smoothMood = 0;
   let lastHudSyncTs = 0;
 
   let rafId = 0;
@@ -2323,10 +2443,19 @@ if (renderer) {
     camPos.y += (isReduced ? 0 : Math.sin(t * 0.5) * 0.04) + headBobY - pInY * pScaleY;
 
     if (overviewBlend > 0.002) {
-      // Smooth aerial top-down Shogunate Castle overview with gentle orbital drift
-      const ovX = isReduced ? 0 : Math.sin(t * 0.14) * 10;
-      const ovTargetPos = overviewCamPos.clone();
-      ovTargetPos.x += ovX;
+      // Single-axis Y-orbit around castle center (constant height & radius, zero pitch/zoom, smooth inertia!)
+      if (!overviewDragActive && Math.abs(overviewYawVel) > 0.0005) {
+        overviewYawTarget += overviewYawVel * dt;
+        overviewYawVel *= Math.exp(-5.8 * dt);
+      }
+      overviewYaw += (overviewYawTarget - overviewYaw) * (1 - Math.exp(-11.5 * dt));
+
+      const orbitR = overviewCamPos.z - overviewCamLook.z;
+      const ovTargetPos = new THREE.Vector3(
+        overviewCamLook.x + Math.sin(overviewYaw) * orbitR,
+        overviewCamPos.y,
+        overviewCamLook.z + Math.cos(overviewYaw) * orbitR
+      );
       camPos.lerp(ovTargetPos, overviewBlend);
       camLook.lerp(overviewCamLook, overviewBlend);
     }
@@ -2343,15 +2472,15 @@ if (renderer) {
       overviewBeacon.visible = false;
     }
 
-    // Single Unified Warm Golden-Hour Shogunate Lighting (Fixed configuration — NO day/night or time-of-day cycling!)
-    sharedGhibliUniforms.uMoodWarmth.value = 0.24;
-    sun.color.setHex(0xffefc9);
-    hemi.color.setHex(0xc2e2fc);
-    sharedGhibliUniforms.uFogColor.value.setHex(0xdbe9f6);
-    // Reduce overview fog cleanly so the miniature Castle Map diorama stays crystal-clear from above!
-    sharedGhibliUniforms.uFogNear.value = THREE.MathUtils.lerp(68.0, 145.0, overviewBlend);
-    sharedGhibliUniforms.uFogFar.value = THREE.MathUtils.lerp(245.0, 440.0, overviewBlend);
-    sunFlareTint.copy(sun.color);
+    // Single Unified Balanced Natural Summer Daylight (Fixed configuration — open shadows, zero blue wash!)
+    sharedGhibliUniforms.uMoodWarmth.value = 0.0;
+    sun.color.setHex(0xfff6e8);
+    hemi.color.setHex(0xf5f6f8);
+    sharedGhibliUniforms.uFogColor.value.setHex(0xdcefff);
+    // Keep castle grounds & aerial overview completely fog-free; light haze starts well beyond the castle island!
+    sharedGhibliUniforms.uFogNear.value = THREE.MathUtils.lerp(145.0, 340.0, overviewBlend);
+    sharedGhibliUniforms.uFogFar.value = THREE.MathUtils.lerp(360.0, 680.0, overviewBlend);
+    sunFlareTint.setHex(0xfff6e2);
 
     // Dynamic FOV Speed-Dolly: gently widens at peak velocity and eases smoothly back on arrival!
     const speedFovBoost = isReduced || exploreMode ? 0 : Math.min(7.2, camSpeed * (isDirectJump ? 0.24 : 0.34));
@@ -2388,7 +2517,7 @@ if (renderer) {
         lastDisplayedPool = val;
         potCounterEl.textContent = `₹${val.toLocaleString('en-IN')}`;
         potCounterEl.classList.toggle('is-jackpot', potState.isFinished);
-        if (potState.isFinished && !wasFinished && !isMobileDevice) {
+        if (potState.isFinished && !wasFinished) {
           soundEngine.playJackpotBell();
         }
       }
@@ -2446,7 +2575,7 @@ if (renderer) {
       const onScreen =
         sunScreenPos.x > -0.25 && sunScreenPos.x < 1.25 && sunScreenPos.y > -0.25 && sunScreenPos.y < 1.25;
       if (onScreen) {
-        sunFlare = Math.pow(sunAlign, 2.2) * (0.65 + smoothMood * 0.45);
+        sunFlare = Math.pow(sunAlign, 2.6) * 0.34;
       }
     }
 

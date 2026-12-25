@@ -1405,7 +1405,7 @@ html.is-mobile .pot-counter {
 }
 
 /* Buttons & Tabs inside modules (preserve Hero, Treasury & Scroll-Stand button styles!) */
-.world-panel button:not(.btn-washi):not(.btn-vermilion):not(.btn-castle-outline):not(.pot-ghost-btn):not(.treasury-back-btn):not(.merged-hub-tab):not(.v1-domain-trigger):not(.v1-faq-trigger):not(.v1-bounty-card):not(.v1-milestone):not(.pq-team-btn):not(.pq-team-chip):not(.kakejiku-scroll),
+.world-panel button:not(.btn-washi):not(.btn-vermilion):not(.btn-castle-outline):not(.hero-scroll-highlight):not(.pot-ghost-btn):not(.treasury-back-btn):not(.merged-hub-tab):not(.v1-domain-trigger):not(.v1-faq-trigger):not(.v1-bounty-card):not(.v1-milestone):not(.pq-team-btn):not(.pq-team-chip):not(.kakejiku-scroll),
 .world-panel .v1-btn-ghost,
 .world-panel .v1-tab,
 .world-panel .srj-btn-secondary,

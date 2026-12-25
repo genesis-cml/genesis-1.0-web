@@ -111,15 +111,51 @@ function splitMeshForFrustumCulling(mesh, gridX, gridZ, { withFoliageLod = false
 }
 
 /**
+ * Parses the compact binary offline-baked GI/AO sidecar (`castle_giao.bin`) into a
+ * Map<meshName, Uint8Array> where each vertex has 3 normalized bytes: (ao, warmBounce, skyVis).
+ */
+export function parseCastleGIAO(arrayBuffer) {
+  if (!arrayBuffer || arrayBuffer.byteLength < 12) return null;
+  const bytes = new Uint8Array(arrayBuffer);
+  if (bytes[0] !== 0x47 || bytes[1] !== 0x49 || bytes[2] !== 0x41 || bytes[3] !== 0x4f) {
+    return null;
+  }
+  const dv = new DataView(arrayBuffer);
+  const meshCount = dv.getUint32(8, true);
+  const map = new Map();
+  let ptr = 12;
+  for (let i = 0; i < meshCount; i++) {
+    if (ptr + 8 > bytes.byteLength) break;
+    const meshIndex = dv.getUint32(ptr, true);
+    const vCount = dv.getUint32(ptr + 4, true);
+    ptr += 8;
+    const byteLen = vCount * 3;
+    if (ptr + byteLen > bytes.byteLength) break;
+    map.set(`mesh_${meshIndex}`, bytes.subarray(ptr, ptr + byteLen));
+    ptr += (byteLen + 3) & ~3;
+  }
+  return map;
+}
+
+/**
  * Applies tailored Ghibli stylized toon materials to all 20 meshes of the
  * Japanese Shogunate Castle GLB map, preserving crisp textures while adding
  * warm/cool stepped toon lighting, brushstroke terminators, rim highlights,
- * backlit sakura foliage, animated stylized moat water, and spatial chunking
- * for accurate behind-camera & side-cone frustum culling.
+ * backlit sakura foliage, animated stylized moat water, baked GI/AO, and
+ * spatial chunking for accurate behind-camera & side-cone frustum culling.
  */
-export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {}) {
+export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false, bakedGIAO = null } = {}) {
   let waterNormalTex = null;
   const meshesToSplit = [];
+
+  const attachBakedGI = (mesh, name) => {
+    if (!bakedGIAO) return false;
+    const data = bakedGIAO.get(name);
+    const pos = mesh.geometry?.attributes?.position;
+    if (!data || !pos || data.length !== pos.count * 3) return false;
+    mesh.geometry.setAttribute('aBakedGI', new THREE.BufferAttribute(data, 3, true));
+    return true;
+  };
 
   gltfScene.traverse((o) => {
     if (!o.isMesh || !o.material) return;
@@ -150,21 +186,21 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
       return;
     }
 
-    // mesh_01: Sakura tree foliage canopies (lush multi-tone Ghibli blossom clusters + backlit glow)
+    // mesh_01: Sakura tree foliage canopies (balanced luminous cherry-blossom pink)
     if (name === 'mesh_1') {
       o.material = createGhibliMaterial({
         map,
-        color: 0xffedf4,
+        color: 0xffe2ee,
         alphaTest: 0.44,
         side: THREE.DoubleSide,
-        warmTint: 0xfff5ec,
-        shadowTint: 0x8e5694,
-        rimColor: 0xffe8f2,
-        rimStrength: 0.64,
-        translucency: 0.56,
-        backlitColor: 0xffb6d6,
-        terminator: 0.32,
-        softness: 0.24,
+        warmTint: 0xfff3f6,
+        shadowTint: 0x9e607e,
+        rimColor: 0xffe0ee,
+        rimStrength: 0.48,
+        translucency: 0.48,
+        backlitColor: 0xffa6ca,
+        terminator: 0.33,
+        softness: 0.23,
         windStrength: 0.26,
         detailMode: 4,
       });
@@ -174,21 +210,21 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
       return;
     }
 
-    // mesh_19: Courtyard ground foliage & meadow grass tufts (calmer natural Japanese moss-sage green)
+    // mesh_19: Courtyard ground foliage & meadow grass tufts (natural fresh Japanese garden green)
     if (name === 'mesh_19') {
       o.material = createGhibliMaterial({
         map,
-        color: 0x6b8b58,
+        color: 0x629648,
         alphaTest: 0.44,
         side: THREE.DoubleSide,
-        warmTint: 0xb8cf92,
-        shadowTint: 0x355343,
-        rimColor: 0xb4ca88,
-        rimStrength: 0.22,
-        translucency: 0.24,
-        backlitColor: 0x98bd6e,
+        warmTint: 0xbad686,
+        shadowTint: 0x3b643c,
+        rimColor: 0xb6d284,
+        rimStrength: 0.18,
+        translucency: 0.22,
+        backlitColor: 0x92be62,
         terminator: 0.36,
-        softness: 0.22,
+        softness: 0.21,
         windStrength: 0.28,
       });
       o.castShadow = false;
@@ -203,44 +239,50 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
       return;
     }
 
-    // mesh_03: Flat courtyard ground plane (hand-painted Ghibli meadow texture + world-space brushwork)
+    // mesh_03: Flat courtyard ground plane (natural sunlit garden meadow, open soft shadows)
     if (name === 'mesh_3') {
+      const hasBakedGI = attachBakedGI(o, name);
       o.material = createGhibliMaterial({
         map,
-        color: 0xf4f8e8,
-        warmTint: 0xfff6dc,
-        shadowTint: 0x67838a,
-        rimColor: 0xffe8b0,
-        rimStrength: 0.14,
+        color: 0xf0f6e2,
+        warmTint: 0xfff8e6,
+        shadowTint: 0x6a8068,
+        rimColor: 0xfff0cc,
+        rimStrength: 0.12,
         terminator: 0.40,
-        softness: 0.16,
+        softness: 0.20,
         detailMode: 1,
+        eaveBounce: 0.0,
+        hasBakedGI,
       });
       o.castShadow = false;
       o.receiveShadow = true;
       return;
     }
 
-    // mesh_18: Entrance Torii gate + front bridge/walls
+    // mesh_18: Entrance Torii gate + front bridge/walls (refined Japanese vermilion red + readable dark plinths + warm stone eave bounce)
     if (name === 'mesh_18') {
+      const hasBakedGI = attachBakedGI(o, name);
       o.material = createGhibliMaterial({
         map,
-        color: 0xffece8,
-        warmTint: 0xfff0d4,
-        shadowTint: 0x746394,
-        rimColor: 0xffd996,
-        rimStrength: 0.44,
+        color: 0xfff2ec,
+        warmTint: 0xfff5e8,
+        shadowTint: 0x8a6864,
+        rimColor: 0xffe8c6,
+        rimStrength: 0.28,
         terminator: 0.38,
-        softness: 0.14,
+        softness: 0.21,
         texFloor: 0.08,
         detailMode: 2,
+        eaveBounce: 1.0,
+        hasBakedGI,
       });
       o.castShadow = true;
       o.receiveShadow = true;
       return;
     }
 
-    // Castle main keep, elevated hall, pagodas & roofs (lift dark tiles slightly for Ghibli clarity)
+    // Castle main keep, elevated hall, pagodas & roofs (diffused wrap + under-eave warm stone bounce + baked GI/AO!)
     const isCastleArch =
       name === 'mesh_8' ||
       name === 'mesh_10' ||
@@ -252,17 +294,20 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
       name === 'mesh_17';
 
     if (isCastleArch) {
+      const hasBakedGI = attachBakedGI(o, name);
       o.material = createGhibliMaterial({
         map,
         color: 0xffffff,
-        warmTint: 0xfff2d6,
-        shadowTint: 0x767ca8,
-        rimColor: 0xffe09e,
-        rimStrength: 0.48,
+        warmTint: 0xfff6e8,
+        shadowTint: 0x7c7672,
+        rimColor: 0xffedd2,
+        rimStrength: 0.30,
         terminator: 0.37,
-        softness: 0.15,
-        texFloor: 0.13,
+        softness: 0.22,
+        texFloor: 0.10,
         detailMode: 3,
+        eaveBounce: 1.0,
+        hasBakedGI,
       });
       o.castShadow = true;
       o.receiveShadow = true;
@@ -273,19 +318,22 @@ export function styleShogunateCastle(gltfScene, sunDir, { isMobile = false } = {
       return;
     }
 
-    // Stone walls, footpaths, trunks, village storehouses, props
+    // Stone walls, footpaths, trunks, village storehouses, props (readable wood eaves & warm beige stone)
     const isStoneOrPath = name === 'mesh_4' || name === 'mesh_7';
+    const hasBakedGI = attachBakedGI(o, name);
     o.material = createGhibliMaterial({
       map,
-      color: 0xfbf8f2,
-      warmTint: 0xfff2d8,
-      shadowTint: 0x767ea6,
-      rimColor: 0xffdf9e,
-      rimStrength: 0.32,
-      terminator: 0.40,
-      softness: 0.15,
-      texFloor: isStoneOrPath ? 0.08 : 0.14,
+      color: 0xffffff,
+      warmTint: 0xfff7ec,
+      shadowTint: 0x807a76,
+      rimColor: 0xffefd6,
+      rimStrength: 0.24,
+      terminator: 0.39,
+      softness: 0.20,
+      texFloor: isStoneOrPath ? 0.07 : 0.10,
       detailMode: isStoneOrPath ? 2 : 3,
+      eaveBounce: isStoneOrPath ? 0.55 : 0.90,
+      hasBakedGI,
     });
     o.castShadow = true;
     o.receiveShadow = true;
@@ -445,16 +493,17 @@ function buildLushMeadowGrass({ isMobile = false } = {}) {
           float sd = length(vWorldPos - uScanOrigin);
           if (sd > uScanRadius) discard;
         }
-        // Linear-space lush Studio Ghibli moss-emerald root -> rich sunlit meadow-green blade tips
-        vec3 rootCol = vec3(0.032, 0.105, 0.034);
-        vec3 midCol  = vec3(0.078, 0.215, 0.058);
-        vec3 tipCol  = mix(vec3(0.165, 0.345, 0.088), vec3(0.245, 0.415, 0.105), vTint);
+        // Natural Japanese garden meadow root -> soft sunlit green blade tips
+        vec3 rootCol = vec3(0.068, 0.142, 0.052);
+        vec3 midCol  = vec3(0.118, 0.225, 0.074);
+        vec3 tipCol  = mix(vec3(0.235, 0.355, 0.105), vec3(0.330, 0.415, 0.130), vTint);
         vec3 col = mix(rootCol, midCol, smoothstep(0.0, 0.55, vH));
         col = mix(col, tipCol, smoothstep(0.45, 1.0, vH));
 
-        // Gentle atmospheric distance blend
+        // Zero fog inside castle grounds & aerial overview
+        float aerialClear = 1.0 - smoothstep(26.0, 54.0, cameraPosition.y);
         float dist = length(vWorldPos - cameraPosition);
-        float fogF = smoothstep(uFogNear, uFogFar, dist) * 0.65;
+        float fogF = smoothstep(uFogNear, uFogFar, dist) * 0.35 * aerialClear;
         col = mix(col, uFogColor, fogF);
 
         gl_FragColor = vec4(col, 1.0);
@@ -474,9 +523,9 @@ function buildLushMeadowGrass({ isMobile = false } = {}) {
 export function buildHorizonMountains({ isMobile = false } = {}) {
   const group = new THREE.Group();
   const rings = [
-    { radius: 175, baseH: -5, peakH: 38, baseCol: 0x5c8fb8, peakCol: 0x8bbde0, seed: 1.2 },
-    { radius: 225, baseH: -4, peakH: 54, baseCol: 0x76a8cf, peakCol: 0xa6d2ed, seed: 2.9 },
-    { radius: 278, baseH: -2, peakH: 72, baseCol: 0x95c3e0, peakCol: 0xc2e4f7, seed: 4.7 },
+    { radius: 175, baseH: -5, peakH: 38, baseCol: 0x5c8ab8, peakCol: 0x82b2dc, seed: 1.2 },
+    { radius: 225, baseH: -4, peakH: 54, baseCol: 0x7aa9d6, peakCol: 0xa2ccf0, seed: 2.9 },
+    { radius: 278, baseH: -2, peakH: 72, baseCol: 0x9cc7ea, peakCol: 0xc2e2fc, seed: 4.7 },
   ];
 
   for (const ring of rings) {
@@ -617,12 +666,12 @@ export function buildSkyLife({ isMobile = false } = {}) {
   const cOrigins = new Float32Array(cloudCount * 3);
   const cData = new Float32Array(cloudCount * 3);
   for (let i = 0; i < cloudCount; i++) {
-    cOrigins[i * 3] = (Math.random() - 0.5) * 260;
-    cOrigins[i * 3 + 1] = 52 + Math.random() * 36;
-    cOrigins[i * 3 + 2] = -110 + Math.random() * 190;
-    cData[i * 3] = 36 + Math.random() * 44;
-    cData[i * 3 + 1] = 14 + Math.random() * 16;
-    cData[i * 3 + 2] = 0.7 + Math.random() * 1.3;
+    cOrigins[i * 3] = (Math.random() - 0.5) * 280;
+    cOrigins[i * 3 + 1] = 30 + Math.random() * 22;
+    cOrigins[i * 3 + 2] = -125 + Math.random() * 175;
+    cData[i * 3] = 42 + Math.random() * 44;
+    cData[i * 3 + 1] = 14 + Math.random() * 14;
+    cData[i * 3 + 2] = 0.45 + Math.random() * 0.75;
   }
   cGeo.setAttribute('aOrigin', new THREE.InstancedBufferAttribute(cOrigins, 3));
   cGeo.setAttribute('aCloudData', new THREE.InstancedBufferAttribute(cData, 3));
@@ -696,18 +745,18 @@ export function buildShrineLanterns() {
 
   // 0. Grounded Japanese Cedar Lantern Posts + Stone Bases + Hanging Arms (Instanced — 3 tiny draw calls!)
   const woodPostMat = createGhibliMaterial({
-    color: 0x563523,
-    warmTint: 0x80553c,
-    shadowTint: 0x2e1e26,
-    rimColor: 0xd9a874,
-    rimStrength: 0.28,
+    color: 0x5d3926,
+    warmTint: 0x9a6444,
+    shadowTint: 0x3b263d,
+    rimColor: 0xff9a6e,
+    rimStrength: 0.38,
   });
   const stonePlinthMat = createGhibliMaterial({
-    color: 0x8b867e,
-    warmTint: 0xbcb5aa,
-    shadowTint: 0x55586c,
-    rimColor: 0xe6dcc8,
-    rimStrength: 0.18,
+    color: 0x928a84,
+    warmTint: 0xd4b6a0,
+    shadowTint: 0x5e5078,
+    rimColor: 0xffa67e,
+    rimStrength: 0.28,
   });
 
   const postGeo = new THREE.BoxGeometry(0.16, 1.0, 0.16);
@@ -749,35 +798,44 @@ export function buildShrineLanterns() {
   basesInst.frustumCulled = false;
   group.add(postsInst, armsInst, basesInst);
 
-  // 1. Lantern body (warm glowing paper cylinder with dark top/bottom caps)
+  // 1. Lantern body (warm glowing amber-gold paper cylinder with dark top/bottom caps)
   const bodyGeo = new THREE.CylinderGeometry(0.24, 0.22, 0.62, 10);
   const bodyMat = new THREE.MeshBasicMaterial({
-    color: 0xffc972,
+    color: 0xffb85c,
   });
   bodyMat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = sharedGhibliUniforms.uTime;
+    shader.uniforms.uScanOrigin = sharedGhibliUniforms.uScanOrigin;
+    shader.uniforms.uScanRadius = sharedGhibliUniforms.uScanRadius;
+    shader.uniforms.uScanActive = sharedGhibliUniforms.uScanActive;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying float vLanternY;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying float vLanternY;\nvarying vec3 vLanternWorldPos;')
       .replace(
         '#include <begin_vertex>',
         /* glsl */ `
         #include <begin_vertex>
         vLanternY = uv.y;
         vec3 instPos = vec3(instanceMatrix[3].xyz);
+        vLanternWorldPos = instPos;
         float sway = sin(uTime * 1.65 + instPos.x * 0.7 + instPos.z * 0.5) * 0.055 * (1.0 - uv.y);
         transformed.x += sway;
         `
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vLanternY;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform vec3 uScanOrigin;\nuniform float uScanRadius;\nuniform float uScanActive;\nvarying float vLanternY;\nvarying vec3 vLanternWorldPos;'
+      )
       .replace(
         '#include <color_fragment>',
         /* glsl */ `
         #include <color_fragment>
-        // Dark lacquer top & bottom caps + warm glowing vermilion-gold paper core
+        if (uScanActive > 0.5 && length(vLanternWorldPos - uScanOrigin) > uScanRadius) discard;
+        // Dark lacquer top & bottom caps + rich warm amber-gold paper ribs (stays warm golden under ACES, never flat white)
         float isCap = step(0.86, vLanternY) + step(vLanternY, 0.14);
-        vec3 glowCore = mix(vec3(1.15, 0.42, 0.20), vec3(1.38, 0.96, 0.52), sin(vLanternY * 3.14159));
-        diffuseColor.rgb = mix(glowCore, vec3(0.16, 0.11, 0.09), clamp(isCap, 0.0, 1.0));
+        float ribs = 0.90 + 0.10 * sin(vLanternY * 28.0);
+        vec3 glowCore = mix(vec3(1.12, 0.42, 0.12), vec3(1.42, 0.78, 0.28), sin(vLanternY * 3.14159)) * ribs;
+        diffuseColor.rgb = mix(glowCore, vec3(0.16, 0.11, 0.12), clamp(isCap, 0.0, 1.0));
         `
       );
   };
@@ -818,14 +876,19 @@ export function buildShrineLanterns() {
     uniforms: {
       uTime: sharedGhibliUniforms.uTime,
       uMoodWarmth: sharedGhibliUniforms.uMoodWarmth,
+      uScanOrigin: sharedGhibliUniforms.uScanOrigin,
+      uScanRadius: sharedGhibliUniforms.uScanRadius,
+      uScanActive: sharedGhibliUniforms.uScanActive,
     },
     vertexShader: /* glsl */ `
       attribute vec3 aCenter;
       uniform float uTime;
       varying vec2 vUv;
       varying float vPulse;
+      varying vec3 vCenter;
       void main() {
         vUv = uv;
+        vCenter = aCenter;
         vPulse = 0.88 + 0.12 * sin(uTime * 2.4 + aCenter.x * 1.3 + aCenter.z * 0.9);
         vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
         vec3 up    = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
@@ -835,14 +898,19 @@ export function buildShrineLanterns() {
     `,
     fragmentShader: /* glsl */ `
       uniform float uMoodWarmth;
+      uniform vec3 uScanOrigin;
+      uniform float uScanRadius;
+      uniform float uScanActive;
       varying vec2 vUv;
       varying float vPulse;
+      varying vec3 vCenter;
       void main() {
+        if (uScanActive > 0.5 && length(vCenter - uScanOrigin) > uScanRadius) discard;
         float d = length(vUv - 0.5) * 2.0;
-        float glow = exp(-d * d * 4.2) * (1.0 - smoothstep(0.65, 1.0, d));
-        vec3 col = mix(vec3(1.0, 0.45, 0.16), vec3(1.0, 0.90, 0.58), glow);
-        float moodBoost = 1.0 + uMoodWarmth * 1.15;
-        gl_FragColor = vec4(col * moodBoost, glow * (0.42 + uMoodWarmth * 0.36) * vPulse);
+        float glow = exp(-d * d * 3.6) * (1.0 - smoothstep(0.65, 1.0, d));
+        vec3 col = mix(vec3(1.0, 0.44, 0.12), vec3(1.0, 0.76, 0.34), glow);
+        float moodBoost = 0.92 + uMoodWarmth * 0.38;
+        gl_FragColor = vec4(col * moodBoost, glow * (0.36 + uMoodWarmth * 0.22) * vPulse);
       }
     `,
   });
@@ -877,16 +945,21 @@ export function buildAmbientDustMotes(count = 160) {
     blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: sharedGhibliUniforms.uTime,
+      uScanOrigin: sharedGhibliUniforms.uScanOrigin,
+      uScanRadius: sharedGhibliUniforms.uScanRadius,
+      uScanActive: sharedGhibliUniforms.uScanActive,
     },
     vertexShader: /* glsl */ `
       attribute vec3 aSeed;
       uniform float uTime;
       varying float vAlpha;
+      varying vec3 vWorldPos;
       void main() {
         vec3 p = position;
         p.x += sin(uTime * 0.45 * aSeed.y + aSeed.x) * 1.4;
         p.y += sin(uTime * 0.62 * aSeed.y + aSeed.x * 1.7) * 0.65;
         p.z += cos(uTime * 0.38 * aSeed.y + aSeed.x) * 1.2;
+        vWorldPos = p;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
         gl_PointSize = clamp((16.0 * aSeed.z) / max(2.0, -mv.z), 1.5, 6.5);
@@ -894,12 +967,17 @@ export function buildAmbientDustMotes(count = 160) {
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform vec3 uScanOrigin;
+      uniform float uScanRadius;
+      uniform float uScanActive;
       varying float vAlpha;
+      varying vec3 vWorldPos;
       void main() {
+        if (uScanActive > 0.5 && length(vWorldPos - uScanOrigin) > uScanRadius) discard;
         float d = length(gl_PointCoord - 0.5) * 2.0;
         if (d > 1.0) discard;
         float soft = exp(-d * d * 3.4);
-        gl_FragColor = vec4(1.0, 0.94, 0.72, soft * vAlpha * 0.62);
+        gl_FragColor = vec4(1.0, 0.96, 0.84, soft * vAlpha * 0.48);
       }
     `,
   });
@@ -996,9 +1074,9 @@ export function buildContactShadows() {
       void main() {
         if (uScanActive > 0.5 && length(vWorldPos - uScanOrigin) > uScanRadius) discard;
         float d = length(vUv - 0.5) * 2.0;
-        float alpha = smoothstep(1.0, 0.15, d) * 0.24;
+        float alpha = smoothstep(1.0, 0.15, d) * 0.22;
         if (alpha < 0.01) discard;
-        gl_FragColor = vec4(0.06, 0.08, 0.10, alpha);
+        gl_FragColor = vec4(0.06, 0.06, 0.07, alpha);
       }
     `,
   });
@@ -1065,11 +1143,13 @@ export function buildValleyMist({ isMobile = false } = {}) {
       varying vec2 vUv;
       void main() {
         float scanMask = uScanActive > 0.5 ? smoothstep(0.25, 0.85, uScanProgress) : 1.0;
+        // Keep valley mist extremely light and fade out completely in aerial overview
+        float aerialFade = 1.0 - smoothstep(18.0, 42.0, cameraPosition.y);
         vec2 p = vUv * 2.0 - 1.0;
         float soft = exp(-dot(p * vec2(1.1, 1.8), p * vec2(1.1, 1.8)) * 2.4);
-        float alpha = soft * 0.24 * scanMask;
+        float alpha = soft * 0.07 * scanMask * aerialFade;
         if (alpha < 0.008) discard;
-        gl_FragColor = vec4(mix(uFogColor, vec3(1.0, 0.98, 0.94), 0.35), alpha);
+        gl_FragColor = vec4(mix(uFogColor, vec3(1.0, 0.99, 1.0), 0.42), alpha);
       }
     `,
   });

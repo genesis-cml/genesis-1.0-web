@@ -3,19 +3,20 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 
 export const sharedGhibliUniforms = {
   uTime: { value: 0 },
-  uFogColor: { value: new THREE.Color(0xc8e7fc) },
-  uFogNear: { value: 64.0 },
-  uFogFar: { value: 245.0 },
+  uFogColor: { value: new THREE.Color(0xdcefff) },
+  uFogNear: { value: 145.0 },
+  uFogFar: { value: 360.0 },
   uCursorWorld: { value: new THREE.Vector3(0, -100, 0) },
   uCursorStrength: { value: 0.0 },
   uGustPulse: { value: 0.0 },
-  uSunDir: { value: new THREE.Vector3(-0.68, 0.71, 0.14).normalize() },
+  // Locked-in permanent sun direction: SUN 0° (Torii front / behind intro camera), EL 55°
+  uSunDir: { value: new THREE.Vector3(0, Math.sin((55 * Math.PI) / 180), Math.cos((55 * Math.PI) / 180)).normalize() },
   // Assassin's Creed–style 3D World-Materialization Scan Wave (unified across castle, mountains, sunbeams & sky!)
   uScanOrigin: { value: new THREE.Vector3(0, 2.55, 83.2) },
   uScanRadius: { value: -10.0 },
   uScanProgress: { value: 0.0 },
   uScanActive: { value: 1.0 },
-  // Dynamic Time-of-Day Mood (0.0 = Daylight Sakura, 0.55 = Golden Hour, 1.0 = Sunset/Lantern Dusk)
+  // Fixed Bright Anime Summer Daytime Atmosphere (no sunset tint, no day/night cycle)
   uMoodWarmth: { value: 0.0 },
 };
 
@@ -234,6 +235,8 @@ export function createGhibliMaterial({
   meadowTex = null,
   pathTex = null,
   pondConfig = null,
+  eaveBounce = 0.0,
+  hasBakedGI = false,
 } = {}) {
   const mat = new THREE.MeshToonMaterial({
     color,
@@ -261,16 +264,18 @@ export function createGhibliMaterial({
     uMeadowTex: { value: meadowTex },
     uPathTex: { value: pathTex },
     uPondPos: { value: pondConfig ? new THREE.Vector4(pondConfig.x, pondConfig.z, pondConfig.rx, pondConfig.rz) : new THREE.Vector4(4.2, 1.8, 8.6, 4.8) },
+    uEaveBounce: { value: eaveBounce },
   };
 
   mat.customProgramCacheKey = () =>
-    `ghibli_${isFoliage ? 'fol' : isGrass ? 'grs' : isGround ? 'gnd' : isStone ? 'stn' : 'std'}_d${detailMode}_${windStrength > 0 ? 'w' : 's'}_${textureMix < 0.99 ? 'tm' : 't1'}_${texFloor > 0.01 ? 'tf' : 't0'}`;
+    `ghibli_${isFoliage ? 'fol' : isGrass ? 'grs' : isGround ? 'gnd' : isStone ? 'stn' : 'std'}_d${detailMode}_${windStrength > 0 ? 'w' : 's'}_${textureMix < 0.99 ? 'tm' : 't1'}_${texFloor > 0.01 ? 'tf' : 't0'}_${hasBakedGI ? 'gi1' : 'gi0'}_${eaveBounce > 0.01 ? 'eb1' : 'eb0'}`;
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = sharedGhibliUniforms.uTime;
     shader.uniforms.uFogColor = sharedGhibliUniforms.uFogColor;
     shader.uniforms.uFogNear = sharedGhibliUniforms.uFogNear;
     shader.uniforms.uFogFar = sharedGhibliUniforms.uFogFar;
+    shader.uniforms.uSunDir = sharedGhibliUniforms.uSunDir;
     shader.uniforms.uCursorWorld = sharedGhibliUniforms.uCursorWorld;
     shader.uniforms.uCursorStrength = sharedGhibliUniforms.uCursorStrength;
     shader.uniforms.uGustPulse = sharedGhibliUniforms.uGustPulse;
@@ -285,7 +290,8 @@ export function createGhibliMaterial({
       /* glsl */ `
       #include <common>
       varying vec3 vWorldPos;
-      ${isGround || isStone ? 'varying vec3 vWorldNormal;' : ''}
+      varying vec3 vWorldNormal;
+      ${hasBakedGI ? 'attribute vec3 aBakedGI; varying vec3 vBakedGI;' : ''}
       ${isGrass ? 'varying float vGrassHeight; varying float vGrassPatch; varying vec2 vGrassWind;' : ''}
       uniform float uTime;
       uniform float uWindStrength;
@@ -374,17 +380,12 @@ export function createGhibliMaterial({
       #endif
       ghibliWorld = modelMatrix * ghibliWorld;
       vWorldPos = ghibliWorld.xyz;
-      ${
-        isGround || isStone
-          ? /* glsl */ `
-        vec3 objN = normal;
-        #ifdef USE_INSTANCING
-          objN = mat3(instanceMatrix) * objN;
-        #endif
-        vWorldNormal = normalize(mat3(modelMatrix) * objN);
-        `
-          : ''
-      }
+      vec3 objN = normal;
+      #ifdef USE_INSTANCING
+        objN = mat3(instanceMatrix) * objN;
+      #endif
+      vWorldNormal = normalize(mat3(modelMatrix) * objN);
+      ${hasBakedGI ? 'vBakedGI = aBakedGI;' : ''}
       ${
         isFoliage
           ? /* glsl */ `
@@ -413,7 +414,8 @@ export function createGhibliMaterial({
       /* glsl */ `
       #include <common>
       varying vec3 vWorldPos;
-      ${isGround || isStone ? 'varying vec3 vWorldNormal;' : ''}
+      varying vec3 vWorldNormal;
+      ${hasBakedGI ? 'varying vec3 vBakedGI;' : ''}
       ${isGrass ? 'varying float vGrassHeight; varying float vGrassPatch; varying vec2 vGrassWind;' : ''}
       uniform float uTime;
       uniform vec3 uScanOrigin;
@@ -428,11 +430,13 @@ export function createGhibliMaterial({
       uniform vec3 uFogColor;
       uniform float uFogNear;
       uniform float uFogFar;
+      uniform vec3 uSunDir;
       uniform float uTerminator;
       uniform float uSoftness;
       uniform float uTextureMix;
       uniform float uTexFloor;
       uniform float uStoneMoss;
+      uniform float uEaveBounce;
       ${
         isGround
           ? /* glsl */ `
@@ -594,18 +598,18 @@ export function createGhibliMaterial({
           float skPetal = ghibliValueNoise(vWorldPos.xz * 7.8 + vec2(vWorldPos.y * 7.4, -vWorldPos.x * 5.2));
           float skFleck = smoothstep(0.68, 0.92, ghibliValueNoise(vWorldPos.xz * 14.5 + vWorldPos.y * 12.0));
 
-          vec3 sakuraDeep = vec3(0.68, 0.36, 0.54);   // Rich plum-rose inner canopy depth
-          vec3 sakuraMid = vec3(0.98, 0.68, 0.79);    // Classic Japanese cherry blossom pink
-          vec3 sakuraCrown = vec3(1.00, 0.92, 0.95);  // Sunlit cream-blush outer petals
+          vec3 sakuraDeep = vec3(0.78, 0.34, 0.54);   // Soft-rich rose inner canopy depth
+          vec3 sakuraMid = vec3(1.00, 0.62, 0.78);    // Balanced lush cherry-blossom pink
+          vec3 sakuraCrown = vec3(1.00, 0.86, 0.92);  // Airy sunlit blush-pink outer blossoms
 
           float puffGrad = clamp(skMacro * 0.50 + skCluster * 0.35 + skPetal * 0.15, 0.0, 1.0);
           vec3 paintedSakura = mix(sakuraDeep, sakuraMid, smoothstep(0.18, 0.58, puffGrad));
           paintedSakura = mix(paintedSakura, sakuraCrown, smoothstep(0.55, 0.88, puffGrad));
           // Delicate dark cherry twig & blossom-core accents for crisp leaf separation up close
           float coreCrevice = smoothstep(0.32, 0.12, skCluster * 0.6 + skPetal * 0.4);
-          paintedSakura = mix(paintedSakura, vec3(0.46, 0.22, 0.36), coreCrevice * 0.42);
-          // Sun-kissed ivory petal highlights
-          paintedSakura = mix(paintedSakura, vec3(1.0, 0.97, 0.98), skFleck * 0.38);
+          paintedSakura = mix(paintedSakura, vec3(0.54, 0.24, 0.38), coreCrevice * 0.34);
+          // Crisp bright petal highlights
+          paintedSakura = mix(paintedSakura, vec3(1.0, 0.92, 0.96), skFleck * 0.34);
 
           diffuseColor.rgb = mix(diffuseColor.rgb * 0.45 + paintedSakura * 0.55, paintedSakura, 0.58);
           `
@@ -653,37 +657,44 @@ export function createGhibliMaterial({
         inout ReflectedLight reflectedLight
       ) {
         float ndl = dot(geometryNormal, directLight.direction);
+        // Distinguish primary key sun from secondary virtual bounce/fill lights (which live in view space)
+        vec3 sunViewDir = normalize((viewMatrix * vec4(uSunDir, 0.0)).xyz);
+        float isKeySun = smoothstep(0.92, 0.99, dot(normalize(directLight.direction), sunViewDir));
+
         // Subtle painterly brushstroke wobble along the toon terminator (2D-in-3D cartoon look)
         float brushWobble = (ghibliValueNoise(vWorldPos.xz * 0.45 + vWorldPos.y * 0.35) - 0.5) * 0.055;
-        float halfLambert = clamp(ndl * 0.5 + 0.5 + brushWobble, 0.0, 1.0);
+        float halfLambert = clamp(ndl * 0.5 + 0.5 + brushWobble * isKeySun, 0.0, 1.0);
 
         ${
           isGround || isGrass
             ? /* glsl */ `
         float cloudS = ghibliCloudShadow(vWorldPos.xz, uTime);
-        float shadowMod = mix(0.83, 1.04, cloudS);
+        float shadowMod = mix(1.0, mix(0.83, 1.04, cloudS), isKeySun);
         `
             : 'float shadowMod = 1.0;'
         }
 
         float step1 = smoothstep(uTerminator - uSoftness, uTerminator + uSoftness, halfLambert);
         float step2 = smoothstep(uTerminator + 0.16 - uSoftness, uTerminator + 0.16 + uSoftness, halfLambert);
-        float toonBand = mix(0.50, 1.0, step1 * 0.66 + step2 * 0.34) * shadowMod;
+        // Key sun gets rich form shading (0.30 -> 1.0) so cast & form shadows stay crisp yet softly open; virtual bounce/kicker/hero cards get true directional wrap (0 -> 1, zero backface wash-out!)
+        float keyBand = mix(0.30, 1.0, step1 * 0.64 + step2 * 0.36) * shadowMod;
+        float bounceWrap = smoothstep(-0.15, 0.88, ndl);
+        float toonBand = mix(bounceWrap, keyBand, isKeySun);
 
-        vec3 tintedLight = mix(uShadowTint, uWarmTint, step1);
+        vec3 tintedLight = mix(vec3(1.0), mix(uShadowTint, uWarmTint, step1), isKeySun);
         reflectedLight.directDiffuse += directLight.color * toonBand * tintedLight * BRDF_Lambert(material.diffuseColor);
-        // Subtle Ghibli sky-bounce ambient fill in deep shadows so dark timber pavilions never crush to jet black
-        reflectedLight.indirectDiffuse += vec3(0.055, 0.068, 0.105) * (1.0 - step1) * material.diffuseColor;
 
-        // Golden Fresnel rim highlight on sunlit edges
-        float fresnel = pow(1.0 - max(dot(geometryNormal, geometryViewDir), 0.0), 3.0);
-        float sunFacing = smoothstep(0.14, 0.76, halfLambert);
-        reflectedLight.directDiffuse += directLight.color * fresnel * sunFacing * uRimStrength * uRimColor * material.diffuseColor;
+        // Golden Fresnel rim highlight on sunlit edges (key sun only — prevents false rim glare from ground-bounce cards)
+        if (isKeySun > 0.01) {
+          float fresnel = pow(1.0 - max(dot(geometryNormal, geometryViewDir), 0.0), 3.0);
+          float sunFacing = smoothstep(0.14, 0.76, halfLambert);
+          reflectedLight.directDiffuse += directLight.color * fresnel * sunFacing * uRimStrength * uRimColor * material.diffuseColor * isKeySun;
 
-        // Backlit subsurface scattering (leaves & grass glow vibrantly when backlit)
-        if (uTranslucency > 0.001) {
-          float back = pow(clamp(dot(geometryViewDir, -directLight.direction), 0.0, 1.0), 2.0);
-          reflectedLight.directDiffuse += directLight.color * back * uTranslucency * uBacklitColor * material.diffuseColor;
+          // Backlit subsurface scattering (leaves & grass glow vibrantly when backlit)
+          if (uTranslucency > 0.001) {
+            float back = pow(clamp(dot(geometryViewDir, -directLight.direction), 0.0, 1.0), 2.0);
+            reflectedLight.directDiffuse += directLight.color * back * uTranslucency * uBacklitColor * material.diffuseColor * isKeySun;
+          }
         }
       }
 
@@ -696,8 +707,38 @@ export function createGhibliMaterial({
         const in ToonMaterial material,
         inout ReflectedLight reflectedLight
       ) {
-        vec3 shadowBounce = mix(uShadowTint * 1.28, vec3(1.0), 0.68);
-        reflectedLight.indirectDiffuse += irradiance * shadowBounce * BRDF_Lambert(material.diffuseColor);
+        vec3 worldN = normalize(vWorldNormal);
+        if (!gl_FrontFacing) worldN = -worldN;
+        float sunWrap = smoothstep(-0.35, 0.55, dot(worldN, uSunDir));
+
+        // Normal- & height-aware warm stone courtyard bounce on downward-facing eaves, rafters & Torii crossbeams
+        float downFacing = smoothstep(0.08, -0.82, worldN.y);
+        float bounceHeight = 1.0 - smoothstep(9.0, 26.0, vWorldPos.y);
+        float procEaveBounce = downFacing * mix(0.45, 1.0, bounceHeight) * uEaveBounce;
+
+        // Subtle crevice depth & baked multi-bounce GI/AO (0ms GPU ray cost!)
+        ${
+          hasBakedGI
+            ? /* glsl */ `
+        float bakedAO = mix(0.56, 1.0, vBakedGI.r);
+        float bakedWarmBounce = vBakedGI.g;
+        float bakedSkyVis = mix(0.68, 1.0, vBakedGI.b);
+        float aoMod = bakedAO;
+        vec3 indirectBounce = vec3(1.0, 0.89, 0.74) * (bakedWarmBounce * 0.10 + procEaveBounce * 0.08);
+        `
+            : /* glsl */ `
+        float procCrevice = mix(0.84, 1.0, smoothstep(-0.6, 0.65, worldN.y));
+        float bakedSkyVis = 1.0;
+        float aoMod = procCrevice;
+        vec3 indirectBounce = vec3(1.0, 0.89, 0.74) * (procEaveBounce * 0.10);
+        `
+        }
+
+        vec3 shadowBounce = mix(uShadowTint * 1.06, vec3(1.0), 0.74);
+        reflectedLight.indirectDiffuse += irradiance * shadowBounce * aoMod * bakedSkyVis * BRDF_Lambert(material.diffuseColor);
+        // Open warm-neutral shadow lift (evaluated once per fragment) + warm courtyard stone bounce
+        vec3 openShadowFill = vec3(0.072, 0.068, 0.062) * (1.0 - sunWrap * 0.68) * aoMod;
+        reflectedLight.indirectDiffuse += (openShadowFill + indirectBounce) * material.diffuseColor;
       }
 
       #define RE_Direct RE_Direct_Toon
@@ -705,25 +746,19 @@ export function createGhibliMaterial({
       `
     );
 
-    // Layered Studio Ghibli atmospheric perspective: distance fog + height-based ground mist + warm sun scattering
+    // Clean distant-only atmospheric perspective (ZERO fog inside playable castle grounds or aerial overview!)
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <fog_fragment>',
       /* glsl */ `
       {
         vec3 toFrag = vWorldPos - cameraPosition;
         float fragDist = length(toFrag);
-        vec3 viewDirW = toFrag / max(0.001, fragDist);
 
-        // 1. Distance-based layered aerial perspective
-        float distFog = smoothstep(uFogNear, uFogFar, fragDist) * 0.72;
-        // 2. Height-based low valley / moat ground mist (subtle warm-cerulean haze below y = 6m)
-        float heightMist = exp(-max(0.0, vWorldPos.y + 0.5) * 0.24) * smoothstep(28.0, 125.0, fragDist) * 0.34;
-        float fogFactor = clamp(max(distFog, heightMist), 0.0, 0.78);
-
-        // 3. Subtle Mie-style forward sun-scattering warmth in the haze
-        float sunScatter = pow(max(0.0, dot(viewDirW, normalize(vec3(0.54, 0.68, 0.56)))), 5.0);
-        vec3 mistCol = mix(uFogColor, vec3(0.99, 0.94, 0.84), sunScatter * 0.38 + heightMist * 0.45);
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, mistCol, fogFactor);
+        // Disable fog completely in aerial castle overview so the miniature diorama stays 100% crisp & colorful!
+        float aerialClear = 1.0 - smoothstep(26.0, 54.0, cameraPosition.y);
+        // Ground-level fog begins well beyond the main castle grounds (145m -> 360m), never hazing nearby buildings/trees
+        float distFog = smoothstep(uFogNear, uFogFar, fragDist) * 0.42 * aerialClear;
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogColor, distFog);
 
         // 4. Assassin's Creed–style 3D X-Ray Scan Wave World Reveal (0 cost once uScanActive == 0)
         if (uScanActive > 0.5) {
@@ -753,9 +788,11 @@ export function createGhibliMaterial({
 }
 
 /**
- * Pure Procedural Atmospheric Daytime Japanese Sky Dome (Zero AI-generated texture!).
- * Clean Rayleigh-style azure zenith -> luminous cerulean mid-sky -> warm sunlit horizon,
- * with crisp procedural drifting high-altitude cumulus/cirrus cloud bands & solar Mie halo.
+ * Pure Procedural Vibrant Anime Summer Daytime Sky Dome (Fixed Bright Atmosphere).
+ * Smoothly transitions from rich azure blue (#2585E8) overhead through bright sky blue (#59AFF5)
+ * and airy light blue (#A1D7FF) to a crisp luminous horizon haze (#DCEFFF).
+ * Features soft, fluffy multi-layered white (#FFFFFF) cumulus clouds with subtle cool-blue underside depth,
+ * gentle slow drift, a spacious clean upper sky, seamless aerial overview blending, and zero oversized sun/moon.
  */
 export function createSkyDomeMaterial(_skyTex, sunDirection) {
   return new THREE.ShaderMaterial({
@@ -763,34 +800,32 @@ export function createSkyDomeMaterial(_skyTex, sunDirection) {
     depthWrite: false,
     uniforms: {
       uTime: sharedGhibliUniforms.uTime,
-      uSunDir: { value: sunDirection.clone().normalize() },
-      uZenithColor: { value: new THREE.Color(0x1f5eb8) },
-      uMidSkyColor: { value: new THREE.Color(0x5da9e9) },
-      uHorizonColor: { value: new THREE.Color(0xdcf0ff) },
+      uSunDir: sharedGhibliUniforms.uSunDir,
+      uUpperColor: { value: new THREE.Color(0x2585e8) },
+      uMidColor: { value: new THREE.Color(0x59aff5) },
+      uLowerColor: { value: new THREE.Color(0xa1d7ff) },
+      uHorizonColor: { value: new THREE.Color(0xdcefff) },
       uScanProgress: sharedGhibliUniforms.uScanProgress,
       uScanActive: sharedGhibliUniforms.uScanActive,
     },
     vertexShader: /* glsl */ `
-      varying vec3 vLocalDir;
-      varying vec3 vWorldDir;
+      varying vec3 vWorldPos;
       void main() {
-        vLocalDir = normalize(position);
         vec4 worldPos = modelMatrix * vec4(position, 1.0);
-        vWorldDir = normalize(worldPos.xyz);
+        vWorldPos = worldPos.xyz;
         gl_Position = projectionMatrix * viewMatrix * worldPos;
       }
     `,
     fragmentShader: /* glsl */ `
       uniform float uTime;
       uniform vec3 uSunDir;
-      uniform vec3 uZenithColor;
-      uniform vec3 uMidSkyColor;
+      uniform vec3 uUpperColor;
+      uniform vec3 uMidColor;
+      uniform vec3 uLowerColor;
       uniform vec3 uHorizonColor;
       uniform float uScanProgress;
       uniform float uScanActive;
-      uniform float uMoodWarmth;
-      varying vec3 vLocalDir;
-      varying vec3 vWorldDir;
+      varying vec3 vWorldPos;
 
       float skyHash(vec2 p) {
         return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -812,64 +847,84 @@ export function createSkyDomeMaterial(_skyTex, sunDirection) {
         for (int i = 0; i < 4; i++) {
           v += a * skyNoise(p);
           p = rot * p * 2.04 + vec2(17.3, 9.1);
-          a *= 0.5;
+          a *= 0.48;
         }
         return v;
       }
 
       void main() {
-        vec3 dir = normalize(vWorldDir);
-        float elev = clamp(vLocalDir.y, 0.0, 1.0);
+        // Camera-relative view ray ensures consistent horizon in both ground-level views and aerial overview
+        vec3 dir = normalize(vWorldPos - cameraPosition);
+        float elev = clamp(dir.y, 0.0, 1.0);
 
-        // 1. Clean physical Rayleigh gradient + smooth Time-of-Day progression (Daylight -> Golden Hour -> Sunset Dusk)
-        float mGold = clamp(uMoodWarmth * 1.8, 0.0, 1.0);
-        float mDusk = clamp((uMoodWarmth - 0.5) * 2.0, 0.0, 1.0);
-        vec3 horCol = mix(uHorizonColor, vec3(0.99, 0.78, 0.54), mGold * 0.72);
-        horCol = mix(horCol, vec3(0.92, 0.52, 0.44), mDusk * 0.65);
-        vec3 midCol = mix(uMidSkyColor, vec3(0.55, 0.72, 0.90), mGold * 0.65);
-        midCol = mix(midCol, vec3(0.32, 0.36, 0.62), mDusk * 0.75);
-        vec3 zenCol = mix(uZenithColor, vec3(0.24, 0.42, 0.74), mGold * 0.60);
-        zenCol = mix(zenCol, vec3(0.11, 0.14, 0.34), mDusk * 0.80);
+        // 1. Vibrant, saturated anime summer sky gradient (#DCEFFF -> #A1D7FF -> #59AFF5 -> #2585E8)
+        // Tuned so rich azure blue (#2585E8 / #59AFF5) clearly crowns every ground-level view!
+        vec3 sky = uHorizonColor;
+        sky = mix(sky, uLowerColor, smoothstep(0.015, 0.09, elev));
+        sky = mix(sky, uMidColor,   smoothstep(0.08, 0.22, elev));
+        sky = mix(sky, uUpperColor, smoothstep(0.18, 0.44, elev));
 
-        vec3 sky = mix(horCol, midCol, smoothstep(0.0, 0.28, elev));
-        sky = mix(sky, zenCol, smoothstep(0.22, 0.88, elev));
-
-        // 2. Warm sunlit atmospheric scattering near horizon & sun direction
-        float sunDot = max(dot(dir, uSunDir), 0.0);
-        float horizonGlow = pow(1.0 - elev, 5.0);
-        sky = mix(sky, vec3(0.99, 0.96, 0.88), horizonGlow * (0.28 + 0.34 * pow(sunDot, 2.0)));
-
-        // 3. Crisp natural high-altitude drifting clouds (projected onto sky plane, zero AI swirls)
-        if (elev > 0.025) {
-          vec2 cloudUv = dir.xz / (elev + 0.19) * 1.15;
-          vec2 wind = vec2(uTime * 0.0085, uTime * 0.003);
-
-          // Broad soft sunlit cumulus banks
-          float cBase = skyFbm(cloudUv * 0.55 + wind);
-          float cDetail = skyFbm(cloudUv * 1.45 - wind * 0.6 + vec2(cBase * 0.7));
-          float cloudShape = smoothstep(0.49, 0.78, cBase * 0.68 + cDetail * 0.36);
-
-          // Delicate high wispy cirrus streaks
-          float cirrus = smoothstep(0.62, 0.86, skyFbm(cloudUv * vec2(1.9, 0.65) + wind * 1.4)) * 0.28;
-
-          // Fade clouds naturally into horizon haze so there's never a hard seam
-          float elevMask = smoothstep(0.03, 0.18, elev) * (1.0 - smoothstep(0.75, 0.98, elev) * 0.45);
-          float density = clamp((cloudShape + cirrus) * elevMask, 0.0, 1.0);
-
-          // Natural cloud lighting: bright warm-white tops + soft cool-blue underside shadow
-          float lightShade = clamp(cDetail * 0.65 + pow(sunDot, 3.0) * 0.45 + elev * 0.2, 0.0, 1.0);
-          vec3 cloudShadow = vec3(0.76, 0.85, 0.95);
-          vec3 cloudLit = vec3(1.0, 0.99, 0.96);
-          vec3 cloudCol = mix(cloudShadow, cloudLit, smoothstep(0.28, 0.78, lightShade));
-
-          sky = mix(sky, cloudCol, density * 0.84);
+        // Continuous below-horizon atmospheric sky-blue blend (zero seam at dir.y == 0; clean in aerial overview)
+        if (dir.y < 0.0) {
+          float below = clamp(-dir.y, 0.0, 1.0);
+          vec3 belowSoft = mix(uHorizonColor, uLowerColor, 0.55);
+          vec3 belowMid  = mix(uLowerColor, uMidColor, 0.62);
+          sky = mix(uHorizonColor, belowSoft, smoothstep(0.0, 0.14, below));
+          sky = mix(sky, belowMid, smoothstep(0.12, 0.55, below));
         }
 
-        // 4. Crisp daytime sun disc + subtle golden Mie aureole
-        sky += vec3(1.0, 0.95, 0.84) * pow(sunDot, 14.0) * 0.22;
-        sky += vec3(1.0, 0.99, 0.93) * pow(sunDot, 140.0) * 0.55;
+        // 2. Gentle airy horizon haze & subtle daylight atmospheric scatter (no oversized sun disc)
+        float sunDot = max(dot(dir, uSunDir), 0.0);
+        float horizonHaze = pow(1.0 - abs(dir.y), 6.5);
+        sky = mix(sky, uHorizonColor * 1.02, horizonHaze * 0.28);
+        sky += vec3(0.98, 0.99, 1.0) * pow(sunDot, 10.0) * 0.05 * smoothstep(-0.05, 0.15, dir.y);
 
-        // 5. Imperceptible smooth fade-in from pitch-black void behind the 3D castle scan wave (NO sky swipe line!)
+        // 3. Soft, fluffy multi-layered white summer cumulus clouds with subtle slow drift
+        if (dir.y > 0.025 && dir.y < 0.62) {
+          vec2 sunHoriz = normalize(uSunDir.xz + vec2(0.0001));
+
+          // Layer A: Delicate high wispy white cirrus veils (elev 0.18..0.48) — upper sky stays spacious
+          vec2 uvHigh = dir.xz / (elev + 0.25) * 0.78;
+          vec2 windHigh = vec2(uTime * 0.0010, -uTime * 0.0003);
+          float warpH = skyFbm(uvHigh * 0.50 + windHigh);
+          float highField = skyFbm(uvHigh * vec2(1.22, 0.72) + vec2(warpH * 0.90, -warpH * 0.52) + windHigh);
+          float highElevMask = smoothstep(0.16, 0.25, elev) * (1.0 - smoothstep(0.36, 0.50, elev));
+          float highMask = smoothstep(0.49, 0.70, highField) * highElevMask;
+          vec3 cirrusCol = mix(vec3(0.88, 0.95, 1.0), vec3(1.0, 1.0, 1.0), smoothstep(0.49, 0.72, highField));
+          sky = mix(sky, cirrusCol, highMask * 0.58);
+
+          // Layer B: Soft, billowy anime summer cumulus clouds (#FFFFFF tops + gentle cool sky-blue undersides)
+          vec2 uvLow = dir.xz / (elev + 0.19) * 0.92;
+          vec2 windLow = vec2(uTime * 0.0018, uTime * 0.0005);
+          float baseN = skyFbm(uvLow * 0.52 + windLow);
+          float detailN = skyFbm(uvLow * 1.45 - windLow * 0.35 + vec2(baseN * 0.88, baseN * 0.50));
+          float cloudVal = baseN * 0.55 + detailN * 0.45;
+
+          float lowElevMask = smoothstep(0.035, 0.11, elev) * (1.0 - smoothstep(0.28, 0.44, elev));
+          float lowShape = smoothstep(0.44, 0.62, cloudVal);
+          float lowDensity = lowShape * lowElevMask;
+
+          // Directional sunlight offset for soft volumetric cumulus puff shading (zero cartoon outlines)
+          float sunOffsetN = skyFbm((uvLow + sunHoriz * 0.14) * 1.45 - windLow * 0.35 + vec2(baseN * 0.88, baseN * 0.50));
+          float rimSlope = clamp((cloudVal - (baseN * 0.55 + sunOffsetN * 0.45)) * 6.2 + 0.48, 0.0, 1.0);
+          float topBoost = smoothstep(0.08, 0.28, elev) * 0.28;
+
+          vec3 cloudShadow = vec3(0.68, 0.83, 0.96); // Soft cool azure-blue cloud underside for sculpted 3D depth
+          vec3 cloudMid    = vec3(0.93, 0.97, 1.00); // Bright airy white body
+          vec3 cloudLit    = vec3(1.00, 1.00, 1.00); // Pure crisp #FFFFFF sunlit cloud crown
+
+          float litFactor = clamp(rimSlope * 0.65 + topBoost + sunDot * 0.14, 0.0, 1.0);
+          vec3 lowCol = mix(cloudShadow, cloudMid, smoothstep(0.14, 0.48, litFactor));
+          lowCol = mix(lowCol, cloudLit, smoothstep(0.42, 0.78, litFactor));
+
+          // Softly blend distant low-elevation clouds into horizon haze
+          float horizonFade = smoothstep(0.03, 0.10, elev);
+          lowCol = mix(uHorizonColor, lowCol, 0.45 + 0.55 * horizonFade);
+
+          sky = mix(sky, lowCol, lowDensity * 0.92);
+        }
+
+        // 4. Imperceptible smooth fade-in from pitch-black void behind the 3D castle scan wave (NO sky swipe line!)
         if (uScanActive > 0.5) {
           vec3 darkVoid = vec3(0.015, 0.015, 0.02);
           float fade = smoothstep(0.08, 0.96, uScanProgress);
@@ -886,10 +941,12 @@ export function createSkyDomeMaterial(_skyTex, sunDirection) {
 /**
  * Soft atmospheric gradient + directional slope shader for layered distant Ghibli mountain ridges.
  */
-export function createMountainMaterial(baseColorHex, peakColorHex, horizonColorHex = 0xbbe8fc) {
+export function createMountainMaterial(baseColorHex, peakColorHex, horizonColorHex = 0xdcefff) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     fog: false,
+    transparent: true,
+    depthWrite: true,
     uniforms: {
       uBaseColor: { value: new THREE.Color(baseColorHex) },
       uPeakColor: { value: new THREE.Color(peakColorHex) },
@@ -917,18 +974,22 @@ export function createMountainMaterial(baseColorHex, peakColorHex, horizonColorH
       varying float vElev;
       varying vec3 vWorldNormal;
       void main() {
-        float sunLit = smoothstep(-0.2, 0.8, dot(normalize(vWorldNormal), uSunDir));
-        vec3 col = mix(uBaseColor, uPeakColor, smoothstep(0.12, 0.86, vElev));
-        col *= mix(0.86, 1.12, sunLit);
-        // Soft atmospheric mist near ridge foot so mountains melt seamlessly into valley horizon
-        col = mix(uHorizonColor, col, smoothstep(0.04, 0.46, vElev));
+        float sunLit = smoothstep(-0.2, 0.85, dot(normalize(vWorldNormal), uSunDir));
+        vec3 col = mix(uBaseColor, uPeakColor, smoothstep(0.14, 0.88, vElev));
+        // Clean neutral summer daylight on sunlit mountain ridges
+        col = mix(col * 0.90, col * 1.08 + vec3(0.03, 0.04, 0.05), sunLit);
+        // Gentle airy blue-white mist near ridge foot
+        col = mix(uHorizonColor, col, smoothstep(0.06, 0.42, vElev));
+        // Fade mountains softly out during high-altitude aerial overview so distant skirts never clip the top corners
+        float aerialFade = 1.0 - smoothstep(32.0, 62.0, cameraPosition.y);
+        if (aerialFade < 0.02) discard;
         if (uScanActive > 0.5) {
           vec3 darkVoid = vec3(0.015, 0.015, 0.02);
           float fade = smoothstep(0.10, 0.96, uScanProgress);
           fade = fade * fade * (3.0 - 2.0 * fade);
           col = mix(darkVoid, col, fade);
         }
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(col, aerialFade);
       }
     `,
   });
@@ -985,9 +1046,9 @@ export function createSunbeamMaterial() {
         edgeX = pow(max(edgeX, 0.0), 1.8);
         float fadeY = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.12, vUv.y);
         float shimmer = 0.78 + 0.22 * sin(uTime * 0.65 + vSeed * 5.0 + vUv.x * 3.0);
-        float alpha = edgeX * fadeY * shimmer * 0.085 * scanMask;
+        float alpha = edgeX * fadeY * shimmer * 0.064 * scanMask;
         if (alpha < 0.004) discard;
-        vec3 beamCol = mix(vec3(1.0, 0.90, 0.68), vec3(1.0, 0.98, 0.88), vUv.y);
+        vec3 beamCol = mix(vec3(0.95, 0.98, 1.0), vec3(1.0, 0.97, 0.88), vUv.y);
         gl_FragColor = vec4(beamCol, alpha);
       }
     `,
@@ -1117,15 +1178,15 @@ export function createSakuraPetalMaterial() {
         float alpha = smoothstep(1.0, 0.68, edgeDist) * vFade * 0.94 * scanMask;
         if (alpha < 0.04) discard;
 
-        // Painterly sakura color gradient (warm rose heart-base -> luminous blush -> ivory-pink rim)
-        vec3 roseBase = mix(vec3(0.90, 0.46, 0.66), vec3(0.97, 0.60, 0.77), vTint);
-        vec3 blushTip = mix(vec3(1.0, 0.87, 0.93), vec3(1.0, 0.95, 0.98), vTint);
+        // Painterly sakura color gradient enhanced for warm golden-hour sunset
+        vec3 roseBase = mix(vec3(0.92, 0.42, 0.66), vec3(0.99, 0.56, 0.76), vTint);
+        vec3 blushTip = mix(vec3(1.0, 0.82, 0.88), vec3(1.0, 0.90, 0.92), vTint);
         vec3 col = mix(roseBase, blushTip, smoothstep(0.08, 0.85, vUv.y));
 
-        // Soft Ghibli two-tone sunlight + translucent back-scatter glow
+        // Soft two-tone golden-hour sunlight + lavender shadow bounce
         vec3 n = normalize(vNormalWorld);
         float ndl = abs(dot(n, uSunDir)) * 0.55 + 0.45;
-        col *= mix(vec3(0.92, 0.84, 0.98), vec3(1.08, 1.03, 0.99), smoothstep(0.45, 0.82, ndl));
+        col *= mix(vec3(0.88, 0.74, 0.98), vec3(1.12, 0.98, 0.90), smoothstep(0.45, 0.82, ndl));
 
         gl_FragColor = vec4(col, alpha);
       }
@@ -1217,9 +1278,11 @@ export function createCloudWispMaterial() {
       attribute vec3 aOrigin;
       attribute vec3 aCloudData; // width, height, speed
       varying vec2 vUv;
+      varying float vSeed;
       void main() {
         vUv = uv;
-        float drift = mod(aOrigin.x + uTime * aCloudData.z + 140.0, 280.0) - 140.0;
+        vSeed = fract(sin(dot(aOrigin.xz, vec2(12.9898, 78.233))) * 43758.5453);
+        float drift = mod(aOrigin.x + uTime * aCloudData.z * 0.28 + 140.0, 280.0) - 140.0;
         vec3 center = vec3(drift, aOrigin.y, aOrigin.z);
         vec4 mvCenter = viewMatrix * vec4(center, 1.0);
         mvCenter.xy += vec2(position.x * aCloudData.x, position.y * aCloudData.y);
@@ -1230,6 +1293,32 @@ export function createCloudWispMaterial() {
       uniform float uScanProgress;
       uniform float uScanActive;
       varying vec2 vUv;
+      varying float vSeed;
+
+      float wHash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float wNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(wHash(i), wHash(i + vec2(1.0, 0.0)), f.x),
+          mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+      float wFbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        for (int i = 0; i < 4; i++) {
+          v += a * wNoise(p);
+          p = p * 2.05 + vec2(5.2, 1.3);
+          a *= 0.5;
+        }
+        return v;
+      }
+
       void main() {
         float scanMask = 1.0;
         if (uScanActive > 0.5) {
@@ -1237,17 +1326,22 @@ export function createCloudWispMaterial() {
           if (scanMask < 0.02) discard;
         }
         vec2 p = vUv * 2.0 - 1.0;
-        // Soft multi-lobed cumulus puff silhouette
-        float b1 = length((p - vec2(-0.32, -0.05)) * vec2(1.5, 2.2));
-        float b2 = length((p - vec2(0.02, 0.14)) * vec2(1.3, 1.8));
-        float b3 = length((p - vec2(0.36, -0.06)) * vec2(1.5, 2.3));
-        float d = min(min(b1, b2), b3);
-        float alpha = smoothstep(1.0, 0.45, d) * 0.42 * scanMask;
-        if (alpha < 0.02) discard;
+        // Strongly noise-eroded soft atmospheric wisp (no flat elliptical pill/UFO silhouettes)
+        float env = exp(-dot(p * vec2(1.25, 1.85), p * vec2(1.25, 1.85)) * 2.4);
+        float n1 = wFbm(vUv * vec2(4.2, 2.8) + vec2(vSeed * 19.0, vSeed * 7.0));
+        float n2 = wFbm(vUv * vec2(8.0, 5.2) - vec2(vSeed * 11.0, vSeed * 13.0));
+        float cloudField = env * (n1 * 0.65 + n2 * 0.55);
+        float shape = smoothstep(0.32, 0.66, cloudField);
+        // Fade wisps cleanly during high-altitude aerial overview
+        float aerialFade = 1.0 - smoothstep(26.0, 52.0, cameraPosition.y);
+        float alpha = shape * 0.24 * scanMask * aerialFade;
+        if (alpha < 0.012) discard;
 
-        // Classic Ghibli sunlit cream top -> cool periwinkle cloud shadow underside
-        vec3 cloudCol = mix(vec3(0.75, 0.86, 0.98), vec3(1.0, 0.99, 0.96), smoothstep(0.18, 0.82, vUv.y));
-        gl_FragColor = vec4(cloudCol, alpha);
+        // Crisp summer daytime cloud lighting: soft cool-blue underside -> pure fluffy white crown
+        vec3 cloudBase = vec3(0.78, 0.89, 0.98);
+        vec3 cloudTop  = vec3(1.00, 1.00, 1.00);
+        vec3 col = mix(cloudBase, cloudTop, smoothstep(0.18, 0.72, vUv.y + n1 * 0.25));
+        gl_FragColor = vec4(col, alpha);
       }
     `,
   });
@@ -1298,7 +1392,7 @@ export function createBirdMaterial() {
       uniform float uScanActive;
       void main() {
         if (uScanActive > 0.5 && uScanProgress < 0.42) discard;
-        gl_FragColor = vec4(0.17, 0.24, 0.40, 1.0);
+        gl_FragColor = vec4(0.20, 0.13, 0.28, 1.0);
       }
     `,
   });
@@ -1312,13 +1406,13 @@ export function createPondReflector(geometry, sunDirection) {
   const pondShader = {
     name: 'GhibliPondShader',
     uniforms: {
-      color: { value: new THREE.Color(0x28677c) },
-      uShallowColor: { value: new THREE.Color(0x4e96a2) },
+      color: { value: new THREE.Color(0x2d2a56) },
+      uShallowColor: { value: new THREE.Color(0x68507d) },
       tDiffuse: { value: null },
       textureMatrix: { value: null },
       uTime: sharedGhibliUniforms.uTime,
-      uSunDir: { value: sunDirection.clone().normalize() },
-      uSunColor: { value: new THREE.Color(0xffebba) },
+      uSunDir: sharedGhibliUniforms.uSunDir,
+      uSunColor: { value: new THREE.Color(0xffcc78) },
       uFogColor: sharedGhibliUniforms.uFogColor,
       uFogNear: sharedGhibliUniforms.uFogNear,
       uFogFar: sharedGhibliUniforms.uFogFar,
@@ -1418,13 +1512,13 @@ export function createShogunateWaterMaterial(sunDirection, normalTex = null) {
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: sharedGhibliUniforms.uTime,
-      uSunDir: { value: sunDirection.clone().normalize() },
+      uSunDir: sharedGhibliUniforms.uSunDir,
       uNormalTex: { value: normalTex },
       uHasNormal: { value: normalTex ? 1.0 : 0.0 },
-      uDeepColor: { value: new THREE.Color(0x1f5f8b) },
-      uShallowColor: { value: new THREE.Color(0x47b5c9) },
-      uSkyColor: { value: new THREE.Color(0x9edbff) },
-      uSunColor: { value: new THREE.Color(0xfff1c4) },
+      uDeepColor: { value: new THREE.Color(0x1b74b8) },
+      uShallowColor: { value: new THREE.Color(0x46b3e0) },
+      uSkyColor: { value: new THREE.Color(0xa1d7ff) },
+      uSunColor: { value: new THREE.Color(0xfff6dc) },
       uFogColor: sharedGhibliUniforms.uFogColor,
       uFogNear: sharedGhibliUniforms.uFogNear,
       uFogFar: sharedGhibliUniforms.uFogFar,
@@ -1503,16 +1597,18 @@ export function createShogunateWaterMaterial(sunDirection, normalTex = null) {
         vec3 viewDir = normalize(cameraPosition - vWorldPos);
         float fresnel = clamp(0.24 + 0.76 * pow(1.0 - max(dot(n, viewDir), 0.0), 2.5), 0.0, 1.0);
 
-        // Stepped anime toon water bands + dynamic Time-of-Day reflection tint
+        // Stepped anime toon water bands + bright summer azure sky Fresnel reflection
         vec3 baseWater = mix(uDeepColor, uShallowColor, smoothstep(0.15, 0.85, shallowMask));
-        vec3 moodSky = mix(uSkyColor, vec3(0.98, 0.72, 0.52), clamp(uMoodWarmth * 1.2, 0.0, 1.0));
-        vec3 col = mix(baseWater, moodSky, fresnel * 0.62);
+        float sunMirror = pow(max(dot(reflect(-viewDir, n), uSunDir), 0.0), 3.0);
+        vec3 dayRefl = mix(vec3(0.35, 0.69, 0.96), uSkyColor, clamp(fresnel * 1.1, 0.0, 1.0));
+        dayRefl = mix(dayRefl, vec3(0.96, 0.98, 1.0), sunMirror * 0.35);
+        vec3 col = mix(baseWater, dayRefl, fresnel * 0.62);
 
-        // Animated sunlit shallow-water caustics near the castle stone seawalls
+        // Animated bright cyan-turquoise shallow-water caustics near the castle stone seawalls
         float c1 = sin(vWorldPos.x * 0.65 + uTime * 1.4 + sin(vWorldPos.z * 0.55 - uTime * 0.9));
         float c2 = cos(vWorldPos.z * 0.72 - uTime * 1.2 + cos(vWorldPos.x * 0.48 + uTime * 1.1));
         float caustic = pow(max(0.0, (c1 * c2) * 0.5 + 0.5), 4.0) * shallowMask;
-        col += vec3(0.32, 0.52, 0.56) * caustic * 0.42;
+        col += vec3(0.35, 0.72, 0.86) * caustic * 0.36;
 
         // Expanding circular Koi Fish Ripples around the castle moat
         float koi =
@@ -1521,19 +1617,19 @@ export function createShogunateWaterMaterial(sunDirection, normalTex = null) {
           koiRippleRing(vWorldPos.xz, vec2(-18.0, 82.0), 4.3, 0.72) +
           koiRippleRing(vWorldPos.xz, vec2( 22.0, 84.0), 5.1, 0.28) +
           koiRippleRing(vWorldPos.xz, vec2(-54.0,  2.0), 6.0, 0.88);
-        col += vec3(0.65, 0.88, 0.96) * clamp(koi, 0.0, 1.0) * 0.55;
+        col += vec3(0.86, 0.96, 1.0) * clamp(koi, 0.0, 1.0) * 0.45;
 
-        // Crisp stylized sun sparkle
+        // Crisp stylized daytime sun sparkle
         vec3 halfVec = normalize(uSunDir + viewDir);
-        float spec = pow(max(dot(n, halfVec), 0.0), 84.0);
-        float toonSpec = smoothstep(0.22, 0.42, spec) * 0.85 + spec * 0.35;
+        float spec = pow(max(dot(n, halfVec), 0.0), 76.0);
+        float toonSpec = smoothstep(0.22, 0.42, spec) * 0.78 + spec * 0.32;
         col += uSunColor * toonSpec;
 
-        // Subtle organic anime wave streaks & shoreline foam
+        // Subtle organic anime wave streaks & crisp white shoreline foam
         float wStreak1 = sin(vWorldPos.x * 0.22 + vWorldPos.z * 0.34 + sin(vWorldPos.x * 0.09) * 2.4 + uTime * 1.15);
         float wStreak2 = sin(vWorldPos.x * 0.14 - vWorldPos.z * 0.42 + cos(vWorldPos.z * 0.08) * 2.0 - uTime * 0.85);
         float glint = smoothstep(0.76, 0.94, (wStreak1 + wStreak2) * 0.5) * (1.0 - smoothstep(25.0, 140.0, shoreDist));
-        col += vec3(0.24, 0.34, 0.38) * glint * 0.55;
+        col += vec3(0.32, 0.54, 0.72) * glint * 0.44;
         col = mix(col, vec3(0.95, 0.99, 1.0), foam);
 
         float aerial = smoothstep(uFogNear, uFogFar, vFogDepth) * 0.82;

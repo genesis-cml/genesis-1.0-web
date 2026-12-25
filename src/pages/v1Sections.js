@@ -12,110 +12,62 @@ function escapeHtml(value) {
 
 export const DOMAINS_DATA = [
   {
-    id: 'ai-agents',
-    index: '01',
-    kanji: '智',
-    jpNum: '壱',
-    accent: '#FF4935',
-    title: 'AI & Autonomous Agents',
-    tagline: 'Multi-agent reasoning, developer copilots, and real-world workflow automation.',
-    description:
-      'Build intelligent systems that perceive context, plan across tools, and collaborate reliably with humans under real latency, safety, and evaluation constraints.',
-    deliverables: 'Working live agent demo with verifiable tool-call traces, fallback guardrails, and reproducible evaluation metrics.',
-    judgingFocus: 'Reasoning reliability, real tool integration, latency/cost discipline, and human-in-the-loop safety.',
-    prompts: [
-      'Autonomous research, triage, or debugging agents with verifiable tool traces',
-      'Local-first or edge-optimized multimodal assistants for low-bandwidth setups',
-      'Guardrails, evaluation harnesses, and safe human-in-the-loop orchestration',
+    "id": "software",
+    "index": "01",
+    "kanji": "創",
+    "jpNum": "01",
+    "accent": "#FF4935",
+    "title": "Software Development",
+    "tagline": "Build an app, API or developer tool and show how it solves the assigned problem.",
+    "description": "Build an app, API or developer tool and show how it solves the assigned problem.",
+    "deliverables": "Build an app, API or developer tool and show how it solves the assigned problem.",
+    "judgingFocus": "Criteria will be published in the official rulebook.",
+    "prompts": [
+      "Problem statements will be released on campus."
     ],
-    tags: ['LLM Agents', 'RAG', 'Tool Use', 'Edge AI'],
-    // Stylized monochrome/duotone robotic neural head illustration
-    icon: `<svg width="46" height="46" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M18 22L24 14H40L46 22V42L38 50H26L18 42V22Z"/><path d="M24 28H30M34 28H40" stroke-width="3"/><path d="M26 38H38"/><path d="M32 14V8M12 26V36M52 26V36M18 31H12M46 31H52"/><circle cx="32" cy="6" r="2.2" fill="currentColor"/></svg>`,
+    "tags": [
+      "Software Development"
+    ],
+    "icon": "<span aria-hidden=\"true\">✦</span>"
   },
   {
-    id: 'web3-open',
-    index: '02',
-    kanji: '鎖',
-    jpNum: '弐',
-    accent: '#DFFF00',
-    title: 'Web3 & Open Innovation',
-    tagline: 'Decentralized coordination, verifiable trust, and open-source developer tooling.',
-    description:
-      'Reimagine digital ownership, public goods infrastructure, or wild-card technical breakthroughs without boundaries — from zero-knowledge rails to open dev-tools.',
-    deliverables: 'Open-source repository with working testnet/protocol demo, architecture diagram, and clear developer onboarding.',
-    judgingFocus: 'Protocol originality, cryptographic or systems rigor, composability, and real developer utility.',
-    prompts: [
-      'Zero-knowledge or privacy-preserving identity and credential verification',
-      'Transparent public-goods funding, DAO governance, or open supply-chain rails',
-      'Open-source dev-tools, compilers, or protocols solving real engineering bottlenecks',
+    "id": "ai-ml",
+    "index": "02",
+    "kanji": "創",
+    "jpNum": "02",
+    "accent": "#D9A93B",
+    "title": "AI & ML",
+    "tagline": "Train a model, test it on new examples and explain the trade-offs behind the results.",
+    "description": "Train a model, test it on new examples and explain the trade-offs behind the results.",
+    "deliverables": "Train a model, test it on new examples and explain the trade-offs behind the results.",
+    "judgingFocus": "Criteria will be published in the official rulebook.",
+    "prompts": [
+      "Problem statements will be released on campus."
     ],
-    tags: ['Open Source', 'ZK & Privacy', 'Protocols', 'Wildcard'],
-    // Geometric interconnected isometric blocks illustration
-    icon: `<svg width="46" height="46" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter" aria-hidden="true"><polygon points="32,8 50,18 32,28 14,18"/><polygon points="14,18 32,28 32,46 14,36"/><polygon points="50,18 32,28 32,46 50,36"/><path d="M32 46V56M14 36L8 40M50 36L56 40" stroke-dasharray="3 3"/><circle cx="32" cy="56" r="2.5" fill="currentColor"/><circle cx="8" cy="40" r="2.5" fill="currentColor"/><circle cx="56" cy="40" r="2.5" fill="currentColor"/></svg>`,
+    "tags": [
+      "AI & ML"
+    ],
+    "icon": "<span aria-hidden=\"true\">✦</span>"
   },
   {
-    id: 'social-impact',
-    index: '03',
-    kanji: '和',
-    jpNum: '参',
-    accent: '#387BFF',
-    title: 'Social Impact',
-    tagline: 'Civic accessibility, climate resilience, and inclusive community technology.',
-    description:
-      'Engineer practical, field-ready solutions that uplift underserved communities, protect ecosystems, and bridge everyday accessibility or civic service gaps.',
-    deliverables: 'Accessible, mobile-first prototype with measurable impact thesis, offline/low-bandwidth consideration, and real user flow.',
-    judgingFocus: 'Measurable community impact, inclusive accessibility, real-world deployability, and empathy in UX.',
-    prompts: [
-      'Assistive interfaces, multilingual voice access, and neurodiverse learning tools',
-      'Hyper-local climate monitoring, waste reduction, or water/energy optimization',
-      'Civic transparency, disaster response coordination, and rural connectivity',
+    "id": "security",
+    "index": "03",
+    "kanji": "創",
+    "jpNum": "03",
+    "accent": "#387BFF",
+    "title": "Cybersecurity",
+    "tagline": "Build a safeguard for accounts, devices or data and demonstrate it in a controlled environment.",
+    "description": "Build a safeguard for accounts, devices or data and demonstrate it in a controlled environment.",
+    "deliverables": "Build a safeguard for accounts, devices or data and demonstrate it in a controlled environment.",
+    "judgingFocus": "Criteria will be published in the official rulebook.",
+    "prompts": [
+      "Problem statements will be released on campus."
     ],
-    tags: ['Accessibility', 'Climate Tech', 'Civic', 'EdTech'],
-    // Stylized graphic globe & orbital community network illustration
-    icon: `<svg width="46" height="46" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="32" cy="32" r="20"/><ellipse cx="32" cy="32" rx="9" ry="20"/><path d="M13 25H51M13 39H51"/><path d="M8 18C18 10 46 10 56 18" stroke-dasharray="4 3"/><circle cx="52" cy="15" r="3" fill="currentColor"/></svg>`,
-  },
-  {
-    id: 'spatial-web',
-    index: '04',
-    kanji: '空',
-    jpNum: '肆',
-    accent: '#FF479F',
-    title: 'AR/VR & 3D Web',
-    tagline: 'Spatial computing, WebGL/WebGPU worlds, and interactive visual storytelling.',
-    description:
-      'Push browser-native 3D rendering, custom GLSL/TSL shaders, and spatial UX into memorable, high-framerate interactive experiences that run smoothly on everyday hardware.',
-    deliverables: 'Live interactive 3D/XR web experience running smoothly at 60 FPS with responsive controls and polished visual direction.',
-    judgingFocus: 'Visual craft, real-time frame-rate optimization, spatial interaction intuition, and creative shader engineering.',
-    prompts: [
-      'Interactive 3D product configurators, virtual campuses, or cultural preservation twins',
-      'Browser-based WebXR training simulators and collaborative spatial whiteboards',
-      'Custom GLSL shaders, procedural worlds, or expressive audiovisual playgrounds',
+    "tags": [
+      "Cybersecurity"
     ],
-    tags: ['Three.js', 'WebXR', 'GLSL Shaders', 'Spatial UI'],
-    // Original stylized anime-inspired geometric figure wearing a sleek VR visor
-    icon: `<svg width="46" height="46" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter" aria-hidden="true"><path d="M20 26C20 17 25 12 32 12C39 12 44 17 44 26V36L37 44H27L20 36V26Z"/><rect x="16" y="23" width="32" height="11" rx="2" fill="currentColor" fill-opacity="0.22"/><path d="M21 28.5H43" stroke-width="2.4"/><path d="M16 54C18 47 24 44 32 44C40 44 46 47 48 54"/><path d="M12 20L18 24M52 20L46 24"/></svg>`,
-  },
-  {
-    id: 'fintech-healthtech',
-    index: '05',
-    kanji: '脈',
-    jpNum: '伍',
-    accent: '#FFB830',
-    title: 'FinTech & HealthTech',
-    tagline: 'Trusted financial rails, fraud defense, and preventive care workflows.',
-    description:
-      'Design high-trust, privacy-first software for personal finance, micro-commerce, real-time fraud defense, clinical triage, and patient-centered preventive care.',
-    deliverables: 'End-to-end interactive workflow with clear data privacy model, anomaly/triage logic, and resilient error handling.',
-    judgingFocus: 'Trust & security architecture, regulatory/privacy awareness, clinical or financial accuracy, and clarity of UX.',
-    prompts: [
-      'Real-time UPI/payment anomaly detection and vernacular financial literacy copilots',
-      'Preventive health screening, medication adherence, and streamlined clinic intake',
-      'Privacy-safe health records or transparent micro-insurance claims automation',
-    ],
-    tags: ['FinTech', 'HealthTech', 'Security', 'Digital Public Infra'],
-    // Stylized geometric pulse-shield illustration
-    icon: `<svg width="46" height="46" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter" aria-hidden="true"><path d="M32 8L52 16V33C52 45 43 52 32 56C21 52 12 45 12 33V16L32 8Z"/><path d="M18 32H25L29 22L35 42L39 32H46" stroke-width="2.6"/></svg>`,
-  },
+    "icon": "<span aria-hidden=\"true\">✦</span>"
+  }
 ];
 
 export const PRIZES_DATA = {
@@ -125,146 +77,10 @@ export const PRIZES_DATA = {
   bounties: EVENT_CONFIG.prizePool.bounties,
 };
 
-export const GUIDELINES_DATA = [
-  {
-    id: 'team-size',
-    category: 'eligibility',
-    categoryLabel: 'Teams & Eligibility',
-    title: 'Team Size: 2–4 Builders',
-    body: 'Form a squad of 2 to 4 participants. Cross-college and interdisciplinary teams pairing engineering, design, and product thinking are encouraged.',
-  },
-  {
-    id: 'single-team',
-    category: 'eligibility',
-    categoryLabel: 'Teams & Eligibility',
-    title: 'One Team Per Participant',
-    body: 'Each hacker may belong to only one registered team and submit one primary project. Team rosters lock before the build sprint begins.',
-  },
-  {
-    id: 'fresh-build',
-    category: 'build',
-    categoryLabel: 'Build & Conduct',
-    title: 'Build Fresh During Genesis',
-    body: 'All core code, UI designs, and custom models must be created during the hackathon window. Open-source libraries, APIs, and public datasets are welcome with credit.',
-  },
-  {
-    id: 'conduct-ai',
-    category: 'build',
-    categoryLabel: 'Build & Conduct',
-    title: 'Fair Play & AI Transparency',
-    body: 'Respect fellow builders, mentors, and organizers. Zero tolerance for plagiarism or pre-built project recycling; clearly disclose any AI tools used.',
-  },
-  {
-    id: 'submission-pack',
-    category: 'submission',
-    categoryLabel: 'Submission & Judging',
-    title: 'Required Deliverables',
-    body: 'Submit a public Git repository with a clear README, architecture overview, live working demo (or walkthrough video), and selected domain/bounty tags before freeze.',
-  },
-  {
-    id: 'judging-rubric',
-    category: 'submission',
-    categoryLabel: 'Submission & Judging',
-    title: 'Balanced 4-Pillar Judging',
-    body: 'Jury scores weigh Innovation & Originality (25%), Technical Execution (25%), Real-World Impact (25%), and UI/UX & Pitch Clarity (25%).',
-  },
-];
-
-export const CHECKLIST_DATA = [
-  { id: 'repo', label: 'Public Git Repo & README' },
-  { id: 'demo', label: 'Working Prototype / Video Demo' },
-  { id: 'track', label: 'Primary Domain Selected' },
-  { id: 'pitch', label: 'Architecture & Live Pitch Deck' },
-];
-
-export const TIMELINE_DATA = [
-  {
-    id: 'phase-1',
-    phase: 'Phase 01',
-    title: 'Registrations Open',
-    status: 'Coming Soon',
-    summary: 'Team sign-ups, domain interest selection, and early builder community onboarding go live.',
-  },
-  {
-    id: 'phase-2',
-    phase: 'Phase 02',
-    title: 'Shortlist & Pre-Hack Briefing',
-    status: 'Coming Soon',
-    summary: 'Confirmed team passes, domain primer packs, and pre-event orientation session.',
-  },
-  {
-    id: 'phase-3',
-    phase: 'Phase 03',
-    title: 'Opening Ceremony & Build Kickoff',
-    status: 'Coming Soon',
-    summary: 'Official welcome, bounty briefings, and the start of the Genesis 1.0 hacking sprint.',
-  },
-  {
-    id: 'phase-4',
-    phase: 'Phase 04',
-    title: 'Mentor Checkpoints & Mid-Review',
-    status: 'Coming Soon',
-    summary: '1-on-1 architecture guidance, UI/UX reviews, and technical unblock sessions with mentors.',
-  },
-  {
-    id: 'phase-5',
-    phase: 'Phase 05',
-    title: 'Submissions & Grand Demo Day',
-    status: 'Coming Soon',
-    summary: 'Code freeze, live jury pitches, and winners announced for the ₹60K Prize Pool.',
-  },
-];
-
-export const FAQ_DATA = [
-  {
-    id: 'who-can-join',
-    question: 'Who can participate in Genesis 1.0?',
-    answer:
-      'Genesis 1.0 welcomes students, developers, UI/UX designers, and creative technologists eager to build working prototypes across our five frontier domains.',
-  },
-  {
-    id: 'team-requirement',
-    question: 'What is the team size requirement?',
-    answer:
-      'Teams must consist of 2 to 4 members. If you are looking for teammates, community matching channels will open alongside registrations.',
-  },
-  {
-    id: 'dates-timeline',
-    question: 'When do registrations open and when is the event?',
-    answer:
-      'Official dates and the full hour-by-hour schedule are Coming Soon. Check the Timeline section above for the upcoming rollout phases.',
-  },
-  {
-    id: 'prize-breakdown',
-    question: 'How is the ₹60K Prize Pool split?',
-    answer:
-      'Top podium winners receive ₹25K (1st), ₹15K (2nd), and ₹10K (3rd), alongside two ₹5K special track awards for Best Social Impact and Best UI/UX · Open Innovation.',
-  },
-  {
-    id: 'start-fresh',
-    question: 'Do we have to build everything from scratch during the hackathon?',
-    answer:
-      'Yes—your core implementation and prototype must be built during the official hackathon window. Brainstorming ideas and reading API docs beforehand is totally fine.',
-  },
-  {
-    id: 'libraries-ai',
-    question: 'Are open-source frameworks, external APIs, and AI coding tools allowed?',
-    answer:
-      'Yes. Open-source packages, public APIs, pre-trained models, and AI coding assistants are permitted as long as you cite external dependencies and disclose AI usage transparently.',
-  },
-  {
-    id: 'registration-fee',
-    question: 'Is there a registration fee?',
-    answer:
-      'Full participation details will be published with the official registration launch. Stay tuned for updates right here on the Genesis 1.0 portal.',
-  },
-  {
-    id: 'sponsorship',
-    question: 'How can companies or communities partner with Genesis 1.0?',
-    answer:
-      'Scroll to the Sponsors section (#sponsors) and click "Partner With Us" to reach our organizing team for sponsorship tiers, custom bounties, or mentorship.',
-  },
-];
+export const GUIDELINES_DATA = [{"id":"team","category":"eligibility","categoryLabel":"Teams & Eligibility","title":"Team of 2–4 students","body":"One team lead registers the team and chooses one domain. Each participant should bring a college ID."},{"id":"passes","category":"eligibility","categoryLabel":"Teams & Eligibility","title":"Individual QR passes","body":"Approved teams receive a private team code and an individual pass for each participant."},{"id":"brief","category":"build","categoryLabel":"Build & Conduct","title":"Challenges on campus","body":"Problem statements are released on campus, followed by a build and Round 1 review."},{"id":"slides","category":"submission","categoryLabel":"Submission & Judging","title":"Presentation upload","body":"After Round 1, submit a PPT or PPTX up to 15 MB while uploads are open."},{"id":"rules","category":"submission","categoryLabel":"Submission & Judging","title":"Official rulebook","body":"The final rulebook and assessment criteria are yet to be published."}];
+export const CHECKLIST_DATA = [{"id":"team","label":"Team of 2–4 students"},{"id":"domain","label":"One domain selected"},{"id":"ids","label":"College IDs ready"},{"id":"slides","label":"Presentation prepared"}];
+export const TIMELINE_DATA = [{"id":"phase-1","phase":"01","title":"Registration","status":"Time to be confirmed · IST","summary":"The team lead submits the registration for review."},{"id":"phase-2","phase":"02","title":"QR check-in","status":"Time to be confirmed · IST","summary":"Participants check in with individual passes."},{"id":"phase-3","phase":"03","title":"Opening & challenge release","status":"Time to be confirmed · IST","summary":"Problem statements are released on campus."},{"id":"phase-4","phase":"04","title":"Build & Round 1","status":"Time to be confirmed · IST","summary":"Teams build prototypes and take part in the first review."},{"id":"phase-5","phase":"05","title":"Presentation upload","status":"Time to be confirmed · IST","summary":"Submit a PPT or PPTX up to 15 MB when uploads are open."},{"id":"phase-6","phase":"06","title":"Finals & awards","status":"Time to be confirmed · IST","summary":"Final presentations and awards close the event."}];
+export const FAQ_DATA = [{"id":"faq-0","question":"How do we get our team code?","answer":"The team lead can retrieve the private code after registration is approved."},{"id":"faq-1","question":"When and where is Genesis?","answer":"13–14 March 2027 at Global Academy of Technology, Bengaluru. The start time is yet to be confirmed."},{"id":"faq-2","question":"Which domains can we choose?","answer":"Choose one: Software Development, AI & ML, or Cybersecurity."},{"id":"faq-3","question":"When will we receive the challenge?","answer":"Problem statements will be released on campus."},{"id":"faq-4","question":"What are the QR passes for?","answer":"Each participant has an individual pass for check-in and meal stations."},{"id":"faq-5","question":"How do we submit our presentation?","answer":"After Round 1, upload a PPT or PPTX of up to 15 MB while submissions are open."}];
 
 export function renderDomainsSection() {
   const scrollsHtml = DOMAINS_DATA.map((domain, idx) => {
@@ -316,7 +132,7 @@ export function renderDomainsSection() {
       <header class="kakejiku-stage-head tokyo-poster-head">
         <div class="kj-head-kicker">
           <span class="kj-head-stamp" aria-hidden="true">革新</span>
-          <span>GENESIS 1.0 · FIVE PATHS OF INNOVATION</span>
+          <span>GENESIS 1.0 · THREE PATHS OF INNOVATION</span>
         </div>
         <h2 id="v1-domains-title" class="kj-head-title">BUILD TRACKS</h2>
         <p class="kj-head-hint kj-hint-desktop">SELECT ANY TRACK TO OPEN ITS FULL BRIEF &amp; PROMPTS</p>
@@ -494,7 +310,7 @@ export function renderTimelineSection() {
         <div class="v1-head-copy">
           <span class="v1-eyebrow"><span class="v1-eyebrow-dot" aria-hidden="true"></span>Schedule &amp; Milestones</span>
           <h2 id="v1-timeline-title">Timeline</h2>
-          <p class="v1-lead">Official dates and round timings are being finalized—preview the five-phase Genesis 1.0 journey below.</p>
+          <p class="v1-lead">13–14 March 2027 · Explore the six stages of Genesis. Event times are yet to be confirmed in IST.</p>
         </div>
       </div>
 
@@ -506,7 +322,7 @@ export function renderTimelineSection() {
             <p>Exact dates, check-in hours, and demo day slots will drop with the registration launch.</p>
           </div>
         </div>
-        <span class="v1-tag">Dates TBA</span>
+        <span class="v1-tag">13–14 March 2027</span>
       </div>
 
       <div class="v1-rail">

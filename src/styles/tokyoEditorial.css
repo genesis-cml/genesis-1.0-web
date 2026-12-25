@@ -161,6 +161,14 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22) !important;
 }
 
+.nav .brand-logo-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 8px rgba(255, 73, 53, 0.35));
+}
+
 .nav .brand-seal {
   background: var(--tk-red) !important;
   color: #161616 !important;
@@ -261,6 +269,10 @@
   .nav .brand {
     gap: 6px !important;
     flex-shrink: 0 !important;
+  }
+  .nav .brand-logo-mark svg {
+    width: 26px !important;
+    height: 16px !important;
   }
   .nav .brand-seal {
     width: 24px !important;
@@ -1395,4 +1407,156 @@ html.is-ultra-lite .world-panel.is-scroll-stand {
   border-color: var(--tk-amber) !important;
   color: var(--tk-amber) !important;
   background: rgba(255, 184, 48, 0.14) !important;
+}
+
+/* Friend's Blueprint Chapters (About, Crew, Contact) harmonized into Warm Matte-Charcoal Modern Tokyo scrolls */
+.world-panel.is-scroll-stand .blueprint-chapter {
+  background: transparent !important;
+  color: var(--tk-ink) !important;
+  padding: 10px 4px 20px !important;
+  min-height: auto !important;
+}
+
+.world-panel.is-scroll-stand .blueprint-kicker {
+  color: var(--tk-lime) !important;
+  font-family: var(--tk-font-body) !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.16em !important;
+  text-transform: uppercase !important;
+  margin: 0 0 8px !important;
+}
+
+.world-panel.is-scroll-stand .blueprint-chapter h2 {
+  font-size: clamp(1.85rem, 3.8vw, 2.75rem) !important;
+  line-height: 1.02 !important;
+  margin: 4px 0 14px !important;
+  color: var(--tk-ink) !important;
+}
+
+.world-panel.is-scroll-stand .blueprint-chapter p {
+  font-size: 0.96rem !important;
+  line-height: 1.6 !important;
+  color: var(--tk-ink-soft) !important;
+  margin: 0 0 14px !important;
+}
+
+.world-panel.is-scroll-stand .blueprint-stats {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
+  gap: 10px !important;
+  margin: 18px 0 !important;
+}
+
+.world-panel.is-scroll-stand .blueprint-stats span {
+  background: var(--tk-card) !important;
+  border: 1px solid var(--tk-line) !important;
+  border-top: 3px solid var(--tk-red) !important;
+  border-radius: 3px !important;
+  padding: 14px 14px !important;
+  color: var(--tk-ink-soft) !important;
+  font-size: 0.84rem !important;
+  display: grid !important;
+  gap: 4px !important;
+}
+
+.world-panel.is-scroll-stand .blueprint-stats b {
+  font-family: var(--tk-font-display) !important;
+  font-size: 1.45rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.03em !important;
+  color: var(--tk-ink) !important;
+}
+
+.world-panel.is-scroll-stand .blueprint-chapter a {
+  color: var(--tk-lime) !important;
+  font-weight: 700 !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+
+.world-panel.is-scroll-stand .blueprint-chapter a:hover {
+  color: var(--tk-red) !important;
+}
+
+/* ==========================================================================
+   9. VIVID RED SCROLL-THRESHOLD PROGRESS BAR (ALL PAGES + INTRO) & HERO SCROLL CUE
+   ========================================================================== */
+.page-top-progress {
+  height: 6px !important;
+  background: rgba(20, 18, 16, 0.45) !important;
+  opacity: 0;
+  transition: opacity 160ms ease !important;
+}
+
+.page-top-progress.is-visible {
+  opacity: 1 !important;
+}
+
+.page-top-progress .page-top-progress-fill,
+.world-panel.is-scroll-stand > .page-top-progress .page-top-progress-fill {
+  background: linear-gradient(90deg, #ff1e10 0%, #ff4935 70%, #ff7357 100%) !important;
+  box-shadow: 0 0 14px rgba(255, 36, 20, 0.95), 0 0 4px rgba(255, 255, 255, 0.55) !important;
+}
+
+/* Ensure Hero Intro page also displays the integrated top-edge threshold bar cleanly */
+.hero-editorial {
+  position: relative;
+}
+.hero-editorial > .page-top-progress {
+  position: absolute;
+  top: -12px;
+  left: 0;
+  right: 0;
+  border-radius: 999px;
+}
+
+/* Interactive single-axis Overview drag cursor */
+html.explore-mode canvas#scene {
+  cursor: grab;
+  touch-action: none;
+}
+html.explore-mode.is-overview-dragging canvas#scene {
+  cursor: grabbing;
+}
+
+/* Highlighted "Scroll to Begin" Primary Intro Cue (next to Register Your Team) */
+@keyframes heroScrollBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(3px); }
+}
+
+.world-panel.is-hero .hero-scroll-highlight,
+#hero .hero-scroll-highlight {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  padding: 10px 24px !important;
+  border-radius: 0 !important;
+  clip-path: var(--tk-clip-btn);
+  background: rgba(28, 26, 24, 0.94) !important;
+  border: 2px solid var(--tk-lime) !important;
+  color: var(--tk-lime) !important;
+  font-family: var(--tk-font-display) !important;
+  font-size: 1.06rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  cursor: pointer !important;
+  box-shadow: 0 0 22px rgba(223, 255, 0, 0.28), 0 8px 22px rgba(0, 0, 0, 0.36) !important;
+}
+
+.world-panel.is-hero .hero-scroll-highlight:hover,
+#hero .hero-scroll-highlight:hover {
+  background: var(--tk-lime) !important;
+  color: #161616 !important;
+}
+
+.world-panel.is-hero .hero-scroll-highlight .hsh-arrow,
+#hero .hero-scroll-highlight .hsh-arrow {
+  display: inline-block;
+  font-size: 1.12rem;
+  line-height: 1;
+  animation: heroScrollBob 1.35s ease-in-out infinite;
 }

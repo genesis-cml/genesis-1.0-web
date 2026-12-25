@@ -9,7 +9,7 @@ export const EVENT_CONFIG = {
   host: 'Global Academy of Technology, Bengaluru',
   department: 'Department of CSE (AI & ML)',
   duration: '24-Hour Build Sprint',
-  datesLabel: 'Dates TBA · Coming Soon',
+  datesLabel: '13–14 March 2027 · Start time TBA',
   registrationStatus: 'Registration Opening Soon',
   // Set an ISO launch date here once official registration date is announced; null shows "Registration Opening Soon" status timer
   countdownTargetIso: null,
@@ -67,7 +67,7 @@ export const EVENT_CONFIG = {
       {
         id: 'uiux-open-bounty',
         rank: 'Special Track',
-        title: 'Best UI/UX · Open Innovation',
+        title: 'Best UI/UX',
         amount: '₹5,000',
         shortAmount: '₹5K',
         numeric: 5000,

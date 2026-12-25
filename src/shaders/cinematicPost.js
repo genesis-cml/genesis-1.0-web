@@ -122,7 +122,7 @@ export class CinematicPostPipeline {
       uniforms: {
         tDiffuse: { value: this.sceneRT.texture },
         uTexel: { value: new THREE.Vector2(1 / this.width, 1 / this.height) },
-        uThreshold: { value: 0.90 },
+        uThreshold: { value: 0.96 },
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -344,20 +344,23 @@ export class CinematicPostPipeline {
             col = mix(col, blurCol, mixAmt);
           }
 
-          // 3. Additive warm half-res selective bloom
+          // 3. Restrained neutral half-res selective bloom (bright highlights only)
           if (uBloomStrength > 0.005) {
             vec3 bloom = texture2D(tBloom, vUv).rgb;
-            col += bloom * vec3(1.08, 0.96, 0.86) * uBloomStrength;
+            col += bloom * vec3(1.0, 0.99, 0.97) * uBloomStrength * 0.75;
           }
 
-          // 4. Soft Ghibli Sun Lens Flare when looking toward the sun
+          // 4. Very subtle summer daylight atmospheric glare
           if (uSunFlareIntensity > 0.005) {
             col += computeSunFlare(vUv, uSunScreenPos, uSunFlareIntensity);
           }
 
-          // 5. Soft atmospheric corner vignette
+          // 5. Clean neutral daylight balance (preserves original vibrant Sakura pink, lush grass & architecture colors!)
+          // No purple/orange color-cast grading.
+
+          // 6. Very subtle edge vignette
           vec2 d = (vUv - 0.5) * vec2(1.18, 1.0);
-          float vig = 1.0 - smoothstep(0.46, 1.02, dot(d, d)) * uVignette;
+          float vig = 1.0 - smoothstep(0.52, 1.08, dot(d, d)) * (uVignette * 0.55);
           col *= vig;
 
           gl_FragColor = vec4(col, 1.0);
@@ -408,8 +411,8 @@ export class CinematicPostPipeline {
     } = {}
   ) {
     const settleFactor = 1.0 - motionRegression * 0.65;
-    const bloom = (preset?.bloomStrength || 0.22) * settleFactor;
-    const vignette = Math.min(0.18, preset?.vignette || 0.14);
+    const bloom = Math.min(0.24, preset?.bloomStrength || 0.18) * settleFactor;
+    const vignette = Math.min(0.16, preset?.vignette || 0.13);
 
     // Tiered Camera-Velocity Motion Blur tap count (Low: 4, Medium: 6, High: 10)
     const tierId = preset?.id || 'medium';

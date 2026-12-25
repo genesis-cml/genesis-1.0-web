@@ -50,22 +50,33 @@
       <div class="loader-bar-track">
         <div id="loader-bar-fill" class="loader-bar-fill"></div>
       </div>
-      <button id="loader-skip-btn" type="button" class="loader-skip-btn">Skip Intro →</button>
     </div>
   </div>
 
   <header class="nav">
     <a class="brand" href="#hero" data-nav-section="hero">
-      <span class="brand-seal">創</span>
+      <span class="brand-logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 44 28" width="32" height="20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="genNavGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FF4935" />
+              <stop offset="55%" stop-color="#FF9E57" />
+              <stop offset="100%" stop-color="#F0E9DC" />
+            </linearGradient>
+          </defs>
+          <path d="M15 5L4 14L15 23" stroke="url(#genNavGrad)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M29 5L40 14L29 23" stroke="url(#genNavGrad)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M25.5 3.5L18.5 24.5" stroke="#FF4935" stroke-width="3.2" stroke-linecap="round" />
+        </svg>
+      </span>
       <span class="brand-text">GENESIS <em>1.0</em></span>
     </a>
 
     <nav class="nav-links" aria-label="Primary navigation">
-      <a href="#domains" data-nav-section="domains">Dojo</a>
+      <a href="#domains" data-nav-section="domains">Tracks</a>
       <a href="#prize-pot" data-nav-section="prize-pot">Treasury</a>
-      <a href="#handbook" data-nav-section="handbook">Archives</a>
+      <a href="#handbook" data-nav-section="handbook">Details</a>
       <a href="#sponsors-hub" data-nav-section="sponsors-hub">Alliances</a>
-      <a href="#portal-hub" data-nav-section="portal-hub">Keep</a>
     </nav>
 
     <div class="nav-actions">
@@ -75,11 +86,8 @@
       <button id="quality-toggle" type="button" class="nav-explore is-quality" aria-expanded="false" aria-controls="quality-popover" title="Graphics Quality & Performance Profile">
         GFX · AUTO
       </button>
-      <button id="sound-toggle" type="button" class="nav-explore is-sound is-locked" aria-pressed="true" title="Toggle Japanese Koto & Village Ambience">
-        SFX · KOTO
-      </button>
-      <button id="explore-toggle" type="button" class="nav-explore" aria-pressed="false" title="Open Aerial Shogunate Castle Map">
-        Castle Map
+      <button id="explore-toggle" type="button" class="nav-explore" aria-pressed="false" title="Open Aerial Shogunate Overview">
+        Overview
       </button>
     </div>
 
@@ -116,21 +124,8 @@
   <aside id="waypoint-rail" class="waypoint-rail" aria-label="Shogunate Chapters"></aside>
 
   <div id="overview-layer" class="overview-layer" hidden>
-    <div class="overview-bar">
-      <div class="overview-chip">
-        <strong>SHOGUNATE CASTLE MAP</strong>
-        <span>Select any landmark to fly directly · Visited chapters marked in vermilion</span>
-      </div>
-      <div class="overview-bar-right">
-        <div class="overview-compass" aria-hidden="true" title="Castle Keep faces North">
-          <span class="compass-n">N</span>
-          <span class="compass-needle"></span>
-        </div>
-        <button id="overview-exit" type="button" class="btn-vermilion is-sm">Close Map</button>
-      </div>
-    </div>
     <svg id="overview-route-svg" class="overview-route-svg" aria-hidden="true"></svg>
-    <div id="overview-cards" class="overview-cards" aria-label="Castle Map Landmarks"></div>
+    <div id="overview-cards" class="overview-cards" aria-label="Overview Landmarks"></div>
   </div>
 
   <!-- Separate Authenticated Organizer Console Route (#admin) -->
@@ -178,12 +173,15 @@
         </div>
         <div id="hero-countdown" class="hero-countdown" aria-live="polite">
           <span class="hc-dot" aria-hidden="true"></span>
-          <span class="hc-label">Dates TBA · Registration Opening Soon</span>
+          <span class="hc-label">13–14 March 2027 · Bengaluru · Start time TBA</span>
         </div>
         <div class="cta">
           <div class="cta-primary-row">
             <a class="btn-vermilion" href="#registration" data-nav-section="registration">Register Your Team</a>
-            <button id="hero-enter-castle-btn" type="button" class="btn-castle-outline">Explore the Castle →</button>
+            <button id="hero-enter-castle-btn" type="button" class="hero-scroll-highlight" aria-label="Scroll down to begin exploring Genesis 1.0">
+              <span class="hsh-label">Scroll to Begin</span>
+              <span class="hsh-arrow" aria-hidden="true">↓</span>
+            </button>
           </div>
           <a class="btn-editorial-link" href="#sponsors" data-nav-section="sponsors">Partner With Us</a>
         </div>

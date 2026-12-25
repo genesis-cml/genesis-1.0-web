@@ -384,7 +384,7 @@ export function renderSponsorsRegJury() {
             <div class="srj-eyebrow"><span class="srj-eyebrow-dot" aria-hidden="true"></span>02 // Hacker Entry Portal</div>
             <h2 id="srj-reg-title" class="srj-title">Registration</h2>
             <p class="srj-subtitle">
-              Assemble your squad and preview the launch alert before the Genesis 1.0 gates open.
+              Teams of 2–4 choose one domain. The fee is ₹1,000 per team and capacity is 80 teams. Registration is coming soon.
             </p>
           </div>
           <span class="srj-status-pill">
