@@ -304,13 +304,23 @@
   }
 }
 
-/* Quality Popover — Dark Graphic Card */
+/* Quality Popover — Dark Graphic Card (mounted outside .nav so mobile overflow never clips it!) */
 .quality-popover {
   background: var(--tk-black) !important;
   border: 1.5px solid var(--tk-line-strong) !important;
   border-radius: 0 !important;
   clip-path: var(--tk-clip-card);
   color: var(--tk-ink) !important;
+  z-index: 65 !important;
+  max-width: calc(100vw - 20px) !important;
+}
+
+@media (max-width: 760px) {
+  .quality-popover {
+    top: 58px !important;
+    right: 10px !important;
+    width: min(290px, calc(100vw - 20px)) !important;
+  }
 }
 
 .qp-head strong {
