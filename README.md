@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://genesis-gat-sakura-2027.dotingpenguin256.chatgpt.site/">Website preview</a> ·
+  <a href="https://genesis-10-web.vercel.app/">Website preview</a> ·
   <a href="https://www.instagram.com/genesis.cml/">Instagram</a> ·
   <a href="mailto:genesis.cml@gat.ac.in">Contact</a>
 </p>
