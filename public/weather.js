@@ -1,4 +1,4 @@
-// One optional GPU pass for the station and closing bay. Masks use the
+// One optional GPU pass for the platform, lake and closing bay. Most masks use the
 // artwork's 1672 × 941 coordinates. Camera motion and track geometry are separate.
 const weather=(()=>{
  let surface,gl,program,lastSource,stamp,disabled=false;
@@ -9,13 +9,13 @@ const weather=(()=>{
  varying vec2 uv;
  uniform sampler2D scene;
  uniform float t;
- uniform bool day,bay;
+ uniform bool day,bay,fuji;
  const vec2 size=vec2(1672.,941.);
  vec3 sampleAt(vec2 p){ return texture2D(scene,p/size).rgb; }
  float band(float p,float l,float r,float s) {
   return smoothstep(l,l+s,p)*(1.-smoothstep(r-s,r,p));
  }
- float breeze(float x){return sin(1.53*t-x*.014)+.46*sin(2.43*t-.021*x)+.24*sin(4.3*t-.056*x);}
+ 
  // Independent capillary and swell components. Wave spacing and specular
  // footprint expand towards the viewer. No displacement beyond the banks.
  vec3 lake(vec2 p,float h,float weight){
@@ -25,60 +25,90 @@ const weather=(()=>{
   float b=sin(v*2.25-.063*p.x-t*2.4+.63*sin(.106*p.x+.7*t));
   float c=sin(v*.58+.011*p.x+t*1.03);
   float ripple=.47*a+.29*b+.24*c;
-  vec2 delta=vec2(4.7*a+2.8*c,2.3*ripple+1.5*b)*(.34+1.5*depth);
+  vec2 delta=vec2(5.9*a+3.5*c,3.1*ripple+1.85*b)*(.46+1.65*depth);
   vec3 col=sampleAt(p+delta*weight);
-  float path=bay?(day?1052.:1005.):(day?261.:793.);
+  float path=day?504.:945.;
   float d=(p.x-path+27.*c)/(53.+depth*85.);
   float light=exp(-d*d);
   float peak=smoothstep(.64,.98,ripple+.12*sin(3.*v+.02*p.x+2.*t));
   vec3 sky=day?vec3(.92,.98,1.):vec3(1.,.68,.44);
-  return col*(1.+.115*ripple*weight)+weight*sky*peak*(.068+.58*light);
+  return col*(1.+.166*ripple*weight)+weight*sky*peak*(.068+.58*light);
+ }
+ // Fuji: work in the source image's coordinates. Horizontal ripples
+ // compress into the distance. The reflected highlights travel with the
+ // slope of the surface and break up beneath the reflected tree line.
+ vec3 fujiLake(vec2 q){
+  vec2 sz=vec2(1536.,1024.);
+  vec2 p=q*sz;
+  float d=clamp((p.y-598.)/426.,0.,1.);
+  if(d>0.){
+   float k=smoothstep(0.,.045,d);
+   float z=log(1.+d*4.)*88.;
+   float x=p.x/(1.+d*.67);
+   float w=sin(z*.65+x*.011+t*1.26+sin(x*.022-t*.63));
+   float a=sin(z*1.43-x*.032-t*1.94+.84*w);
+   float b=sin(z*2.53+x*.062+t*2.42+sin(.113*x-.94*t));
+   float c=sin(z*4.72-x*.104-t*3.17+.72*a);
+   float h=.26*w+.36*a+.23*b+.15*c;
+   float slope=.21*w+.29*a+.29*b+.21*c;
+   vec2 displace=vec2(3.8*a+1.6*w+2.3*b,3.4*h+1.12*b)*k*(.35+1.35*d);
+   vec3 base=texture2D(scene,(p+displace)/sz).rgb;
+   float beam=exp(-pow(abs((p.x-707.+w*37.)/(76.+d*157.)),2.));
+   float shine=smoothstep(.72,.96,slope+.08*sin(x*.24+z*1.3+t));
+   float light=dot(base,vec3(.22,.61,.17));
+   vec3 reflected=vec3(1.,.945,.806)*shine*(.12+.58*beam+.36*light);
+   if(!day)reflected=vec3(1.,.69,.46)*shine*(.04+.66*light);
+   return base*(1.+k*(h*.116+.032*b))+reflected*k;
+  }
+  float edge=210.+abs(p.x-768.)*.257;
+  float sky=1.-smoothstep(edge-55.,edge,p.y);
+  if(!day)sky*=smoothstep(56.,100.,distance(p,vec2(953.,190.)));
+  if(sky>0.){
+   float f=fract(t*.032),second=fract(f+.5);
+   vec2 v=sky*vec2(99.-p.y*.11,5.*sin(p.x*.008+t*.15))/sz;
+   return mix(texture2D(scene,q+v*(f-.5)).rgb,texture2D(scene,q+v*(second-.5)).rgb,
+      .5+.5*cos(6.283185*f));
+  }
+  return texture2D(scene,q).rgb;
  }
  void main(){
+  if(fuji){gl_FragColor=vec4(fujiLake(uv),1.);return;}
   vec2 p=uv*size;
   float x=p.x,y=p.y;
-  float horizon=bay?510.:(day?582.:594.);
-  float edge;
+  float sky=0.;
   if(bay){
-   float edgeLeft=max(790.,min(975.,y*1.05+285.));
-   edge=band(x,edgeLeft,2170.-y*1.13,17.)*band(y,509.,700.-.00027*(x-1120.)*(x-1120.),18.);
-   // Bridge deck and stairs remain rigid.
-   edge*=1.-smoothstep(990.,1027.,x)*(1.-smoothstep(561.,589.,y));
-  }else{
-   edge=band(y,horizon,787.-.153*x-.000045*x*x,16.)*band(x,0.,day?1246.:1139.,23.);
-  }
-  if(edge>.0001){gl_FragColor=vec4(lake(p,horizon,edge),1.);return;}
-  float sky=0.,leaf=0.;
-  if(bay){
-   sky=band(x,606.,1645.,118.)*band(y,20.,432.-.00017*(x-976.)*(x-976.),55.);
-   sky*=smoothstep(3.,34.,abs(y-.392*x+230.))*smoothstep(4.,30.,abs(y-.398*x+253.));
-   sky*=smoothstep(0.,36.,abs(y-.372*x+207.));
-   sky*=1.-smoothstep(0.,1.,band(x,1127.,1243.,18.)*band(y,350.,398.,10.));
-   leaf=band(x,1160.,1720.,45.)*band(y,-45.,208.,41.)*(day?1.:0.);
-   leaf+=band(x,956.,1410.,65.)*band(y,646.,779.,30.);
-   leaf+=band(x,-20.,463.,86.)*band(y,690.,984.,84.);
-  }else{
-   float limit=day?min(544.-.18*x,754.-.346*x):577.-.048*x;
-   sky=band(x,126.,day?1235.:1148.,95.)*band(y,day?133.:146.,limit,58.);
-   sky*=day?smoothstep(0.,52.,y-(1.06*x-945.)):smoothstep(0.,62.,y-(.62*x-342.));
-   if(day){
-    sky=max(sky,band(x,1182.,1498.,56.)*band(y,254.,378.,40.));
-    leaf=band(x,1137.,1508.,40.)*band(y,-50.,250.,38.)+
-       band(x,896.,1153.,23.)*band(y,-30.,83.,27.);
-    leaf+=band(x,1435.,1617.,44.)*band(y,210.,396.,36.);
+   // Protect the steel deck and concrete piers from the waves.
+   float column=abs(mod(x-104.+106.,212.)-106.);
+   float piers=band(y,717.,773.,6.)*(1.-smoothstep(12.,19.,column));
+   float water=(band(y,655.,697.,6.)+smoothstep(722.,736.,y))*(1.-piers);
+   if(water>.001){
+    float depth=clamp((y-656.)/285.,0.,1.);
+    float z=log(1.+4.*depth)*81.;
+    float cap=sin(z*2.65+.064*x-2.5*t+.4*sin(.098*x+t));
+    float swell=sin(z*1.17-.025*x+1.85*t+sin(.037*x-.94*t));
+    float wave=.46*swell+.31*cap+.23*sin(z*5.2-.105*x+3.41*t);
+    vec2 shift=vec2(5.4*swell+2.8*cap,3.3*wave+cap)*(.27+depth*1.18)*water;
+    vec3 base=sampleAt(p+shift);
+    float sparkle=smoothstep(.68,.98,wave+.09*sin(x*.22+z*.83+t));
+    vec3 gleam=day?vec3(.94,1.,1.):vec3(1.,.68,.31);
+    float beam=exp(-pow(column/(10.+depth*17.),2.));
+    gl_FragColor=vec4(base*(1.+.1*water*wave)+gleam*sparkle*water*(.062+.5*beam+.23*base.r),1.);return;
    }
-   leaf+=band(x,1430.,1720.,64.)*band(y,796.,968.,29.);
-   leaf+=band(x,-50.,407.,55.)*band(y,765.,986.,45.);
-  }
-  if(leaf>.001){
-   float wind=breeze(x);
-   float bend=(y>500.)?clamp((940.-y)*.013,0.,1.):.36+.7*clamp(y/130.,0.,1.);
-   vec2 swing=vec2(4.4*wind,2.43*wind+.69*sin(x*.036+t*2.3));
-   gl_FragColor=vec4(sampleAt(p+leaf*bend*swing)*(1.+.017*leaf*wind),1.);return;
+   float edge=min(542.,361.+abs(1401.-x)*.292);
+   sky=band(y,day?68.:175.,edge,65.)*band(x,20.,1660.,84.);
+   sky*=smoothstep(0.,56.,x-560.+max(0.,y-170.)*1.96);
+   sky*=smoothstep(0.,45.,1470.+max(0.,y-122.)*1.36-x);
+  }else{
+   float edge=band(y,day?605.:594.,846.-.15*x,14.)*band(x,0.,1128.,24.);
+   if(edge>.0001){gl_FragColor=vec4(lake(p,597.,edge),1.);return;}
+   float limit=405.+max(0.,940.-x)*.131;
+   sky=band(x,150.,1134.,96.)*band(y,day?246.:122.,limit,65.);
+   if(day) sky*=smoothstep(88.,160.,distance(p,vec2(529.,373.)));
+   else sky=0.;
   }
   if(sky>.001){
    // Cross-faded phases advect in the same direction at different altitudes.
-   float phase=fract(t*.051+y*.00031);
+   float phase=fract(t*(bay?.034:.093)+y*.00031);
    float second=fract(phase+.5);
    vec2 flow=vec2(81.-y*.075+3.*sin(y*.041+.31*t),5.*sin(x*.013+.18*t)-3.)*sky;
    vec3 clouds=mix(sampleAt(p+flow*(phase-.5)),sampleAt(p+flow*(second-.5)),smoothstep(.24,.5,abs(phase-.5)));
@@ -110,15 +140,23 @@ const weather=(()=>{
   stamp=gl.getUniformLocation(program,'t');
   return true;
  }
- function hide(){if(surface)surface.hidden=true}
- function render(view,src,t,day,bay){
+ function hide(){if(surface&&!surface.hidden)surface.hidden=true}
+ const compact=matchMedia('(max-width:680px), (max-aspect-ratio:4/5)');
+ function render(view,src,t,day,bay,fuji=false){
   if(disabled||!src?.complete||!src.naturalWidth){hide();return false}
   try{
    if(!surface&&!start()){disabled=true;return false}
    if(surface.parentNode!==view)view.insertBefore(surface,view.querySelector('.horizon'));
-   surface.hidden=false;
-   const key=src.currentSrc+'_'+day;
+   if(surface.hidden)surface.hidden=false;
+   const key=src.currentSrc+'_'+day+'_'+fuji;
+   const scale=compact.matches?.75:1;
+   const width=(fuji?1536:1672)*scale;
+   if(surface.width!==width){
+    surface.width=width;surface.height=Math.round((fuji?1024:941)*scale);
+    gl.viewport(0,0,surface.width,surface.height);
+   }
    if(key!==lastSource){
+    gl.uniform1i(gl.getUniformLocation(program,'fuji'),fuji?1:0);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
     gl.uniform1i(gl.getUniformLocation(program,'day'),day?1:0);
     gl.uniform1i(gl.getUniformLocation(program,'bay'),bay?1:0);

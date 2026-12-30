@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+ <defs>
+  <linearGradient id="ivory" x2=".3" y2="1"><stop stop-color="#fffcef"/><stop offset=".65" stop-color="#ffebcc"/><stop offset="1" stop-color="#dab187"/></linearGradient>
+  <g id="cheek">
+   <path fill="#c9483b" d="M12 14Q24 19 31 32L18 41Q12 32 12 14M20 46Q24 36 39 31L35 38Z"/>
+   <path fill="#8d2832" d="m16 22 9 9-6 5Z"/>
+   <path fill="#382032" d="M16 45Q20 49 28 49Q39 49 44 61Q28 61 22 54Z"/>
+   <path fill="#ba3c39" d="M15 55Q23 64 38 64Q22 71 15 55M27 70Q36 69 41 66Q34 74 27 70"/>
+   <path stroke="#b58040" stroke-width="1.7" d="M19 41Q29 25 43 26M29 75Q37 74 42 69"/>
+   <path fill="#fff1cd" d="M25 52Q34 51 39 58Q29 56 25 52"/>
+  </g>
+ </defs>
+ <path fill="url(#ivory)" stroke="#965333" stroke-width="2" d="M50 23Q43 22 36 25Q24 10 7 5Q5 20 11 41Q5 61 22 72Q36 81 43 91Q50 96 57 91Q64 81 78 72Q95 61 89 41Q95 20 93 5Q76 10 64 25Q57 22 50 23Z"/>
+ <use href="#cheek"/><use href="#cheek" transform="translate(100) scale(-1 1)"/>
+ <path fill="#b62629" d="M50 29Q56 38 50 48Q44 38 50 29M40 39Q47 40 48 48Q42 46 40 39M60 39Q53 40 52 48Q58 46 60 39"/>
+ <path fill="#bb853b" d="m50 51 3 5-3 7-3-7z"/>
+ <path fill="#34202b" d="M44 77Q50 74 56 77Q54 82 50 82Q46 82 44 77"/>
+ <path stroke="#ae3931" stroke-linecap="round" stroke-width="1.7" d="M50 81v3m-5 1q4 2 5-1 1 3 5 1"/>
+</svg>

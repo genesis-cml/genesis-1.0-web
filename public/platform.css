@@ -94,7 +94,6 @@ html[data-theme=light] #contact .contact-inner .harbour{
  #contact .harbour .foot-cols{grid-template-columns:1.12fr .58fr 1.13fr .88fr}
  #contact .harbour .help-groups{grid-template-columns:1fr;gap:19px}
  #contact .harbour .foot-cols .support a.organiser-link{padding-inline:10px;font-size:13px}
- #contact .harbour .help-groups h4{margin:0 0 2px}
 }
 @media(max-width:970px){
  #contact .harbour .foot-cols{grid-template-columns:1fr 1fr;gap:32px 7vw}

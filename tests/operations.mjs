@@ -127,7 +127,7 @@ assert.equal((await action('home')).left,80);
 const defaults={startDate:'2027-03-13',endDate:'2027-03-14',startTime:null,crewLive:1};
 assert.deepEqual((await action('home')).schedule,defaults);
 assert.equal((await action('home')).crew.length,15);
-assert.equal((await action('home')).crew.filter(p=>p.name==='Vikas').length,2);
+assert.equal((await action('home')).crew.filter(p=>p.name==='Vikas G').length,1);
 for(const [id,name,speciality] of [['photo-video','Pavan K','Photography & Videography'],['social-content','Hemanth Kumar','Social Media & Content']]){
  for(const role of [speciality,speciality+' Head','Media Co-Head']){
   await admin('person',{id,name,role,category:'Media & creative',active:'1'});
@@ -140,6 +140,7 @@ const oldVikas={id:'tech-development',name:'Vikas',role:'Technical Development',
 await admin('person',oldVikas);
 const coHead=async()=> (await action('home')).crew.find(p=>p.id===oldVikas.id);
 assert.equal((await coHead()).role,'Technical Co-Head');
+assert.equal((await coHead()).name,'Nitin J');
 await admin('person',{...oldVikas,role:'Systems Lead'});
 assert.equal((await coHead()).role,'Systems Lead');
 await admin('person',{...oldVikas,role:'Technical Co-Head'});

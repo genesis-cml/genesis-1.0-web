@@ -4,7 +4,7 @@
  const root=document.documentElement,pointer=document.getElementById('pointer');
  const fine=matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
  let inside=false,activeBrush,px=0,py=0,lastMove=0,lastFrame=0,frame=0;
-const points=['#bdfbff','#88e7ff','#86b9ff','#b69aff','#db9dfc','#ffa8b8','#ffcc8c'].map(color=>{
+const points=['#fff2de','#ffbf9e','#ff997c','#ff8399','#ffc5c8','#ffa8b8','#ffcc8c'].map(color=>{
  const el=document.createElement('i');el.className='ember';el.style.color=color;el.setAttribute('aria-hidden','true');document.body.append(el);return {el,x:0,y:0}
 });
 function paint(t){

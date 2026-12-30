@@ -1,6 +1,6 @@
 // Static-only build. Copy a fixed set of browser assets and assemble the HTML
 // shells from the original templates. No framework, server entry or secrets.
-import {copyFile, mkdir, readFile, rm, writeFile} from 'node:fs/promises';
+import {copyFile, readdir, mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {existsSync} from 'node:fs';
@@ -14,12 +14,17 @@ export async function buildDemo(out=path.join(root,'dist')){
  const prefix="";
  const write=(file,content)=>writeFile(path.join(out,file),content);
  await rm(out,{recursive:true,force:true});
- await mkdir(path.join(out,'access'),{recursive:true});
+ await mkdir(out,{recursive:true});
+ const brandDir=path.join(root,'public','sponsors');
+ const brands=(await readdir(brandDir,{withFileTypes:true})).filter(f=>f.isFile()&&/\.(?:png|jpe?g|webp|avif|svg)$/i.test(f.name));
+ if(brands.length)await mkdir(path.join(out,'sponsors'),{recursive:true});
+ for(const brand of brands)await copyFile(path.join(brandDir,brand.name),path.join(out,'sponsors',brand.name));
  const publicAssets=`
    Caveat_700Bold.woff DMSans_400Regular.woff DMSans_700Bold.woff Title-400Regular.woff Title-400Regular_Italic.woff Title-700Bold.woff
    band.css design.css desk.css experience.css identity.css intro-version.css layout.css notices.css platform.css pointer.css registration.css station.css team.css
-   coast.js crew.js daylight.js desk-common.js desk.js domains.js event-time.js glazing.js home-clock.js journey.js motion.js passes.js pointer.js programme.js qr.js railway.js registration.js station.js traveller.js weather.js
+   coast.js courtyard.css sponsors.js local-train.webp viaduct.webp viaduct-day.webp crew.js daylight.js desk-common.js domains.js event-time.js glazing.js home-clock.js journey.js motion.js passes.js pointer.js programme.js qr.js railway.js registration.js station.js traveller.js weather.js lake-air.js
    anveshan-day.webp anveshan.webp carriage-steel.webp dawn-day.webp dawn.webp desk-day.webp desk.webp doors-day.webp doors.webp express.webp fuji.webp gat.webp hood.webp mark-day.webp mark.webp mid-day.webp mid.webp seat-day.webp seat.webp sky-patch.webp voyage.webp
+   ink.svg ink-day.svg fude.svg sweep.svg Mincho.woff Noren.woff mincho-license.txt shore.webp lane.webp shore-day.webp lane-day.webp wagasa-day.webp lakeside-day.webp kawaguchi.webp kawaguchi-night.webp journey.webp chochin.svg directory.js directory.css ridges.svg matsuri.css matsuri.js shrine.css shrine.js fox-mask.svg passenger.webp waves.svg campus.webp campus-day.webp wagasa.webp kyoto.webp lakeside.webp torii.webp cinema.css cinema.js scenes.js companion.css breeze.css sakura.js
    engraving.svg genesis-title.svg caveat-license.txt dm-sans-license.txt title-license.txt qr-license.txt reader-license.txt
  `.trim().split(/\s+/);
  for(const name of publicAssets){
@@ -27,27 +32,12 @@ export async function buildDemo(out=path.join(root,'dist')){
   if(/\.(css|js)$/.test(name))await write(name,await readFile(file,'utf8'));
   else await copyFile(file,path.join(out,name));
  }
- for(const name of ['demo','theme','organise','scan','reader']){
+ for(const name of ['demo','theme']){
   await write(name+'.js',await read('backstage/'+name+'.js'));
  }
 
  const palette=await read('backstage/console-style.html');
- const station=await read('backstage/station-style.html');
- const loader=await read('backstage/loader.html');
  const theme='<script src="/theme.js"></script>';
- const access=`<!doctype html>
- <html lang="en-IN"><head>
- <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
- <title>Event operations · GENESIS 1.0</title><link rel="icon" href="/mark.webp">
- ${theme}<link rel="stylesheet" href="/desk.css">${palette}${station}</head>
- <body class="manage opening">
- ${loader}
- <header><a href="/#home" aria-label="GENESIS home"><img src="/mark.webp" alt="GENESIS 1.0"></a>
- <nav aria-label="Event workspace"><a href="#staff">Organiser desk</a><a href="#scan">Scan ID</a>
- <a href="/register">Registration</a><a href="/desk">Team dashboard</a></nav></header>
- <main id="desk" tabindex="-1"></main><div id="notice" role="status" hidden></div>
- ${['desk-common','reader','event-time','qr','passes','organise','scan'].map(name=>'<script src="/'+name+'.js"></script>').join('\n')}
- </body></html>`;
  async function page(filename,html){
   const head=`<head><meta charset="utf-8">
  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
@@ -61,7 +51,5 @@ export async function buildDemo(out=path.join(root,'dist')){
  await page('index.html',(await read('homepage.html')).replace(/<!-- launch\s+[\s\S]*?-->/g,'').replace(/<!-- \/?live -->/g,''));
  await page('register.html',(await read('registration-page.html')).replace('<!-- theme -->',()=>theme+palette));
  await page('desk.html',await read('desk.html'));
- await page('access/organiser.html',access);
- await page('access/night-shift.html',access);
- console.log('Built five static GENESIS demo pages.');
+ console.log('Built the event, registration and dashboard announcement pages.');
 }

@@ -1,0 +1,128 @@
+/* The same ink and rice-paper palette on the platform, guide and booking form. */
+body{
+ --menu-paper:#291b24;--menu-ink:#fff3e8;--menu-ink-soft:#dbc4c5;
+ --menu-mark:#ffb3a8;--menu-line:#f6c9ae52;--menu-wash:#573039;--menu-hover:#422934;
+ --menu-shadow:#0c050ba1;
+ --cherry:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cpath id='p' d='M0-1C-4-3-5-8-1.7-11L0-9.3 1.7-11C5-8 4-3 0-1Z'/%3E%3Cuse href='%23p' transform='rotate(72)'/%3E%3Cuse href='%23p' transform='rotate(144)'/%3E%3Cuse href='%23p' transform='rotate(216)'/%3E%3Cuse href='%23p' transform='rotate(288)'/%3E%3C/svg%3E")
+}
+html[data-theme=light] body{
+ --menu-paper:#fffbf3;--menu-ink:#301f23;--menu-ink-soft:#72554e;
+ --menu-mark:#a12b33;--menu-line:#ae674c66;--menu-wash:#f8e0d4;--menu-hover:#f8efe4;
+ --menu-shadow:#57271435
+}
+body:has(#booking){
+ --menu-paper:#29243e;--menu-ink:#fffbf5;--menu-ink-soft:#cec4db;
+ --menu-mark:#ffc2b1;--menu-line:#f6ccdf55;--menu-wash:#4c334d;--menu-hover:#3a2d49;
+}
+html[data-theme=light] body:has(#booking){
+ --menu-paper:#fffdf6;--menu-ink:#122f32;--menu-ink-soft:#496460;
+ --menu-mark:#934122;--menu-line:#9a715960;--menu-wash:#f8e7cd;--menu-hover:#f4efe4;
+}
+/* Keep the actual field, labels, autofill and form validation intact. */
+html body select:not([multiple]){
+ --arrow-ink:var(--menu-mark);
+ appearance:none!important;padding-inline-end:46px!important;
+ border-radius:10px!important;
+ background-image:linear-gradient(45deg,transparent 43%,var(--arrow-ink) 45% 60%,transparent 62%),
+  linear-gradient(135deg,transparent 40%,var(--arrow-ink) 42% 57%,transparent 59%),
+  linear-gradient(var(--menu-line),var(--menu-line))!important;
+ background-position:right 21px center,right 15px center,right 40px center!important;
+ background-size:6px 7px,6px 7px,1px 46%!important;background-repeat:no-repeat!important;
+ cursor:pointer;white-space:nowrap;text-overflow:ellipsis
+}
+html body select#crew-picker{--arrow-ink:currentColor}
+html body select:not([multiple]):focus-visible{
+ outline:2px solid var(--menu-mark)!important;outline-offset:2px!important
+}
+html body select:not([multiple]) option{background-color:var(--menu-paper);color:var(--menu-ink)}
+html body select:not([multiple]) option:checked{background-color:var(--menu-wash);color:var(--menu-mark)}
+@supports (appearance:base-select) and selector(::picker(select)){
+ html body select:not([multiple]),html body select:not([multiple])::picker(select){appearance:base-select!important}
+ html body select:not([multiple])::picker-icon{display:none}
+ html body select:not([multiple]):open{
+  border-color:var(--menu-mark)!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--menu-mark) 14%,transparent)!important;
+  background-image:linear-gradient(135deg,transparent 40%,var(--arrow-ink) 42% 57%,transparent 59%),
+   linear-gradient(45deg,transparent 43%,var(--arrow-ink) 45% 60%,transparent 62%),
+   linear-gradient(var(--menu-line),var(--menu-line))!important
+ }
+ select:not([multiple])::picker(select){
+  margin-block:5px;box-sizing:border-box;
+  width:anchor-size(width);min-width:min(156px,94vw);max-width:calc(100vw - 16px);
+  max-height:min(348px,49dvh);overflow:auto;overscroll-behavior:contain;
+  border:1px solid var(--menu-line);border-radius:13px;padding:5px;
+  color:var(--menu-ink);background:linear-gradient(125deg,#fff1,transparent 54%),var(--menu-paper);
+  box-shadow:0 15px 36px -6px var(--menu-shadow),0 2px 6px -3px var(--menu-shadow),inset 0 1px #fff2;
+  scrollbar-width:thin;scrollbar-color:var(--menu-line) transparent;
+  font:400 15px/1.35 DM,sans-serif;text-align:left;text-shadow:none;letter-spacing:normal;
+  animation:unfold-paper .16s ease-out
+ }
+ select:not([multiple]) option::checkmark{display:none}
+ html body select:not([multiple]) option:not([hidden]){
+  display:flex;align-items:center;gap:11px;position:relative;cursor:pointer;
+  background:transparent!important;color:var(--menu-ink)!important;min-height:45px;
+  text-align:left;padding:9px 12px;border:0;border-radius:8px;white-space:normal;
+  font:inherit;outline:none;transition:background-color .13s
+ }
+ html body select:not([multiple]) option[value=""]{color:var(--menu-ink-soft)!important}
+ html body select:not([multiple]) option:disabled{opacity:.55;cursor:default}
+ html body select:not([multiple]) option:not([hidden])::before{
+  content:"";flex:0 0 19px;height:19px;background-color:var(--menu-mark);
+  mask:var(--emblem-shape,var(--cherry)) center/contain no-repeat;opacity:.78
+ }
+ html body select:not([multiple]) option:not([hidden])::after{
+  content:"";margin-left:auto;flex:none;width:14px;height:14px;
+  background:var(--menu-mark);clip-path:polygon(0 52%,10% 42%,38% 70%,90% 14%,100% 25%,39% 90%);opacity:0
+ }
+ html body select:not([multiple]) option:not([hidden]):is(:hover,:focus){background:var(--menu-hover)!important}
+ html body select:not([multiple]) option:not([hidden]):focus-visible{outline:1px solid var(--menu-line);outline-offset:-1px}
+ html body select:not([multiple]) option:not([hidden]):checked{
+  font-weight:700;color:var(--menu-mark)!important;
+  background:linear-gradient(104deg,var(--menu-wash) 53%,transparent),url(/waves.svg) right bottom/42px auto,var(--menu-wash)!important
+ }
+ html body select:not([multiple]) option:checked::before,html body select:not([multiple]) option:checked::after{opacity:1}
+ :is(select[name=domain],.invitation label:first-child select) option:nth-child(2){
+  --emblem-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18'/%3E%3C/svg%3E")
+ }
+ :is(select[name=domain],.invitation label:first-child select) option:nth-child(3){
+  --emblem-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='m12 2 9 5v10l-9 5-9-5V7Zm0 20V12l9-5M3 7l9 5'/%3E%3C/svg%3E")
+ }
+ :is(select[name=domain],.invitation label:first-child select) option:nth-child(4){
+  --emblem-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M12 2 3 6v6q1 6 9 10 8-4 9-10V6ZM8 12l3 3 5-6'/%3E%3C/svg%3E")
+ }
+ @keyframes unfold-paper{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+ @media(prefers-reduced-motion:reduce){select::picker(select){animation:none}}
+}
+
+/* Tiny painted surfaces float across section boundaries. Avoid a new
+   full-window canvas repaint over the train on each animation frame. */
+#petals{
+ position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden;
+ contain:strict;user-select:none;transition:opacity .35s
+}
+#petals canvas{position:absolute;left:-12px;top:-8.4px;width:24px;height:16.8px;will-change:transform;pointer-events:none}
+html.opening #petals,html.paused #petals{visibility:hidden}
+html:has(select:open) #petals{opacity:.36}
+@media(prefers-reduced-motion:reduce),print{#petals{display:none}}
+
+/* Align the word with the clock digits without stretching its grid column. */
+html body main #home .departure .rail-spots{container-type:inline-size;min-width:0}
+html body main #home .departure .rail-spots #rail-left{
+ font-size:calc(var(--digits)*.57);font-size:min(calc(var(--digits)*.64),21.5cqi);
+ letter-spacing:.045em;line-height:calc(var(--digits)*1.02);white-space:nowrap
+}
+/* Keep the Crew filter steady as the selected category changes. */
+@media(max-width:680px),(max-aspect-ratio:4/5){
+ html[data-theme] body main #crew #crew-picker:not([hidden]){
+  width:min(248px,100%);padding-left:14px;
+  display:flex;align-items:center;justify-content:center
+ }
+}
+#guide .kit .options>*{min-width:0}
+#guide .kit .options select{min-width:0;max-width:100%;overflow:hidden}
+@supports (appearance:base-select) and selector(::picker(select)){
+ #guide .kit select::picker(select){font-size:14px}
+ #guide .kit select option:not([hidden]){gap:7px;padding-inline:8px}
+ #guide .kit .options label:last-child select option::before{display:none}
+}
+@media(max-width:500px){#guide .kit .options{grid-template-columns:1fr}}

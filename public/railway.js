@@ -252,17 +252,31 @@ const railway=(()=>{
   };
  }
  const sky=[
-  new Path2D('M130 104H660L1148 396L1128 464L912 513L372 550L130 523Z'),
-  new Path2D('M130 127H979L1197 357L1100 353L996 384L834 417L560 491L130 538Z'),
+  new Path2D('M130 124H702L1120 367V396L987 385L650 497L130 478Z'),
+  new Path2D('M130 239H696L1123 354L1100 382L996 384L834 417L560 491L130 498Z'),
   new Path2D('M734 217L960 99L1594 358L1512 360L1244 421L996 386L770 348Z')
  ];
- function vapour(c,t,day,bay=false){
+ const skyMasks=[];
+ let airLayer;
+ function vapour(target,t,day,bay=false){
   if(!bank)bank=makeVapour();
   const fog=bank?.();if(!fog)return;
-  c.save();c.clip(sky[bay?2:+day]);
+  // Feather the sky at the mountain ridgeline, cables and upper branches.
+  const key=bay?2:+day;
+  if(!airLayer){
+   const tile=document.createElement('canvas');tile.width=836;tile.height=265;
+   airLayer=tile.getContext('2d');airLayer.scale(.5,.5);
+  }
+  const c=airLayer;
+  if(!skyMasks[key]){
+   const mask=document.createElement('canvas');mask.width=836;mask.height=265;
+   const pen=mask.getContext('2d');pen.scale(.5,.5);pen.filter='blur(16px)';
+   pen.fill(sky[key]);skyMasks[key]=mask;
+  }
+  c.clearRect(0,0,1672,530);c.save();
   c.globalCompositeOperation='screen';
   for(let i=0;i<2;i++){
-   const dx=i===0?t*6.4:t*12.1;
+   const dx=i===0?t*10.8:t*17.4;
    const left=(bay?745:367)-dx%721;
    c.globalAlpha=day?(i?.32:.47):(i?.12:.17);
    for(let j=0;j<3;j++){
@@ -271,7 +285,10 @@ const railway=(()=>{
     c.drawImage(fog,-73,-89,864,195-i*40);c.restore();
    }
   }
-  c.restore();
+  c.globalAlpha=1;c.globalCompositeOperation='destination-in';
+  c.drawImage(skyMasks[key],0,0,1672,530);c.restore();
+  target.save();target.globalCompositeOperation='screen';
+  target.drawImage(c.canvas,0,0,1672,530);target.restore();
  }
  // Small near-field flowers. Flexible stems trail the breeze with a
  // length-dependent lag. Each corolla rotates around its own stem tip.

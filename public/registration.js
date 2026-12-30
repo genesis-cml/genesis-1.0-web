@@ -1,6 +1,6 @@
 'use strict';
 drawTheme();
-$('#entry-scene').innerHTML=railway();
+
 const steps=['Team','Members','College IDs','Payment'];
 const draft={name:'',domain:'',size:2,members:[],files:[]};
 try{draft.domain=new URLSearchParams(location.search).get('domain')||sessionStorage.getItem('genesis.domain')||''}catch{}
@@ -160,10 +160,10 @@ async function refresh(auto=false){
   if(state.stage==='payment')return paymentStep();
   if(state.stage==='confirmed'||!state.stage){
    render(4,state.stage?(state.demo?'Team confirmed':'Team confirmed'):'Your QR pass',state.name||'Keep your pass private. Show it at check-in and meals.',
-    state.code?`<div class="stack"><strong>Private team code</strong><code>${E(state.code)}</code><div class="buttons"><button id="copy" class="secondary">Copy code</button><button id="open">Open team dashboard</button></div><p>Each member can sign in at this page with their registered email to download their own QR pass.</p></div>`:'');
+    state.code?`<div class="stack"><strong>Private team code</strong><code>${E(state.code)}</code><div class="buttons"><button id="copy" class="secondary">Copy code</button><button id="open">Team dashboard · Coming soon</button></div><p>Each member can sign in at this page with their registered email to download their own QR pass.</p></div>`:'');
    if(state.code){
     $('#copy').onclick=e=>busy(e.currentTarget,async()=>{await navigator.clipboard.writeText(state.code);status('Code copied.')});
-    $('#open').onclick=()=>{try{sessionStorage.setItem('genesis.team',state.code)}catch{}location.assign('/desk')};
+    $('#open').onclick=()=>{location.assign('/desk')};
    }
    passes();resetTest();return;
   }

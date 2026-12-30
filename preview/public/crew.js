@@ -33,15 +33,34 @@
   const category=({Faculty:filters[1],Technical:filters[2],'Media & creative':filters[3],'No group':''})[person.category]??person.category;
   return {...person,category};
  }).sort((a,b)=>Number(b.category===filters[1])-Number(a.category===filters[1]));
+ // Faculty have a dedicated tab. Ungrouped and core student organisers
+ // stay in All Crew even when they don't have a separate team filter.
+ function membersFor(group,people){
+  const members=people.filter(p=>group===filters[0]?p.category!==filters[1]:p.category===group);
+  if(group==='Operations'){
+   const lead=members.findIndex(p=>p.id==='sponsorship');
+   if(lead>0)members.unshift(...members.splice(lead,1));
+  }
+  return members;
+ }
  let category=filters[0],showAll=false,current=[],inSight=false,pinned='',scrollable=false,held=false;
  for(const name of filters)picker.add(new Option(name,name));
- picker.onchange=()=>{category=picker.value;selected='';showAll=false;renderCards()};
+ picker.onchange=()=>{if(picker.value===filters[0])directory=!!window.CrewCircle;category=picker.value;selected='';showAll=false;renderCards()};
  smallScreen.addEventListener('change',()=>renderCards());
  const initials=name=>name.replace(/^Dr\.\s*/i,'').split(/\s+/).filter(Boolean).slice(0,2).map(n=>n[0]).join('').toUpperCase();
  function card(p,index){
   const node=items('article','');node.className='member';
   node.dataset.hue=({[filters[1]]:4,[filters[2]]:1,[filters[3]]:3,Operations:2})[p.category]||0;
   node.dataset.person=p.id;
+  if(category===filters[0]){
+   const seat=current.findIndex(member=>member.id===p.id)+1;
+   const print=(seat-1)%18;
+   node.dataset.art=String(print%6);
+   node.dataset.series='abc'[Math.floor(print/6)];
+   node.style.setProperty('--print-x',['.42%','50%','99.58%'][print%3]);
+   node.style.setProperty('--print-y',print%6<3?'1%':'99%');
+   node.dataset.number='G • '+String(seat).padStart(2,'0');
+  }
   const engraving=items('div','');engraving.className='engraving';engraving.setAttribute('aria-hidden','true');
   const type=items('span',p.category);type.className='crew-tag';
   if(!p.category)type.classList.add('plain-stub');
@@ -139,26 +158,42 @@
  },{threshold:[0,.5]}).observe(roster);
  new MutationObserver(schedule).observe(page,{attributeFilter:['data-stop','class']});
  document.addEventListener('visibilitychange',schedule);
+ let directory=!!window.CrewCircle;
+ const strip=items('button','Card strip');strip.type='button';strip.hidden=true;strip.className='under';
+ grid.before(strip);
+ strip.onclick=()=>{directory=!directory;selected='';showAll=false;renderCards()};
  function renderCards(){
   if(!people)return;
+  window.CrewCircle?.stop?.();
   // Reflow (including phone rotation) can change the cycle length.
   const sameStrip=glide&&stripGroup===category;
   const progress=sameStrip&&started?(glide.currentTime%period)/period:null;
   const keepPaused=sameStrip&&held;
   glide?.cancel();glide=null;keyboard=false;
-  const cards=category===filters[0]?current:current.filter(p=>p.category===category);
+  const cards=membersFor(category,current);
   for(const b of groups.children)b.setAttribute('aria-pressed',String(category===b.textContent));
   const compact=smallScreen.matches;
   picker.value=category;picker.hidden=!current.length;
+  const department=category!==filters[0];
+  const circle=!!(!department&&directory&&!showAll&&!selected&&cards.length);
+  roster.classList.toggle('group-view',department);
+  roster.classList.toggle('circle-view',circle);
+  strip.hidden=department||reduce.matches||cards.length<2||showAll||!!selected||!window.CrewCircle;
+  strip.textContent=directory?'Card strip':'Crew circle';
+  if(circle){
+   roster.classList.remove('moving-strip','as-grid');roster.hidden=false;roster.scrollLeft=0;
+   grid.hidden=false;grid.textContent=compact?'View list':'View as grid';grid.setAttribute('aria-pressed','false');
+   state.textContent=cards.length+(cards.length===1?' organiser':' organisers');
+   window.CrewCircle(roll,cards,initials,src=>src);return;
+  }
   const row=items('div','');row.className='crew-row';row.append(...cards.map(card));roll.replaceChildren(row);
   const canGlide=!reduce.matches&&typeof Animation==='function'&&typeof KeyframeEffect==='function';
   const listMode=showAll||!!selected||!canGlide;
-  grid.hidden=cards.length<2||!canGlide;
+  grid.hidden=directory?!cards.length:cards.length<2||!canGlide;
   grid.setAttribute('aria-pressed',String(listMode));
-  grid.textContent=listMode?'View as strip':compact?'View list':'View as grid';
+  grid.textContent=listMode?(!department&&directory?'Crew circle':'View as strip'):compact?'View list':'View as grid';
   roster.classList.toggle('as-grid',listMode);
-  state.textContent=cards.length?cards.length+' of '+current.length+' roles':current.length?'No profiles in this group.':'Crew reveal coming soon.';
-  if(compact&&cards.length)state.textContent=cards.length+' '+(cards.length===1?'organiser':'organisers');
+  state.textContent=cards.length?(department?cards.length+' of '+current.length+' roles':cards.length+' organisers'):'Crew reveal coming soon.';
   roster.hidden=!cards.length;
   roster.classList.toggle('moving-strip',!listMode&&cards.length>1);
   roster.scrollLeft=0;
@@ -189,6 +224,7 @@
    seek(progress===null?-inset*period/cycle:progress*period);
   }else roster.classList.remove('moving-strip');
   hold(!!(keepPaused&&glide),pinned);
+  if(department)state.textContent=cards.length+' of '+current.length+' roles';
  }
 
  let lastWidth;
@@ -215,19 +251,29 @@
  function renderCrew(crew){
   const key=JSON.stringify(crew);if(key===people)return;
   const first=!people;people=key;current=profiles(crew);
-  if(!current.some(p=>p.category===category))category=filters[0];
-  if(!current.some(p=>p.id===selected))selected='';
+  
+  const target=current.find(p=>p.id===selected);
+  if(!target)selected='';
+  else category=target.category===filters[1]?filters[1]:filters[0];
   groups.replaceChildren();groups.hidden=!crew.length;
+  function populated(group){return membersFor(group,current).length>0}
+  if(!populated(category))category=filters.find(populated)||filters[0];
+  for(const opt of picker.options)opt.disabled=opt.hidden=!populated(opt.value);
   for(const [index,group] of filters.entries()){
+   if(!populated(group))continue;
    const b=items('button','');b.append(sign(index),items('span',group));b.setAttribute('aria-controls','roster');
-   b.onclick=()=>{category=group;selected='';showAll=false;renderCards()};groups.append(b);
+   b.onclick=()=>{if(group===filters[0])directory=!!window.CrewCircle;category=group;selected='';showAll=false;renderCards()};groups.append(b);
   }
   renderCards();lastWidth=roster.clientWidth;window.dispatchEvent(new Event('resize'));
-  if(first&&location.hash==='#crew'){
+  // The roster has a different height once profiles and fonts are ready.
+  // Re-align links below it, unless a visitor has already started navigating.
+  const anchor=location.hash;
+  if(first&&['#crew','#partners','#enquiry','#faq','#registration','#contact','#support'].includes(anchor)){
+   const before=scrollY;
    document.fonts.ready.then(()=>{
-    if(location.hash!=='#crew')return;
-    if(selected)el('#roll .chosen')?.scrollIntoView({block:'center',behavior:'instant'});
-    else window.scrollTo({top:el('#crew').offsetTop,behavior:'instant'});
+    if(location.hash!==anchor||Math.abs(scrollY-before)>innerHeight*.92&&before>0)return;
+    if(anchor==='#crew'&&selected&&el('#roll .chosen'))el('#roll .chosen').scrollIntoView({block:'center',behavior:'instant'});
+    else el(anchor)?.scrollIntoView({block:'start',behavior:'instant'});
    });
   }
  }
@@ -239,9 +285,9 @@
    const {crew,cap,left,notices,schedule}=await sampleDesk.request('home');
    if(n!==version)return;
    HomeClock.sync(schedule,0);
-   label('[data-cap]',left===0?'All '+cap+' spots filled':left+' of '+cap+' team spots left');
-   label('#rail-left',String(left));
-   label('#capacity-label',left===0?'All spots filled':left===1?'Team spot left':'Team spots left');
+   label('[data-cap]',left===0?'All '+cap+' spots filled':'LIMITED spots');
+   label('#rail-left',left>0?'LIMITED':'FULL');
+   label('#capacity-label',left>0?'spots':'spots filled');
    capacity(left>0);
    el('.rail-spots').classList.toggle('full',left<=0);
    bulletins(notices);renderCrew(crew);

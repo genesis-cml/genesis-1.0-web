@@ -28,26 +28,32 @@ function positionMark(){
   layer.style.setProperty('--halfway',pose(midX,midY,start.width*.62));
  }
 }
-// The daytime background is an empty platform until the first composed frame.
+// The station background is an empty platform until the first composed frame.
 const platformPainted=new Promise(resolve=>document.addEventListener('platformpainted',resolve,{once:true}));
 let travelling=false;
 async function travel(){
  if(!opening||travelling)return;
  travelling=true;
  clearTimeout(resetIntro);
- if(root.dataset.theme==='light'&&scrollY<innerHeight){
+ if(scrollY<innerHeight){
   // A failed image must never block navigation.
   await Promise.race([platformPainted,new Promise(resolve=>setTimeout(resolve,1800))]);
   if(!opening)return;
  }
  positionMark();
+ if(scrollY<innerHeight&&!low.matches){
+  root.classList.add('writing');
+  // Header docking ends at 1.6 s. The last stroke crosses the links at 2.18 s.
+  const release=()=>root.classList.remove('writing');
+  setTimeout(release,2240);
+ }
  root.classList.add('docking');
  resetIntro=setTimeout(finishIntro,1950);
 }
 function startIntro(){
  if(low.matches||still){finishIntro();return}
  opening=true;
- q('#intro').addEventListener('click',finishIntro,{once:true});
+ q('#intro').addEventListener('click',()=>{root.classList.remove('writing');finishIntro()},{once:true});
  positionMark();
  addEventListener('resize',positionMark);
  [header,main,q('.journey-bar'),q('.skip')].forEach(el=>el.inert=true);
@@ -68,12 +74,14 @@ function finishIntro(){
 }
 logo.addEventListener('animationend',e=>{if(e.animationName==='arrive-at-header')finishIntro()});
 function menuState(on,focus=false){
+ if(header.classList.contains('open')===on)return;
  header.classList.toggle('open',on);
  menu.setAttribute('aria-expanded',on);
  menu.setAttribute('aria-label',on?'Close menu':'Open menu');
- if(on)nav.querySelector('a').focus();
- else if(focus)menu.focus();
+ if(on)nav.querySelector('a').focus({preventScroll:true});
+ else if(focus)menu.focus({preventScroll:true});
 }
+matchMedia('(max-width:1060px)').addEventListener('change',()=>menuState(false));
 menu.onclick=()=>menuState(!header.classList.contains('open'),true);
 document.addEventListener('keydown',e=>{
  if(opening&&['ArrowDown','ArrowUp','PageDown','PageUp','Home','End'].includes(e.key))finishIntro();
@@ -98,8 +106,8 @@ document.addEventListener('click',e=>{
  }
  to.focus({preventScroll:true});
  if(to===form){form.elements.namedItem("name").focus({preventScroll:true});if(form.getBoundingClientRect().bottom>innerHeight-65)form.scrollIntoView({block:"start",behavior:still?"instant":"smooth"});return}
- const d=Math.abs(to.getBoundingClientRect().top);
- window.scrollTo({top:to.offsetTop,behavior:still||d>innerHeight*1.8?'instant':'smooth'});
+ const offset=to.getBoundingClientRect().top-(['sponsors','hosts','support'].includes(to.id)?header.offsetHeight:0);
+ visitStop(scrollY+offset);
 });
 const form=q('#enquiry'), draft=q('#draft');
 form.addEventListener('input',e=>{e.target.setCustomValidity('');draft.textContent='Review your draft before sending.'});
@@ -130,7 +138,6 @@ const tracks=qa('.tracks button'),panes=qa('[role=tabpanel]'),topics=['software'
 const domainSelect=q('#application select');
 function choose(n,focus=false,remember=false){
  root.dataset.domain=topics[n];
- for(const device of qa('.domain-device'))DomainArt.set(device,topics[n]);
  for(const [i,b] of tracks.entries()){
   b.setAttribute('aria-selected',i===n);b.tabIndex=i===n?0:-1;
   panes[i].hidden=n!==i;
@@ -154,16 +161,40 @@ tracks.forEach((b,i)=>{
  }
 });
 choose(0);
-let ticket=0;
-function cancelTrip(){cancelAnimationFrame(ticket);ticket=0}
+let ticket=0,cut=null;
+// Keep the train ride between adjacent stops. For a long jump, dissolve
+// directly into the destination without flashing the intervening artwork.
+function visitStop(address){
+ const far=Math.abs(address-scrollY)>innerHeight*1.8;
+ if(still||!far||document.hidden||!document.startViewTransition){
+  window.scrollTo({top:address,behavior:still||far?'instant':'smooth'});return;
+ }
+ root.classList.add('changing-stop');
+ const trip=document.startViewTransition(()=>{
+  if(cut!==trip)return;
+  window.scrollTo({top:address,behavior:'instant'});
+  scrollYNow=scrollY;velocity=0;
+  updateChapters(scrollYNow);journey(scrollYNow);
+  document.dispatchEvent(new Event('stoparrived'));
+ });
+ cut=trip;
+ trip.finished.finally(()=>{
+  if(cut===trip){cut=null;root.classList.remove('changing-stop')}
+ });
+}
+function cancelTrip(){
+ cancelAnimationFrame(ticket);ticket=0;
+ if(cut){cut.skipTransition();cut=null;root.classList.remove('changing-stop')}
+}
 function rideTo(el,duration){
- const initial=scrollY;let start;
+ const initial=scrollY,destination=el.offsetTop;let start;
  
  function travel(t){
   start??=t;
   const p=bound((t-start)/duration,0,1);
-  const cruise=.6*p+.4*p*p*(3-2*p);
-  const top=initial+(el.offsetTop-initial)*cruise;
+  // Accelerate and brake over the first and last fifth, with a steady middle.
+  const cruise=p<.2?p*p/.32:p>.8?1-(1-p)*(1-p)/.32:(p-.1)/.8;
+  const top=initial+(destination-initial)*cruise;
   window.scrollTo({top,behavior:"instant"});
   if(p<1){ticket=requestAnimationFrame(travel)}
   else{el.focus({preventScroll:true});ticket=0}
@@ -177,7 +208,12 @@ window.addEventListener('keydown',e=>{
 });
 let w,h,lastTime=0,scrollYNow=scrollY,frame,dirty=true,hot=-1,velocity=0,depth=0;
 let sx=0,sy=0,vx=0,vy=0,tx=0,ty=0,drift=false;
+const inkPanel=q('#sumi'),hostPanel=q('#hosts');
+let hostStart=0,hostEnd=0;
+let inkHeight=1,inkSpace=0,inkTop=0;
+let sectionEnds=[],wrapBounds=[],maxScroll=1;
 let seat,stops=[],boardingTop=0,boardingEnd=0,openingTop=0,openingEnd=0,prizeTop=0,prizeBottom=0;
+new MutationObserver(()=>layout()).observe(root,{attributeFilter:['data-theme']});
 function layout(){
  w=cam.clientWidth;h=cam.clientHeight;
  const phone=mobile.matches,ratio=1672/941;
@@ -189,25 +225,60 @@ function layout(){
   if(view===world){width=w;height=phone?Math.max(215,h*.37):h;top=0;x=0}
   if(phone&&view===platform){
    height=Math.max(w/ratio,Math.min(h*.592,(h-74)*.76));width=height*ratio;
-   x=bound(w*.61-width*.795,w-width,0);
+   x=bound(w*.53-width*.756,w-width,0);
    top=-height*.036;
   }
   // Protect a fixed text column plus camera bleed at every aspect ratio.
-  // Both projection models stop before their leading edge reaches that line.
+  // Both palettes stop before their leading edge reaches that line.
   if(view===platform&&!phone){
-   x=bound(w*.823-width*.834,w-width,0);
+   x=bound(Math.min(w*.752-width*.74,w*.933-width*.848),w-width,0);
    // Keep the platform under the traveller and preserve a strip of sky on wide monitors.
    if(w/h>1.82) top=(h-height)*.74;
-   const railLimit=(Math.max(.515*w,Math.min(435,w*.60))-x)*1672/width;
-   view.dataset.stop=String(bound(Math.min((1492-railLimit)/307,1+((1608-railLimit)/422-1)/.74),1.12,1.89));
+  }
+  if(view===platform){
+   const scale=width/1672;
+   root.style.setProperty('--cab-left',x+scale*(phone?1098:1056)+'px');
+   root.style.setProperty('--cab-top',top+scale*424+'px');
+   root.style.setProperty('--cab-width',scale*(phone?280:324)+'px');
+   root.style.setProperty('--cab-height',scale*257+'px');
+  }
+  if(view===arrival){
+   // Keep the wheels clear of the registration form at every aspect ratio.
+   const stacked=phone||w<=800;
+   height=Math.max(w/ratio,h*(stacked?.545:1.105));width=height*ratio;
+   top=(stacked?.397:.813)*h-height*.744;
+   x=bound(w*(stacked?.68:.84)-width*.838,w-width,0);
   }
   if(view===rider)seat={x,top,width,height};
+  if(view===midnight&&phone){
+   cam.style.setProperty('--crew-offset',x+'px '+top+'px');
+   cam.style.setProperty('--crew-size',width+'px '+height+'px');
+  }
   Object.assign(view.style,{width:width+'px',height:height+'px',top:top+'px',left:x+'px'});
  }
+ measureStops();
+}
+// Opening an answer changes the document height, not the size of the
+// stage. Keep those reads separate from camera sizing and image crops.
+function measureStops(){
+ const phone=mobile.matches;
+ hostStart=hostPanel.offsetTop-header.offsetHeight;
+ hostEnd=hostPanel.offsetTop+hostPanel.offsetHeight;
  stops=sections.map(el=>el.offsetTop);
+ sectionEnds=sections.map((el,i)=>stops[i]+el.offsetHeight);
+ wrapBounds=sections.map(el=>{
+  const rect=el.querySelector('.wrap').getBoundingClientRect();
+  return {top:rect.top+scrollY,bottom:rect.bottom+scrollY};
+ });
+ maxScroll=Math.max(1,document.documentElement.scrollHeight-h);
+ if(phone){
+  inkHeight=Math.max(1,inkPanel.offsetHeight);
+  inkTop=inkPanel.offsetTop-inkHeight*.5;
+  inkSpace=Math.max(0,wrapBounds[1].top-stops[1]-inkTop-inkHeight-30);
+ }
  // Leave the action usable when a browser centers it for keyboard or touch access.
  const readableUntil=section=>section.querySelector('.actions').getBoundingClientRect().bottom+scrollY-h*.5;
- boardingTop=Math.max(0,boarding.offsetTop-h,readableUntil(sections[0]));
+ boardingTop=Math.max(0,boarding.offsetTop-h*.76,readableUntil(sections[0]));
  boardingEnd=about.offsetTop;
  openingTop=Math.max(about.offsetTop,crossing.offsetTop-h,readableUntil(about));
  openingEnd=domains.offsetTop;
@@ -219,7 +290,7 @@ function range(a,b,t){
  const f=bound((t-a)/(b-a),0,1);return f*f*(3-2*f)
 }
 function alpha(el,amount){
- const a=amount.toFixed(4); if(el.style.opacity!==a)el.style.opacity=a;
+ const a=String(+amount.toFixed(4)); if(el.style.opacity!==a)el.style.opacity=a;
 }
 function journey(y){
  let board=bound((y-boardingTop)/Math.max(1,boardingEnd-boardingTop),0,1);
@@ -231,7 +302,7 @@ function journey(y){
   near=Number(y+h*.5>=stops[4]);morning=Number(y+h*.5>=stops[sections.length-2]);
  }
  // Establish the interior before the transparent leaves separate.
- const arriving=range(.07,.27,board);
+ const arriving=range(.085,.235,board);
  const doors=.018*range(.34,.41,board)+.982*range(.41,.81,board);
  const onBoard=board>.07&&board<.94;
  entry.style.display=onBoard?'block':'none';
@@ -240,12 +311,16 @@ function journey(y){
   carriage.style.transform='scale('+(1+.045*arriving+.87*range(.62,.95,board))+')';
  }
  // Move the transfer ticket into focus while the cabin changes behind it.
- const lift=range(.045,.36,open),away=range(.60,.94,open);
+ const phone=mobile.matches&&!still;
+ // Phones have room for one focal point. Let the ticket settle, then
+ // clear the full ticket before dropping the cloth over the window.
+ const lift=phone?range(.025,.265,open):range(.045,.36,open);
+ const away=phone?range(.53,.72,open):range(.60,.94,open);
  const show=lift*(1-away);
- transfer.hidden=show===0;
+ if(transfer.hidden!==(show===0)) transfer.hidden=show===0;
  if(show>0){
   alpha(transfer,show);
-  const delta=open-.48;
+  const delta=open-(phone?.40:.48);
   pass.style.transform='perspective(1050px) translate3d('+(-delta*7)+'%,'+
    (58*(1-lift)-65*away-delta*33)+'%,0) rotateX('+((1-lift)*18-away*10)+
    'deg) rotateZ('+(-3+delta*18)+'deg) scale('+(.85+show*.15)+')';
@@ -260,9 +335,9 @@ function journey(y){
  alpha(table,panorama);
  alpha(world,art);
  alpha(vista,prizes);
- if(art>.01)DomainArt.schedule();
  alpha(midnight,near);
  alpha(arrival,morning);
+ window.Scenery?.seek(y,stops,h,still,board,prizes,y>=hostStart&&y+h<=hostEnd+1);
  platform.style.transform='scale('+(1+.15*arriving)+')';
  platform.style.transformOrigin='78% 54%';
  // The passenger view starts behind the two transparent panes and
@@ -277,14 +352,35 @@ function journey(y){
  table.style.transform='scale('+(1+.065*(1-range(.5,.95,open)))+')';
  table.style.transformOrigin='65% 40%';
  world.style.setProperty('--focus',art.toFixed(3));
- const passage=range(.012,.22,board)*(1-range(.79,.98,board));
+ const passage=range(.012,.17,board)*(1-range(.79,.98,board));
  const passage2=range(.025,.25,open)*(1-range(.695,.97,open));
  const fade=Math.max(passage,passage2);
  tint.style.opacity=1-fade;
- for(const el of [sections[0],about,domains]){
-  alpha(el,1-fade);
-  el.style.pointerEvents=fade>.8?'none':'';
- }
+ // About can enter the viewport before boarding starts on short displays.
+ // Keep the whole page behind the doors until their leaves separate.
+ // Let the painting linger just under the header as the first swipe ends.
+ // Use only the space above the presenter credits, including on short phones.
+ if(phone){
+  const shift=bound(y-boardingEnd+68-inkTop,0,inkSpace+inkHeight*.31);
+  const scale=1-Math.max(0,shift-inkSpace)/inkHeight;
+  inkPanel.style.transform='translateY('+shift.toFixed(2)+'px) scale('+scale.toFixed(4)+')';
+ }else if(inkPanel.style.transform)inkPanel.style.transform='';
+ const page=still?1:(phone?range(.708,.865,board):range(.79,.98,board))*(1-range(.025,.25,open));
+ alpha(about,page);
+ about.style.pointerEvents=page<.2?'none':'';
+ // A little hysteresis protects the brush stroke from mobile toolbar reflow.
+ const inkAt=phone?(about.hasAttribute('data-ink-ready')?.72:.765):.94;
+ about.toggleAttribute('data-ink-ready',board>=inkAt&&open<.25);
+ alpha(sections[0],1-fade);
+ sections[0].style.pointerEvents=fade>.8?'none':'';
+ // The native hash offset lands just short of openingEnd on small screens.
+ const domainPage=phone?range(.695,.86,open):1-fade;
+ alpha(domains,domainPage);
+ domains.style.pointerEvents=domainPage<.2?'none':'';
+ const curtains=phone?range(.725,.885,open):1;
+ const entryValue=curtains.toFixed(4);
+ if(domains.style.getPropertyValue('--curtain-entry')!==entryValue)domains.style.setProperty('--curtain-entry',entryValue);
+ domains.toggleAttribute('data-await-ticket',phone&&curtains===0);
  let index=0;while(index<stops.length-1&&y>=stops[index+1]-1)index++;
  const f=index===stops.length-1?0:bound((y-stops[index])/(stops[index+1]-stops[index]),0,1);
  const v=(index+f)/(stops.length-1)*100;
@@ -295,7 +391,7 @@ function updateChapters(y){
  let nearest=0,dim=0,dist=1e7;
  const centre=y+h*.5;
  for(const [i,sec] of sections.entries()){
-  const top=sec.offsetTop,bt=top+sec.offsetHeight;
+  const top=stops[i],bt=sectionEnds[i];
   const gap=Math.max(top-centre,centre-bt,0);
   if(gap<dist){nearest=i;dist=gap}
   const strength=bound(Math.min((bt-centre)/(h*.86)+.5,(centre-top)/(h*.86)+.5),0,1);
@@ -314,11 +410,11 @@ function updateChapters(y){
  }
  header.classList.toggle('shade',y>32);
  root.classList.toggle('beyond-platform',y>h*.085);
- const last=sections[nearest].querySelector('.wrap').getBoundingClientRect();
- const blocked=last.bottom>h-76 && last.top<h-16;
+ const last=wrapBounds[nearest];
+ const blocked=last.bottom-y>h-76 && last.top-y<h-16;
  q('.journey-bar').classList.toggle('covered',blocked && nearest!==0);
- root.style.setProperty('--dim',Math.min(.62,dim).toFixed(3));
- header.style.setProperty('--progress',bound(y/Math.max(1,document.documentElement.scrollHeight-h),0,1));
+ tint.style.setProperty('--dim',Math.min(.62,dim).toFixed(3));
+ header.style.setProperty('--progress',bound(y/maxScroll,0,1));
 }
 function request(){if(!frame&&!document.hidden)frame=requestAnimationFrame(paint)}
 function paint(t){
@@ -367,6 +463,6 @@ function mode(){
 }
 low.addEventListener('change',()=>{still=low.matches;mode();layout()});
 document.fonts.ready.then(layout);
-new ResizeObserver(layout).observe(main);
+new ResizeObserver(measureStops).observe(main);
 layout();mode();
 if(root.classList.contains('opening'))startIntro();

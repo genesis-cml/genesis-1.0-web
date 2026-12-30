@@ -31,22 +31,56 @@ const sampleDesk=(()=>{
  const previewCrew=[
   ...faculty.map(person=>({...person,category:'Faculty'})),
   {id:'president',name:'Ajay Gowda H',role:'Convener',category:'No group'},
-  {id:'tech-head',name:'Varshith',role:'Technical Head',category:'Technical'},
-  {id:'tech-development',name:'Vikas',role:'Technical Co-Head',category:'Technical'},
-  {id:'tech-operations',name:'Vinnavan',role:'Technical Co-Head',category:'Technical'},
-  {id:'marketing-food',name:'Shashank',role:'Marketing & Food Head',category:'Operations'},
-  {id:'hospitality',name:'Prajna Tantry',role:'Hospitality Head',category:'Operations'},
-  {id:'discipline',name:'Vishwas',role:'Discipline Head',category:'Operations'},
-  {id:'media-head',name:'Vinay',role:'Media Head',category:'Media & creative'},
+  {id:'tech-head',name:'Varshith C',role:'Technical Head',category:'Technical'},
+  {id:'tech-development',name:'Nitin J',role:'Technical Co-Head',category:'Technical'},
+  {id:'tech-operations',name:'Vinnavan Newton',role:'Technical Co-Head',category:'Technical'},
+  {id:'marketing-food',name:'Shashank B',role:'Marketing & Food Head',category:'Operations'},
+  {id:'hospitality',name:'Prajna L Tantry',role:'Hospitality Head',category:'Operations'},
+  {id:'discipline',name:'Vishwas J',role:'Discipline Head',category:'Operations'},
+  {id:'media-head',name:'Vinay G',role:'Media Head',category:'Media & creative'},
   {id:'photo-video',name:'Pavan K',role:'Media Co-Head',speciality:'Photography & Videography',category:'Media & creative'},
   {id:'social-content',name:'Hemanth Kumar',role:'Media Co-Head',speciality:'Social Media & Content',category:'Media & creative'},
-  {id:'creative',name:'Aneesh',role:'Creative Head',category:'Media & creative'},
-  {id:'culturals',name:'Sinchana Talwar',role:'Culturals Head',category:'Media & creative'},
-  {id:'registration',name:'Vikas',role:'Registration Head',category:'Operations'},
-  {id:'logistics',name:'Harsha',role:'Logistics Head',category:'Operations'},
-  {id:'sponsorship',name:'Jayanth',role:'Sponsorship Head',category:'Core team'}
+  {id:'creative',name:'Anish P',role:'Creative Head',category:'Media & creative'},
+  {id:'culturals',name:'Sinchana B Talwar',role:'Culturals Head',category:'Media & creative'},
+  {id:'registration',name:'Vikas G',role:'Registration Head',category:'Operations'},
+  {id:'logistics',name:'Harsha B P',role:'Logistics Head',category:'Operations'},
+  {id:'sponsorship',name:'Jayanth D',role:'Sponsorship Head',category:'Operations'}
  ];
 
+ // Apply the roster revision to existing browser previews as well as new ones.
+ // Only match the old defaults. Staff edits and unrelated stored files survive.
+ const previousNames={
+ "tech-head": "Varshith",
+ "tech-development": "Vikas",
+ "tech-operations": "Vinnavan",
+ "marketing-food": "Shashank",
+ "hospitality": "Prajna Tantry",
+ "discipline": "Vishwas",
+ "media-head": "Vinay",
+ "creative": "Aneesh",
+ "culturals": "Sinchana Talwar",
+ "registration": "Vikas",
+ "logistics": "Harsha"
+};
+ function updateNames(state){
+  if(state.crewRevision===3)return;
+  for(const person of state.crew){
+   const id=person.id;
+   if(id==='sponsorship'&&['Jayanth','Jayanth D'].includes(person.name)){
+    person.name='Jayanth D';
+    if(person.category==='Core team')person.category='Operations';
+   }
+   if(person.name!==previousNames[id]&&!(id==='tech-development'&&person.name==='Vikas G'))continue;
+   const current=previewCrew.find(p=>p.id===id);
+   if(!current)continue;
+   if(id==='tech-development'&&person.photo){
+    state.formerTechnicalPortrait={photo:person.photo,photoId:person.photoId};
+    delete person.photo;delete person.photoId;
+   }
+   person.name=current.name;
+  }
+  state.crewRevision=3;
+ }
  function initial(){
   const now=Date.now();
   const teams=[
@@ -59,7 +93,7 @@ const sampleDesk=(()=>{
   Object.assign(teams[0],{brief:'Design a campus lost-and-found service. Help students report a missing item, find likely matches and arrange a safe handover.',
    released:now-600000,uploads:true,stage:'Round 1',deadline:now+86400000});
   const people=['Sara Roy','Dev Raj','Isha Shah'].map(name=>({name,email:name.split(' ')[0].toLowerCase()+'@vector.test',college:'Example Institute'}));
-  return {revision:0,teams,crew:previewCrew.map(p=>({...p,active:true})),
+  return {revision:0,crewRevision:3,teams,crew:previewCrew.map(p=>({...p,active:true})),
    schedule:{startDate:'2027-03-13',endDate:'2027-03-14',startTime:null,crewLive:true},
    notices:[{id:'news-1',message:'Team registration · 80 teams in total',active:true,updated:now},
     {id:'news-2',message:'Problem statements will be revealed on campus',active:true,updated:now},
@@ -122,6 +156,7 @@ const sampleDesk=(()=>{
    read.onsuccess=()=>{
     try{
      const state=op==='resetPreview'?initial():read.result;
+     updateNames(state);
      result=handle(state,files,op,p);
      if(write){state.revision++;events.put(state,'current')}
     }catch(e){problem=e;tx.abort()}

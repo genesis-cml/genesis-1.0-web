@@ -30,7 +30,7 @@ try{
    assert.doesNotMatch(source,/mode\.js|register-compact|\?preview=|\?mode=demo/);
    if(name==='index.html'){
     assert.match(source,/id="register-button"/);
-    assert.match(source,/aria-label="Team dashboard"/);
+    assert.match(source,/aria-label="Team dashboard coming soon"/);
    }
    const scripts=[];
    for(const [,attrs,inline] of source.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)){
@@ -43,7 +43,7 @@ try{
   }
   // Encode a pass, then feed its pixel grid to the bundled scanner decoder.
   const origin='https://example.test',token='de00'+'1'.repeat(28);
-  const parts=await Promise.all(['qr.js','passes.js','reader.js','scan.js'].map(read));
+  const parts=await Promise.all([read('qr.js'),read('passes.js'),readFile(new URL('../backstage/reader.js',import.meta.url),'utf8'),readFile(new URL('./backstage/scan.js',import.meta.url),'utf8')]);
   const code=parts[0]+'\n'+parts[1]+'\n'+parts[2]+'\n'+parts[3].slice(parts[3].indexOf('function parsePass'),parts[3].indexOf('function stopCamera'));
   const {svgFor,jsQR,parsePass}=runInNewContext(code+'\n;({svgFor,jsQR,parsePass})',{location:{origin},URL});
   const svg=svgFor(token);

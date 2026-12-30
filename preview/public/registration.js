@@ -1,6 +1,6 @@
 'use strict';
 drawTheme();
-$('#entry-scene').innerHTML=railway();
+
 const steps=['Team','Members','College IDs','Payment'];
 const draft={name:'',domain:'',size:2,members:[],files:[]};
 try{draft.domain=new URLSearchParams(location.search).get('domain')||sessionStorage.getItem('genesis.preview.domain')||''}catch{}
@@ -45,7 +45,7 @@ function form(inner,label,back,submit){
 function teamStep(){
  render(0,'Team details','Choose a name and one domain for your team.',demoNote);
  if(!reg.left){
-  render(0,'All team spots are filled','An organiser can free a spot in the organiser desk.',demoNote+'<a href="/access/organiser?view=teams">Manage teams</a>');
+  render(0,'All team spots are filled','Contact the registration head about availability.',demoNote+'<a href="/#support">Contact support</a>');
   switcher();return;
  }
  form(`<label>Team name<input required maxlength="80" name="team" value="${E(draft.name)}" placeholder="Enter your team name" autocomplete="off"></label>
@@ -181,17 +181,17 @@ async function refresh(auto=false){
   if(state.stage==='payment')return paymentStep();
   if(state.stage==='confirmed'){
    render(4,'Team confirmed',state.name+' · '+state.domain,
-    `<div class="stack"><strong>Team code</strong><code>${E(state.code)}</code><div class="buttons"><button id="copy" class="secondary">Copy code</button><button id="open">Open team dashboard</button></div><p>These passes work with the scanner in this browser only.</p></div>`);
+    `<div class="stack"><strong>Team code</strong><code>${E(state.code)}</code><div class="buttons"><button id="copy" class="secondary">Copy code</button><button id="open">Team dashboard · Coming soon</button></div><p>These sample passes are stored in this browser only.</p></div>`);
    $('#copy').onclick=e=>busy(e.currentTarget,async()=>{
     try{await navigator.clipboard.writeText(state.code);status('Code copied.')}
     catch{status('Select the code above to copy it manually.')}
    });
-   $('#open').onclick=()=>location.assign('/desk?team='+encodeURIComponent(state.teamId));
+   $('#open').onclick=()=>location.assign('/desk');
    passes();
   }else{
    render(4,'Awaiting verification',state.name+' · '+state.domain,
-    `<div class="stack"><p class="callout">Request saved in this browser. Review and approve it in the organiser desk to issue a team code and QR passes.</p>
-     <a class="button" href="/access/organiser?review=${E(state.id)}" target="_blank" rel="noopener">Review as organiser</a>
+    `<div class="stack"><p class="callout">Request saved in this browser. No payment was taken. The team code and QR passes appear here after approval.</p>
+     <a class="button" href="/#support">Contact registration support</a>
      <button id="check" class="secondary">Check status</button></div>`);
    $('#check').onclick=e=>busy(e.currentTarget,()=>refresh());
   }

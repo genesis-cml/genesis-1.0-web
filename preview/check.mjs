@@ -6,7 +6,7 @@ import {Script} from 'node:vm';
 const dir=new URL('../dist/',import.meta.url);
 const paths=await readdir(dir,{recursive:true});
 assert.deepEqual(paths.filter(x=>x.endsWith('.html')).sort(),
- ['access/night-shift.html','access/organiser.html','desk.html','index.html','register.html']);
+ ['desk.html','index.html','register.html']);
 for(const name of paths){
  if(name==='access')continue;
  assert.match(name,/\.(html|js|css|webp|svg|woff|txt)$/);

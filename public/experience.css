@@ -47,7 +47,7 @@ header .brand i{position:relative;background-image:none}
  47%{transform:var(--halfway);animation-timing-function:cubic-bezier(.26,.42,.35,1)}
  96%,100%{transform:var(--land)}
 }
-@keyframes scene-reveal{0%,37%{background-color:var(--intro-bg)}95%,100%{background-color:transparent}}
+@keyframes scene-reveal{from{opacity:1}30%,100%{opacity:0}}
 @keyframes nav-reveal{0%,78%{opacity:0}100%{opacity:1}}
 
 /* Fixed card geometry avoids resting on partial profiles. Native scrolling stays enabled. */

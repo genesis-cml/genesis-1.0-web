@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="560" viewBox="0 0 1440 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+      <defs>
+        
+        <filter id="wc" x="-2%" y="-2%" width="104%" height="104%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.018 0.03" numOctaves="3" seed="7" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G" result="d" />
+          <feGaussianBlur in="d" stdDeviation="0.7" />
+        </filter>
+        <linearGradient id="near" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#51222a" stop-opacity=".82" />
+          <stop offset=".5" stop-color="#51222a" stop-opacity=".34" />
+          <stop offset=".86" stop-color="#f8ede1" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#51222a" stop-opacity=".3" />
+          <stop offset="1" stop-color="#E9A6B3" stop-opacity=".18" />
+        </linearGradient>
+      </defs>
+      <g filter="url(#wc)">
+        
+        <path
+          fill="url(#far)"
+          d="M-100 330 L0 330 C150 325 300 340 450 320 C560 305 640 280 700 230 C740 195 770 130 800 100 Q830 88 860 100 C890 130 920 195 960 230 C1020 280 1100 305 1200 315 C1300 325 1380 310 1440 300 L1540 300 L1540 560 L-100 560 Z"
+        />
+        <path fill="#FDFDFC" opacity=".85" d="M771 140 L800 100 Q830 88 859 100 L889 140 L872 128 L851 149 L831 126 L809 150 L790 128 Z" />
+        
+        <path
+          fill="#51222a"
+          opacity=".26"
+          d="M-100 400 L0 400 C100 360 180 330 280 340 C380 350 430 300 520 290 C620 280 700 360 800 370 C920 380 980 320 1080 310 C1180 300 1260 340 1440 330 L1540 330 L1540 560 L-100 560 Z"
+        />
+        
+        
+        <path
+          fill="#51222a"
+          opacity=".46"
+          d="M-100 430 L0 430 C120 400 200 380 300 395 C380 408 440 440 540 430 C660 418 720 380 840 390 C960 400 1020 450 1140 440 C1260 430 1340 400 1440 410 L1540 410 L1540 560 L-100 560 Z"
+        />
+        
+        <path
+          fill="url(#near)"
+          d="M-100 480 L0 480 C140 450 260 430 380 450 C500 470 560 500 700 490 C840 480 900 450 1040 455 C1180 460 1300 490 1440 470 L1540 470 L1540 562 L-100 562 Z"
+        />
+      </g>
+      
+      
+    </svg>

@@ -356,15 +356,9 @@ html[data-theme=light][data-domain=intelligence]{--metal:#663598;--pcb:#f8f6ff}
 html[data-theme=light][data-domain=security]{--metal:#02644f;--pcb:#f1faf8}
 #domains{--signal:var(--metal);--gold:var(--metal)}
 #world{background:transparent}
-#world .domain-device{
- position:absolute;top:50%;left:71%;transform:translate(-50%,-50%);width:min(78vw,127svh);
- aspect-ratio:3/2;mask-image:radial-gradient(ellipse,#000 45%,transparent 72%)
-}
-#world .domain-device{translate:0 calc((1 - var(--focus,1))*22px)}
 #domains .wrap [role=tabpanel] p{line-height:1.55;max-width:min(42ch,43vw)}
 @media(max-width:680px),(max-aspect-ratio:4/5){
  #world{mask-image:none}
- #world .domain-device{top:calc(50% + 27px);left:50%;width:min(106vw,54svh)}
  html body main #domains .wrap:before{inset:-64px calc((100% - 102vw)/2) -45px;background:linear-gradient(180deg,transparent,var(--pcb) 11%,var(--base) 93%)}
  html[data-stop=domains] body .landscape .tint{background:none}
  html body main #domains{min-height:0;padding:calc(max(37svh,215px) + 20px) 0 35px}
@@ -408,9 +402,6 @@ html[data-theme] body .landscape #world:before{
  background:radial-gradient(ellipse 48% 63% at 71% 51%,rgb(var(--veil) / .95),rgb(var(--veil) / .74) 37%,transparent 85%),
  linear-gradient(90deg,rgb(var(--veil) / .78),rgb(var(--veil) / .55) 42%,rgb(var(--veil) / .1) 84%);
 }
-html[data-theme] body .landscape #world .domain-device{
- width:min(71vw,117svh);top:51%;left:71%;mask-image:radial-gradient(ellipse,#000 35%,transparent 70%)
-}
 html[data-theme] body .landscape #prize-vista{position:absolute;inset:0;opacity:0}
 #prize-vista img{width:100%;height:100%;object-fit:cover;object-position:68% 52%}
 #prize-vista:after{
@@ -451,7 +442,6 @@ html[data-theme] body main #domains .wrap [role=tabpanel] p{color:var(--strong)}
  html[data-theme] body main #crew #crew-picker{background-color:var(--slip);backdrop-filter:blur(12px)}
  html[data-theme] body main #crew #crew-picker option{background:var(--base)}
  html[data-theme] body .landscape #world:before{background:radial-gradient(ellipse at 50% 55%,rgb(var(--veil) / .92) 12%,rgb(var(--veil) / .64) 47%,transparent 92%)}
- html[data-theme] body .landscape #world .domain-device{top:calc(50% + 26px);left:50%;width:min(106vw,53svh)}
  html[data-theme]:is([data-stop=timeline],[data-stop=guidelines],[data-stop=jury],[data-stop=crew],[data-stop=partners],[data-stop=faq],[data-stop=registration]) body .landscape .tint{
   background:linear-gradient(160deg,rgb(var(--veil) / .8),rgb(var(--veil) / .68) 40%,rgb(var(--veil) / .86) 81%)
  }
@@ -583,22 +573,23 @@ html[data-theme] body header .bar a.compact:is(:hover,:focus-visible){
  html[data-theme] body header .bar a.compact .short{font-size:.86rem}
 }
 
-/* Frosted forms with the same perforation and action strip as the pass. */
+/* Plum lacquer with copper rim and a warm paper counterpart. */
 html[data-theme] body main :is(#registration .wrap .signup,#partners #enquiry){
- --field:#100e1bb5;--keyline:#decee84a;--ghost:#beb4c9;
+ --field:#21141b;--keyline:#c6937b94;--ghost:#dec6bb;--signal:#ffbd94;
  --foil:linear-gradient(108deg,#ffe0b4,#ffc99f 70%,#ffbd95);
- --glaze:linear-gradient(132deg,#42354dd4,#211b2bd6 49%,#241f2ed4);
+ --glaze:radial-gradient(ellipse at 99% 102%,#8c413534,transparent 49%),
+ linear-gradient(136deg,#573035f7,#351e28fa 46%,#261720fa);
  position:relative;isolation:isolate;border-radius:19px;
- background:var(--glaze);border:1px solid #e0ccf34d;
+ background:var(--glaze);border:1px solid #e1a47785;
  box-shadow:0 20px 58px #0c061837,0 4px 10px #0c061815,inset 0 1px #fff2;
  -webkit-backdrop-filter:blur(24px) saturate(1.1);backdrop-filter:blur(24px) saturate(1.1);
  padding:clamp(22px,2.25vw,36px);
 }
 html[data-theme=light] body main :is(#registration .wrap .signup,#partners #enquiry){
- --field:#fffefafa;--keyline:#9275687d;--ghost:#655c62;
+ --field:#fffcf6;--keyline:#ad7656ab;--ghost:#685041;--signal:#992f20;
  --foil:linear-gradient(107deg,#ad3a21,#982a18 75%,#8c2a1c);
- --glaze:linear-gradient(135deg,#fff8eddb,#fffdf6cb 70%,#ffeedbd6);
- border-color:#86513b42;box-shadow:0 18px 46px #68330812,0 3px 10px #28100d07,inset 0 1px #fff
+ --glaze:linear-gradient(133deg,#ffe1c5f5,#fff4e1fc 44%,#fff1dcfa 79%,#f7d7bdfc);
+ border-color:#ad673e88;box-shadow:0 18px 46px #68330812,0 3px 10px #28100d07,inset 0 1px #fff
 }
 html[data-theme] body main :is(#registration .signup,#partners #enquiry):before{
  content:'';position:absolute;z-index:-1;pointer-events:none;inset:0;border-radius:inherit;

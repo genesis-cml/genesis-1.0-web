@@ -173,9 +173,11 @@ const DomainArt=(()=>{
    if(!el.isConnected){observer.unobserve(el);boards.delete(el);continue}
    const target=el.closest('.view');
    if(!obj.visible||target&&Number(target.style.opacity||0)<.01)continue;
+   const emblem=el.classList.contains('domain-emblem');
+   if(emblem&&el.closest('button').getAttribute('aria-expanded')!=='true')continue;
    const animate=!reduced.matches;
    if(animate)playing=true;
-   const scale=el.classList.contains('team-device')?.88:1.5;
+   const scale=emblem?.72:el.classList.contains('team-device')?.88:1.5;
    if(obj.cached?.key!==obj.key||obj.cached?.day!==day){
     obj.cached=artwork(obj.key,day,scale);
     el.width=obj.cached.base.width;el.height=obj.cached.base.height;

@@ -58,6 +58,29 @@ const form=data=>{
 };
 const original=await home();
 assert.equal(original.crew.length,18);
+const names={
+ "tech-head": "Varshith C",
+ "tech-development": "Nitin J",
+ "tech-operations": "Vinnavan Newton",
+ "marketing-food": "Shashank B",
+ "hospitality": "Prajna L Tantry",
+ "discipline": "Vishwas J",
+ "media-head": "Vinay G",
+ "creative": "Anish P",
+ "culturals": "Sinchana B Talwar",
+ "registration": "Vikas G",
+ "logistics": "Harsha B P"
+};
+for(const [id,name] of Object.entries(names))assert.equal(original.crew.find(p=>p.id===id).name,name);
+const stored=tables.get('event').get('current');
+delete stored.crewRevision;
+const oldTech=stored.crew.find(p=>p.id==='tech-development');
+Object.assign(oldTech,{name:'Vikas',photo:new Blob(['prior portrait']),photoId:'old-tech'});
+stored.crew.find(p=>p.id==='registration').name='Vikas';
+const updated=(await home()).crew;
+assert.equal(updated.find(p=>p.id==='tech-development').name,'Nitin J');
+assert.equal(updated.find(p=>p.id==='tech-development').photo,'');
+assert.equal(updated.find(p=>p.id==='registration').name,'Vikas G');
 assert.equal(original.left,76);
 assert.equal((await overview()).teams.length,3);
 assert((await request('session')).isOwner);

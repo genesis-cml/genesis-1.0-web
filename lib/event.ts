@@ -9,7 +9,7 @@ const organisers=[
  },
  {
   "id": "tech-head",
-  "name": "Varshith",
+  "name": "Varshith C",
   "role": "Technical Head",
   "category": "Technical",
   "active": 1,
@@ -17,7 +17,7 @@ const organisers=[
  },
  {
   "id": "tech-development",
-  "name": "Vikas",
+  "name": "Nitin J",
   "role": "Technical Co-Head",
   "category": "Technical",
   "active": 1,
@@ -25,7 +25,7 @@ const organisers=[
  },
  {
   "id": "tech-operations",
-  "name": "Vinnavan",
+  "name": "Vinnavan Newton",
   "role": "Technical Co-Head",
   "category": "Technical",
   "active": 1,
@@ -33,7 +33,7 @@ const organisers=[
  },
  {
   "id": "marketing-food",
-  "name": "Shashank",
+  "name": "Shashank B",
   "role": "Marketing & Food Head",
   "category": "Operations",
   "active": 1,
@@ -41,7 +41,7 @@ const organisers=[
  },
  {
   "id": "hospitality",
-  "name": "Prajna Tantry",
+  "name": "Prajna L Tantry",
   "role": "Hospitality Head",
   "category": "Operations",
   "active": 1,
@@ -49,7 +49,7 @@ const organisers=[
  },
  {
   "id": "discipline",
-  "name": "Vishwas",
+  "name": "Vishwas J",
   "role": "Discipline Head",
   "category": "Operations",
   "active": 1,
@@ -57,7 +57,7 @@ const organisers=[
  },
  {
   "id": "media-head",
-  "name": "Vinay",
+  "name": "Vinay G",
   "role": "Media Head",
   "category": "Media & creative",
   "active": 1,
@@ -83,7 +83,7 @@ const organisers=[
  },
  {
   "id": "creative",
-  "name": "Aneesh",
+  "name": "Anish P",
   "role": "Creative Head",
   "category": "Media & creative",
   "active": 1,
@@ -91,7 +91,7 @@ const organisers=[
  },
  {
   "id": "culturals",
-  "name": "Sinchana Talwar",
+  "name": "Sinchana B Talwar",
   "role": "Culturals Head",
   "category": "Media & creative",
   "active": 1,
@@ -99,7 +99,7 @@ const organisers=[
  },
  {
   "id": "registration",
-  "name": "Vikas",
+  "name": "Vikas G",
   "role": "Registration Head",
   "category": "Operations",
   "active": 1,
@@ -107,7 +107,7 @@ const organisers=[
  },
  {
   "id": "logistics",
-  "name": "Harsha",
+  "name": "Harsha B P",
   "role": "Logistics Head",
   "category": "Operations",
   "active": 1,
@@ -115,15 +115,29 @@ const organisers=[
  },
  {
   "id": "sponsorship",
-  "name": "Jayanth",
+  "name": "Jayanth D",
   "role": "Sponsorship Head",
-  "category": "Core team",
+  "category": "Operations",
   "active": 1,
   "photo": null
  }
 ];
 // Published portrait overrides may still contain the original titles. Match
-// by ID as there are two different organisers named Vikas.
+// both the ID and the former name so that custom profiles stay intact.
+const previousNames:Record<string,string>={
+ "sponsorship":"Jayanth",
+ "tech-head": "Varshith",
+ "tech-development": "Vikas",
+ "tech-operations": "Vinnavan",
+ "marketing-food": "Shashank",
+ "hospitality": "Prajna Tantry",
+ "discipline": "Vishwas",
+ "media-head": "Vinay",
+ "creative": "Aneesh",
+ "culturals": "Sinchana Talwar",
+ "registration": "Vikas",
+ "logistics": "Harsha"
+};
 const previousRoles:Record<string,string>={
  "president": "President",
  "tech-head": "Technical – Overall Head",
@@ -249,12 +263,16 @@ export async function serve(req:Request,env:Cloudflare.Env,user:User,owner?:stri
    const changed=await all('SELECT id,name,role,category,photo,active FROM people ORDER BY created');
    const defaults=organisers.map(p=>{
     const entry=changed.find(c=>c.id===p.id);
-    if(!entry||entry.name!==p.name)return entry||p;
+    if(!entry)return p;
+    const replacing=entry.name===previousNames[p.id]||(p.id==='tech-development'&&entry.name==='Vikas G');
+    if(!replacing&&entry.name!==p.name)return entry;
+    // Never display the previous technical co-head's portrait for Nitin.
+    const photo=replacing&&p.id==='tech-development'?null:entry.photo;
     // Older saved portraits may have either earlier title. Keep custom roles intact.
     const legacyTitle=entry.role===previousRoles[p.id]||(p.speciality&&entry.role===p.speciality+' Head');
     const role=legacyTitle?p.role:entry.role;
-    return {...entry,role,speciality:role===p.role?p.speciality:undefined,
-     category:p.id==='president'&&entry.category==='Core team'?p.category:entry.category};
+    return {...entry,name:p.name,photo,role,speciality:role===p.role?p.speciality:undefined,
+     category:['president','sponsorship'].includes(p.id)&&entry.category==='Core team'?p.category:entry.category};
    });
    const profiles=[...defaults,...changed.filter(c=>!organisers.some(p=>c.id===p.id))];
    return profiles.filter(c=>includeDrafts||c.active);

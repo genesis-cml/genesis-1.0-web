@@ -1,17 +1,20 @@
 // The doors and their panes move over one continuous outside view.
 const TrainRide=(()=>{
  const valley=document.querySelector('#table img');
- const windows={
-  rider:new Path2D('M191 52Q191 36 204 31L345 0H478L479 103Q470 107 463 120L461 102L450 90Q436 43 383 75L377 81L383 81L374 99L378 111L389 116L392 124L401 130L406 136L409 146L402 158L390 174H207Q191 174 191 158Z'),
-  table:new Path2D('M44 30Q44 12 64 12H426Q445 12 445 32V136Q445 154 425 154H65Q44 154 44 135Z'),
-  midnight:new Path2D('M175 44L285 0H481V163Q481 183 462 182L196 161Q175 160 175 144Z')
- };
+ const tablePane=new Path2D('M44 30Q44 12 64 12H426Q445 12 445 32V136Q445 154 425 154H65Q44 154 44 135Z');
+ const terrace=document.querySelector('#door-vista'),lake=new Image();
+ lake.decoding='async';
+ function loadLake(){
+  lake.src=night()?'/kawaguchi-night.webp':'/kawaguchi.webp';
+ }
  const shell=new Image();shell.src='/carriage-steel.webp';
  const entrance=document.querySelector('#entry'),door=document.querySelector('#carriage');
  const {sin,cos}=Math,tau=Math.PI*2;
  const night=()=>document.documentElement.dataset.theme!=='light';
  const ready=img=>img.complete&&img.naturalWidth>0;
  const loop=(x,w)=>((x%w)+w)%w;
+ loadLake();
+ new MutationObserver(loadLake).observe(document.documentElement,{attributeFilter:['data-theme']});
  function surface(width,height){
   const el=document.createElement('canvas');el.width=width;el.height=height;
   return el.getContext('2d');
@@ -77,9 +80,10 @@ const TrainRide=(()=>{
    c.quadraticCurveTo(x+size*.35,y+v-2,x+size,y+v);c.lineWidth=.78+a[3]*.72;c.stroke();
   }
  }
- function water(c,t,x0,dark){
+ function water(c,t,x0,dark,count=waves.length){
   c.lineCap='round';
-  for(const [u,z,a,size] of waves){
+  for(let j=0;j<count;j++){
+   const [u,z,a,size]=waves[j];
    const x=loop(u*1080-t*(10+z*z*23)+sin(a+t)*3,1080);
    const y=335+z*z*86+sin(a+t*2.1+z)*1.4;
    const dx=loop(x+x0-742+540,1080)-540;
@@ -116,8 +120,8 @@ const TrainRide=(()=>{
  }
  function air(c,t,dark,rate){
   for(const [u,z,a,b] of petals){
-   const x=loop(u*1490-(45+rate*z*.46)*t,1490)-160;
-   const y=loop(a*620+t*(18+22*z)+22*sin(t*1.2+b*31),620)-94;
+   const x=loop(u*1490-(45+rate*z*.46)*t+Sakura.x*.43,1490)-160;
+   const y=loop(a*620+t*(18+22*z)+22*sin(t*1.2+b*31)+Sakura.y*.3,620)-94;
    if(x>1100||y>449||x< -6||y< -6)continue;
    c.save();c.translate(x,y);c.rotate(b*35+t*(1.4+z));
    c.scale(.22+.86*z,.24+.74*Math.abs(cos(t*2+u*6)));
@@ -126,16 +130,106 @@ const TrainRide=(()=>{
    c.restore();
   }
  }
- function windowView(c,id){
+ // The two panes and the opening between them share one panorama. Grip
+ // straps and reflections belong to the carriage, not the distant water.
+ // Full height open water behind the train. The horizon belongs to the
+ // landscape, independent of the magnification of the doors.
+ let fallback;
+ function outsideLake(t,dark){
+  if(!ready(lake))return false;
+  // The station and the doors share a single GL context. While the
+  // closed doors fade in, leave that context with the station.
+  if(!terrace.style.opacity||terrace.style.opacity==='0')return true;
+  if(Number(rider.style.opacity)>.47&&weather.render(terrace,lake,t,!dark,false,true)){
+   if(fallback)fallback.canvas.hidden=true;
+   return true;
+  }
+  // Non-WebGL phones use the same artwork with depth-dependent refraction.
+  // Sample neighbouring rows without disturbing the houses at the waterline.
+  if(!fallback){
+   const el=terrace.querySelector('canvas.horizon');
+   el.width=1152;el.height=768;
+   fallback=el.getContext('2d',{alpha:false});
+   if(!fallback)return false;
+  }
+  if(fallback.canvas.hidden)fallback.canvas.hidden=false;
+  const g=fallback;
+  g.save();g.scale(.75,.75);
+  g.drawImage(lake,0,0);
+  // Distant high clouds drift more slowly than the swells below them.
+  const wind=22*sin(.26*t);
+  const skyEnd=dark?130:215;
+  for(let y=0;y<skyEnd;y+=3){
+   const offset=wind*Math.min(1,(skyEnd-y)/78);
+   g.drawImage(lake,0,y,1536,3,offset,y,1536,3);
+  }
+  for(let y=600;y<1024;y+=2){
+   const z=(y-600)/424,p=91*Math.log(1+z*4);
+   const a=sin(p*1.22-1.8*t),b=sin(p*2.31+t*2.75+.5*a);
+   const dy=z*(2.54*a+1.32*b),dx=z*(4.7*b+2.4*sin(.77*p-t));
+   g.drawImage(lake,0,Math.min(1022,y+dy),1536,2,dx,y,1536,2);
+  }
+  g.fillStyle=dark?'#ffc687':'#fff7d8';
+  for(let i=0;i<135;i++){
+   const [u,z,a,s]=waves[i],p=sin(2.3*t+a*9+z*5);
+   if(p<.56)continue;
+   g.globalAlpha=(p-.56)*(dark?.42:1.21);
+   g.fillRect(410+u*650+6*sin(t+a),608+393*z*z+z*p,s*(2.5+7*z),.65+z*.9);
+  }
+  g.restore();return true;
+ }
+ function panorama(c,throughGlass){
   if(!prepare())return;
-  const dark=night(),riding=id==='rider',t=elapsed;
-  const [x,y,w,h]=riding?[190,-1,292,177]:id==='table'?[43,10,405,146]:[173,-12,310,198];
+  const dark=night(),t=elapsed;
+  // Frame Fuji or the moon in one of the panes rather than behind the seam.
+  const offset=loop((dark?31:37)+travel,1080);
+  const below=throughGlass?1.18:1;
+  c.save();
+  if(throughGlass){
+   c.globalCompositeOperation='destination-over';
+   const fade=Math.min(1,Math.max(0,(aperture-.4)/.6));
+   c.globalAlpha=1-fade*fade*(3-2*fade);
+   if(c.globalAlpha===0){c.restore();return}
+   // Use a single composited plate so the foreground and the water fade together.
+   pane??=surface(1672,941);
+   if(!pane){c.restore();return}
+   pane.clearRect(0,0,1672,941);
+  }
+  const g=throughGlass?pane:c;
+  g.save();
+  if(throughGlass){g.translate(0,-63);g.scale(1672/1080,below*854/442)}
+  else{g.translate(-106,0);g.scale(690/1080,276/442)}
+  g.drawImage(strip,offset,0,1080,442,0,0,1080,442);
+  water(g,t,offset,dark);flock(g,t,dark);
+  const fg=rushes(dark),x=-loop(t*(throughGlass?172:70),1740);
+  if(fg)for(const k of [0,1740])g.drawImage(fg,x+k,368,1740,115);
+  if(throughGlass)air(g,t,dark,195);
+  g.restore();
+  if(throughGlass){
+   c.drawImage(pane.canvas,0,0);
+  }
+  c.restore();
+ }
+ let pane;
+ function windowView(c,id){
+  if(id==='rider'){
+   if(ready(lake)){
+    // A faint continuation in the paper behind the ink reveal.
+    if(mobile.matches)c.drawImage(lake,135,-4,430,287);
+    else c.drawImage(lake,-3,-11,496,331);
+    return;
+   }
+   return panorama(c,false);
+  }
+  if(!prepare())return;
+  const dark=night(),t=elapsed;
+  const [x,y,w,h]=[43,10,405,146];
   const scale=h/442,sx=Math.max(scale,w/1060),visible=w/sx;
-  const start=loop(924-visible*(riding?.52:.61)+travel,1080);
-  c.save();c.clip(windows[id]);c.save();c.translate(x,y);c.scale(sx,scale);
+  const start=loop(924-visible*.61+travel,1080);
+  c.save();c.clip(tablePane);c.save();c.translate(x,y);c.scale(sx,scale);
   c.drawImage(strip,start,0,visible,442,0,0,visible,442);
   water(c,t,start,dark);flock(c,t,dark);
-  const rate=riding?412:315;
+  const rate=315;
   lines(c,t,dark,rate);
   const fg=rushes(dark),left=-loop(t*rate*1.64,1740);
   if(fg){
@@ -241,8 +335,18 @@ const TrainRide=(()=>{
     c.drawImage(strapLayer.canvas,0,0);c.restore();
    }
   }
+  if(outsideLake(t,dark)){
+   // A small flock passes outside the glass. It stays behind the metal.
+   c.save();c.globalCompositeOperation='destination-over';
+   if(!dark){c.translate(150,93);c.scale(1.1,1.1);flock(c,t,false)}
+   c.restore();
+  }else panorama(c,true);
  }
- function position(slide,progress){aperture=slide;span=progress}
+ function position(slide,progress){
+  aperture=slide;span=progress;
+  const fade=Math.min(1,Math.max(0,(slide-.55)/.45));
+  terrace.style.opacity=String(1-fade*fade*(3-2*fade));
+ }
  function paint(dt){
   const onBoard=entrance.style.display==='block';
   elapsed+=dt;travel=loop(travel+dt*(onBoard?19:9),1080);

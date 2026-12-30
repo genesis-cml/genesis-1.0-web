@@ -1,0 +1,229 @@
+/* A late spring evening. Keep the original station layout at every breakpoint. */
+@font-face{font-family:Mincho;src:url(/Mincho.woff);font-weight:700;font-display:swap}
+html:root[data-theme=dark]{
+ --base:#1b1016;--strong:#fff9ef;--paper:#fff7f0;--alternate:#2a1821;--signal:#ffb5af;--ice:#ffbbb7;--hair:#ffeeea45;
+ --ink:#311320;--mute:#f0dedc;--plate:#291920;--controls:#23141dc7;--veil:26 13 19;--slip:#24141db5;
+ --ring:#ffb99b;--intro-bg:#170e16;--glass:#1e0f17d9;--pop:#ffd0bd;--border:#ffd4c638;
+ --track:#f4dad474;--track-ink:#ffe7dd;--route-tint:#ffb2ad;--stop:#291920;--selected:#ffbcb0;--selected-ink:#301219
+}
+html:root[data-theme=light]{
+ --base:#faf3e9;--signal:#a92a31;--ice:#9f2632;--strong:#24171c;--paper:#281920;--mute:#48383b;
+ --hair:#4e232333;--veil:255 246 234;--wash:#782a2410;--lit:67 27 30;--ring:#a32a25
+}
+html[data-theme=dark] .updates-band{background:linear-gradient(100deg,#28131bfa,#371d26eb 55%,#25121bea);border-color:#ffd7c128}
+html[data-theme=dark] #updates-track span:after{color:#ffb4b9}
+html[data-theme=dark] body header:not(.open){background:linear-gradient(#180e17e6,#1a0f19b5)}
+html[data-theme=dark] body header.shade:not(.open){background:#1b1016eb}
+html[data-theme=dark] #intro{background:radial-gradient(ellipse,#55232d,#160c14 67%)}
+html[data-theme=dark] #platform{background:url(/lakeside.webp) center/100% 100%;filter:sepia(.17) hue-rotate(12deg) saturate(1.06)}
+#platform img:first-child,#platform #shore,#platform .shoot{visibility:hidden}
+html[data-theme]:not(.paused) #platform.arriving #shore{visibility:visible;opacity:1}
+#platform #train-stock{display:none}
+html[data-theme=dark] #camera :is(#rider,#table,#midnight,#arrival),html[data-theme=dark] #entry{filter:sepia(.25) hue-rotate(14deg)}
+html[data-theme=dark]:is([data-stop=home],:not([data-stop])) body .landscape .tint{
+ background:linear-gradient(90deg,#1b0f19e5,#210e1bba 24%,#2d12214a 44%,transparent 61%),
+ linear-gradient(0deg,#1a0b19a8,transparent 30%,#7f27110a 70%,#28111f35)
+}
+html[data-theme=dark][data-stop=contact] body .landscape .tint{background:linear-gradient(#160b16ab,#220d15aa 32%,transparent 62%)}
+html[data-theme=light][data-stop=contact] body .landscape .tint{background:linear-gradient(#fff5e9bd,transparent 65%)}
+.ink-day,[data-theme=light] .ink-night{display:none}
+[data-theme=light] .ink-day{display:block}
+html[data-theme] body main #home .subtitle{font-family:Title,Georgia,serif;font-size:clamp(22px,min(2.45vw,4svh),44px);line-height:1.06;letter-spacing:-.023em}
+html[data-theme] body main #home .subtitle span,html[data-theme] body main h2 em{color:var(--signal)}
+html[data-theme] body main :is(#home,#about,#partners,#registration) .brush:not([hidden]){
+ color:#fffaf3!important;isolation:isolate;background:none!important;border:0!important;
+ border-radius:0;box-shadow:none;overflow:visible;padding-inline:clamp(19px,2.2vw,42px)!important
+}
+html[data-theme] body main .brush:before{
+ background:linear-gradient(112deg,#b72827,#d9372f 46%,#db4133)!important;
+ mask:url(/sweep.svg) center / 100% 100% no-repeat!important;inset:-6% -2% -8%!important;
+ z-index:-1;border-radius:0!important;transition:transform .35s ease, filter .3s
+}
+html[data-theme] body main .brush:hover:before{transform:scale(1.035,1.055) rotate(-.5deg)}
+html[data-theme] body main .brush:after,html[data-theme] body main .brush span:after,html[data-theme] main .brush .foil-star{display:none!important}
+html[data-theme] body main .brush>span{transform:none!important}
+html[data-theme] body main .kicker .jp{font:700 1.12em/1 Mincho,serif;letter-spacing:.18em;margin-right:.35em}
+#camera .location,.location{position:absolute;inset:0;overflow:hidden;opacity:0;pointer-events:none;container-type:size}
+.location .artwork{
+ --pivot:25%;position:absolute;top:50%;left:var(--pivot);translate:calc(-1 * var(--pivot)) -50%;
+ width:max(100vw,177.684vh);width:max(100cqw,177.684cqh);aspect-ratio:1672 / 941;transform-origin:var(--pivot) 61%
+}
+#prize-vista .artwork,#campus .artwork{--pivot:74%}
+.location .artwork>img,.location .artwork>canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+html[data-theme=dark] body .landscape #prize-vista:after{
+ background:radial-gradient(ellipse 54% 79% at 46% 54%,#1e0f19eb 8%,#1a0d1ad9 44%,#2b11173b 74%,transparent),linear-gradient(#3d102522,transparent,#1b0f1d69)
+}
+html[data-theme=dark]:is([data-stop=timeline],[data-stop=guidelines],[data-stop=jury],[data-stop=crew],[data-stop=partners],[data-stop=faq]) body .landscape .tint{
+ background:linear-gradient(90deg,#1a0c13a9 6%,#1d0e13af 31%,#190d13a1 52%,#1209106b),linear-gradient(180deg,#1209108a,transparent 34%,#16091012 67%,#1309109a)
+}
+html[data-theme=dark]:is([data-stop=crew],[data-stop=jury]) body .landscape .tint{
+ background:linear-gradient(105deg,#200e16a1,#1d0d1485 42%,#1d0e1247),linear-gradient(#1f0f12a1,transparent 56%,#190c13a3)
+}
+html[data-theme=light]:is([data-stop=timeline],[data-stop=guidelines],[data-stop=jury],[data-stop=crew],[data-stop=partners],[data-stop=faq]) body .landscape .tint{
+ background:linear-gradient(90deg,#fff3e6c4,#fff6ece8 57%,#fff7e9e5)
+}
+@media(max-width:680px),(max-aspect-ratio:4/5){
+ html[data-theme=dark]:is([data-stop=home],:not([data-stop])) body .landscape .tint{
+  background:linear-gradient(transparent 31%,#1b0e1936 38%,#1b1016eb 51%,#1b1016 56%)
+ }
+ html[data-theme] body main #home .subtitle{font-size:clamp(18px,5.95vw,28px);line-height:1.12}
+ html[data-theme] body main #home .actions .hero-buttons #register-button{padding-inline:10px!important}
+ html[data-theme=dark] body .landscape #prize-vista:after{background:linear-gradient(#1d0e1830,#1d0e1899 22%,#1d0e18de 44%,#1d0e18cc 82%,#1d0e1888)}
+ html[data-theme=dark]:is([data-stop=timeline],[data-stop=guidelines],[data-stop=partners],[data-stop=faq]) body .landscape .tint{background:#1a0d13c7}
+}
+/* Individually numbered crew passes. Preserve the strip and the compact phone list. */
+
+#crew .member[data-art="0"]{--seal:#81231d;--paint:#2c1414}
+#crew .member[data-art="1"]{--seal:#114c45;--paint:#0c2627}
+#crew .member[data-art="2"]{--seal:#952d23;--paint:#211319}
+#crew .member[data-art="3"]{--seal:#283747;--paint:#121e23}
+#crew .member[data-art="4"]{--seal:#752b34;--paint:#31141e}
+#crew .member[data-art="5"]{--seal:#682a18;--paint:#28160e}
+html[data-theme] body main #crew #roster:not(.group-view) .member[data-art]{
+ --plate:#fff1db;--trim:#a86a4194;--ink:#77282c;--notch:7px;--badge:clamp(48px,4.1vw,66px);
+ --name:#301820;--role:#65403b;--group:var(--seal);--gold:#ecc285;
+ border:1px solid #e3ab6cc4;border-radius:10px;background:url(/waves.svg) center bottom/52px auto,var(--plate);
+ box-shadow:inset 0 0 0 4px var(--plate),inset 0 0 0 5px #b87d4d61
+}
+html[data-theme=dark] body main #crew #roster:not(.group-view) .member[data-art]{
+ --plate:var(--paint);--name:#fff4dc;--role:#f6dfcd;--group:#ffdb9d;--ink:#fff3df;--trim:#f1b67682
+}
+html[data-theme] body main #crew #roster:not(.group-view) .member[data-art] .engraving{
+ height:auto;aspect-ratio:1.48;width:100%;background:var(--plate);position:relative;border:0;
+ mask-image:linear-gradient(#000 78%,transparent 100%)
+}
+html[data-theme] body main #crew #roster:not(.group-view) .member .engraving:before{
+ content:'';position:absolute;inset:0;opacity:.25;scale:1;mask:url(/engraving.svg) center/cover no-repeat;
+ background:var(--trim);width:100%;height:100%;
+ transition:transform .8s cubic-bezier(.2,.6,.2,1)
+}
+html[data-theme] body main #crew #roster:not(.group-view) .member .engraving:after{
+ display:block;position:absolute;inset:5px;translate:none;clip-path:none;
+ width:auto;height:auto;border:1px solid #ffe1a7b3;border-bottom:none;border-radius:5px 5px 0 0;background:none
+}
+html[data-theme] body main #crew #roster:not(.group-view) .member[data-number]:before{
+ content:attr(data-number);position:absolute;left:11px;top:11px;width:auto;height:auto;z-index:1;
+ padding:4px 6px;color:#fff2d4;background:#200f11dc;border:1px solid #ffd79a88;font:700 10px/1 DM,sans-serif;
+ letter-spacing:.13em;border-radius:3px;opacity:1;mask:none
+}
+html[data-theme] body main #crew #roster:not(.group-view) .member[data-art] .face{
+ width:var(--badge);margin-top:calc(var(--badge)*-.52);
+ background:radial-gradient(ellipse at 69% 8%,#fff2,transparent),var(--seal);
+ border:2px solid var(--plate);box-shadow:0 0 0 1px #e6ad6f,0 3px 10px #2612173d;
+ color:#fff5d9;font:700 calc(var(--badge)*.47)/1 Title,serif
+}
+html[data-theme] body main #crew #roster:not(.group-view) .member .face:before{border-color:#ffe0a68a}
+html[data-theme] body main #crew #roster:not(.group-view) .member .identity h3{color:var(--name);letter-spacing:-.025em}
+html[data-theme] body main #crew #roster:not(.group-view) .member .identity :is(p,small){color:var(--role)}
+html[data-theme] body main #crew #roster:not(.group-view) .member[data-art] .identity{padding-block:12px 20px}
+html[data-theme] body main #crew #roster:not(.group-view) .member .crew-tag{color:var(--group);border-color:var(--trim);letter-spacing:.065em}
+html[data-theme] body main #crew #roster:not(.group-view) .member:is(:hover,.chosen,:focus-within){border-color:#ffcf99;box-shadow:inset 0 0 0 3px var(--plate),inset 0 0 0 5px #d58549}
+@media(max-width:680px),(max-aspect-ratio:4/5){
+ html[data-theme] body main #crew #roster.as-grid .member[data-number]:before{display:none}
+ html[data-theme] body main #crew #roster.as-grid .member[data-art]{padding:13px;box-shadow:none}
+ html[data-theme] body main #crew #roster.as-grid .member[data-art] :is(.identity,.face){padding:0;margin:0}
+ html[data-theme] body main #crew #roster.as-grid .member[data-art] .face{--badge:42px}
+ html[data-theme] body main #crew #roster:not(.as-grid) .member[data-art]{--badge:48px}
+}
+/* The bell hangs below the navigation. */
+.eaves{position:fixed;top:var(--head);z-index:3;left:0;right:0;pointer-events:none;
+ --inset:clamp(23px,2.75vw,57px);--rope:clamp(94px,14svh,168px);
+ transform:translateY(var(--lift,0px))}
+.pull{position:absolute;right:var(--inset);translate:50% 0;top:-4px;transform-origin:50% 0;animation:chime-sway 7.9s ease-in-out infinite}
+.braid{width:4px;height:calc(var(--rope) + var(--tug,0px));margin:0 auto;
+ background:linear-gradient(to right,#3c110c88,transparent 45%,#44140855),repeating-linear-gradient(144deg,#fff2be 0 3px,#ce932e 3px 5px,#a9201d 5px 10px,#f1522c 10px 12px);
+ box-shadow:0 0 3px #240c12a3,inset 1px 0 #ffe09982}
+.braid:after{content:'';position:absolute;left:50%;translate:-50%;bottom:46px;width:8px;height:6px;border-radius:2px;background:repeating-linear-gradient(#ffd174 0 1px,#9a4816 1px 2px)}
+button.bell{display:grid;place-items:center;pointer-events:auto;touch-action:none;user-select:none;
+ width:50px;height:50px;margin:-6px 0 0;padding:0;border:0;background:transparent;border-radius:50%;cursor:grab}
+button.bell svg{width:clamp(40px,3.1vw,49px);height:auto;fill:none;stroke:none;filter:drop-shadow(0 4px 6px #20081899);transition:filter .3s,scale .3s}
+button.bell:is(:hover,:focus-visible) svg{filter:drop-shadow(0 0 9px #ffb15a91);scale:1.06}
+@keyframes chime-sway{0%,100%{transform:rotate(-1.25deg)}50%{transform:rotate(1.4deg)}}
+.paused .pull{animation:none}.opening .eaves{visibility:hidden}
+@media(max-width:960px),(max-aspect-ratio:4/5){
+ .eaves{--inset:25px;--rope:clamp(74px,11svh,116px)}
+ button.bell svg{width:36px}
+}
+@media (max-height:540px){.eaves{--rope:70px}}
+html[data-theme=dark] body header .bar a.compact{color:#fff7ee;border-color:#ffdfbe65;background:linear-gradient(120deg,#5f373cb5,#311e26de)}
+html[data-theme=dark] body header .bar a.compact svg:first-child{color:#ffb7ac;fill:#ffad8430}
+html[data-theme=dark] #contact .contact-inner .harbour{--night:#170e14;--type:#fff8ee;--heading:#ffc7ba;--body:#eddeda;--faint:#c5aca4;--glow:#d06e4212}
+html[data-theme=dark] .landscape{background:#1b1016}
+html[data-theme=dark] #pointer i{box-shadow:0 0 6px #ffd3a6,0 0 14px #ed8069}
+html[data-theme=dark] #pointer:after{border-color:#ffe1c6b3}
+html[data-theme=dark]::-webkit-scrollbar-track{background:linear-gradient(90deg,#1a1016 40%,#885352 42% 54%,#190e15 56%)}
+html[data-theme=dark]::-webkit-scrollbar-thumb{border-color:#1a1016;background:linear-gradient(#ffceba,#f08c85 48%,#b04342)}
+@media(min-width:961px) and (min-aspect-ratio:4/5){
+ #street{background:#170b10}
+ #street .artwork{left:44%;mask-image:linear-gradient(90deg,transparent,#000 16%)}
+ html[data-theme=dark][data-stop=timeline] body .landscape .tint{
+  background:linear-gradient(90deg,#180a11c7 6%,#170a10a9 30%,#200d1642 39%,#1e101349 45%,#180c11c4 52%,#160d14c9),linear-gradient(#1d091359,transparent 36%,transparent 76%,#1b0e13a8)
+ }
+ html[data-theme=dark]:is([data-stop=home],:not([data-stop])) body .landscape .tint{
+  background:linear-gradient(90deg,#1b0f19eb,#210e1bde 26%,#23111d94 43%,#2d12212b 54%,transparent 61%),linear-gradient(0deg,#1a0b19a8,transparent 30%,#7f27110a 70%,#28111f35)
+ }
+}
+html[data-theme=light] #platform{background:url(/lakeside-day.webp?v=9) center/100% 100%;filter:none}
+#platform #passenger{
+ position:absolute;z-index:3;height:51.5%;aspect-ratio:2/3;bottom:10.4%;left:85.4%;
+ translate:-41% 0;pointer-events:none
+}
+#passenger canvas{width:100%;height:100%;position:relative;filter:brightness(.87) saturate(1.1)}
+#passenger:before,#passenger:after{content:'';position:absolute;left:40%;bottom:.2%;width:47%;height:3.7%;border-radius:50%;
+ translate:-50% 0;rotate:-3deg;background:radial-gradient(ellipse,#150c10ed 0%,#12091399 44%,transparent 74%)}
+#passenger:after{left:53%;bottom:-1%;width:66%;height:5%;opacity:.58;rotate:12deg;z-index:-1}
+
+html[data-theme=light] #passenger canvas{filter:brightness(1.19) saturate(.92)}
+@media(max-width:680px),(max-aspect-ratio:4/5){
+ #platform #passenger,html[data-theme=light] #platform #passenger{height:46%;bottom:13%;left:84.8%}
+}
+@media(min-width:681px) and (min-aspect-ratio:4/5) and (max-aspect-ratio:6/5){
+ #platform #passenger{height:43%;left:82.5%;bottom:16%}
+}
+/* Light mode uses the entire original bronze mark. Preserve the violet slash at night. */
+html[data-theme=dark] :is(.flight.type,.fragment.lettering,.fragment.east,.fragment.west),
+html[data-theme=dark] #contact .brand i+i{filter:grayscale(1) sepia(.21) brightness(1.32)}
+html[data-theme=dark] :is(.flight.symbol,.fragment.slash,.seal),html[data-theme=dark] #contact .brand i:first-child{background-image:none}
+html[data-theme=dark] :is(.flight.symbol,.fragment.slash,.seal)::before,html[data-theme=dark] #contact .brand i:first-child::before{
+ content:'';position:absolute;inset:0;background:var(--mark) center / 100% 100% no-repeat;filter:grayscale(1) sepia(.21) brightness(1.32)
+}
+#contact .brand i:first-child{position:relative}
+html[data-theme=dark] :is(.flight.symbol,.fragment.slash,.seal)::after,html[data-theme=dark] #contact .brand i:first-child::after{
+ content:'';position:absolute;inset:0;clip-path:polygon(56.35% 17.3%,61.6% 17.3%,46.95% 63.3%,41.7% 63.3%);background:url(/mark.webp) center / 100% 100% no-repeat
+}
+html[data-theme=dark] #contact .brand i:first-child::before,html[data-theme=dark] #contact .brand i:first-child::after{left:-20%;top:-4.5%;width:140%;height:auto;aspect-ratio:3/2}
+@media(max-width:960px),(max-aspect-ratio:4/5){
+ html.beyond-platform .pull{right:14px;--rope:43px}
+ html.beyond-platform button.bell{width:33px;height:37px}
+ html.beyond-platform button.bell svg{width:27px}
+ html.beyond-platform .braid:after{bottom:29px}
+ .eaves{--rope:clamp(46px,6svh,60px)}
+}
+/* Both pieces are cropped from the same two-part logo sprite. */
+#contact .harbour .host .brand i{overflow:hidden}
+
+/* Keep the landscape independent of the zoom on the sliding doors. */
+#door-vista{position:absolute;inset:0;overflow:hidden}
+#door-vista canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 56%}
+html[data-theme=dark] #door-vista canvas{object-position:54% 56%}
+html[data-theme=dark] #entry{filter:none}
+#entry[style*="block"] #door-vista{animation:crossing-lake 20s ease-in-out alternate infinite}
+@keyframes crossing-lake{
+ from{transform:scale(1.055) translateX(2%)}
+ to{transform:scale(1.055) translateX(-2%)}
+}
+
+/* The carriage lights and bumper stay in clear air. The blend is anchored
+   to the title instead of the camera so it follows the copy while scrolling. */
+@media(max-width:680px),(max-aspect-ratio:4/5){
+ html[data-theme] body main #home{
+  padding-top:max(259px,47.8svh);padding-bottom:calc(24px + env(safe-area-inset-bottom))
+ }
+ html[data-theme] body main #home .wrap:before{
+  inset:calc(-1 * clamp(48px,7svh,77px)) calc((100% - 102vw)/2) -36px;
+  background:linear-gradient(180deg,transparent,var(--base) clamp(46px,7svh,77px),var(--base))
+ }
+ html[data-theme]:is([data-stop=home],:not([data-stop])) body .landscape .tint{
+  background:linear-gradient(transparent 43%,color-mix(in srgb,var(--base) 32%,transparent) 48%,var(--base) 56%)
+ }
+}
