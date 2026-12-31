@@ -43,3 +43,33 @@ The website follows a train journey through the event. Visitors can explore the 
 
 - **[Team registration](https://genesis-gat-sakura-2027.dotingpenguin256.chatgpt.site/register)** lets the team lead choose a domain, add members, submit college IDs and track approval.
 - **[Team dashboard](https://genesis-gat-sakura-2027.dotingpenguin256.chatgpt.site/desk)** shows the upcoming team access page.
+
+
+## Project structure
+
+```text
+genesis-1.0-web/
+├── frontend/          # Static HTML/CSS/JS UI + local dev server & API proxy (port 4173)
+│   ├── public/        # Homepage, registration, and team desk assets
+│   ├── backstage/     # Organiser desk and QR scanner UI
+│   └── preview/       # Build, serve, and test scripts
+├── backend/           # TypeScript + Hono API server (port 8787)
+│   ├── src/
+│   │   ├── index.ts   # Hono routes (/api/health, /api/desk, /api/portrait)
+│   │   ├── db/        # LibSQL / SQLite D1-compatible adapter & auto-migrations
+│   │   ├── storage/   # Cloudflare R2 S3-compatible adapter (with local fallback)
+│   │   └── lib/       # Core GENESIS event, registration, and pass logic
+│   └── drizzle/       # SQLite schema migrations
+```
+
+## Local development
+
+```bash
+# 1. Start the Hono backend (http://127.0.0.1:8787)
+npm run dev:backend
+
+# 2. Start the frontend + /api proxy (http://127.0.0.1:4173)
+npm run dev:frontend
+```
+
+For Cloudflare R2, copy `backend/.env.example` to `backend/.env` and set `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`.

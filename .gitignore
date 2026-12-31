@@ -11,6 +11,9 @@ node_modules/
 
 # Generated builds and framework state
 /dist/
+frontend/dist/
+backend/dist/
+backend/.local-r2/
 /.next/
 /.vinext/
 /out/
@@ -29,6 +32,7 @@ yarn-error.log*
 # Local environment and keys
 .env*
 !/.env.vercel.example
+!/backend/.env.example
 .dev.vars*
 !/.dev.vars.example
 *.pem
