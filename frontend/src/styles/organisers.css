@@ -86,7 +86,7 @@ input:not([type=checkbox]):focus,textarea:focus,select:focus{border-color:var(--
 #notice.error{background:#862d3d;color:#fff}
 }
 #desk-loading{visibility:hidden;opacity:0;pointer-events:none;position:fixed;inset:0;z-index:100;
- display:grid;place-items:center;background:var(--base)}
+ display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--base)}
 @media screen{
 .entry{display:flex;flex-direction:column;min-height:100svh}
 .entry-bar{width:min(92%,1296px);margin:0 auto;border:0}
@@ -105,26 +105,52 @@ input:not([type=checkbox]):focus,textarea:focus,select:focus{border-color:var(--
 .entry-content .entry-action{width:100%;min-height:46px;margin-top:24px;font-size:15px}
 .opening>header,.opening #desk{display:none}
 .opening #desk-loading{opacity:1;visibility:visible}
-.desk-emblem{width:clamp(128px,36vw,156px);height:auto}
-[data-theme=light] #desk-metal stop{stop-color:var(--accent)}
-[data-theme=light] #desk-violet stop{stop-color:var(--bronze)}
-[data-theme=light] #desk-chevron [stroke]{stroke:var(--bronze)}
-[data-theme=light] #desk-chevron g{fill:var(--bronze)}
-[data-theme=light] .desk-slash{stroke:var(--base)}
-#loading-label,.loading-track{position:absolute;top:calc(50% + 64px)}
-#loading-label{margin-top:17px;color:var(--soft);font-size:13px}
-.loading-track{width:132px;height:2px;overflow:hidden;background:var(--line);border-radius:2px}
-.loading-track:before{content:'';display:block;width:40%;height:100%;margin:auto;background:var(--warm)}
+/* Homepage opening artwork and timing, scoped to the desk overlay. */
+#desk-loading .ignite{position:relative;width:min(76vw,360px,70vh);aspect-ratio:3/2}
+#desk-loading .fragment,#desk-loading .seal{position:absolute;inset:0;background:var(--logo) center/100% 100% no-repeat}
+.west{clip-path:polygon(0 0,45.6% 0,45.6% 24%,42% 63%,41% 68%,0 68%);--direction:-10%}
+.east{clip-path:polygon(62% 0,100% 0,100% 68%,56% 68%,54% 53%,55% 42%,60% 23%,62% 15%);--direction:10%}
+.slash{clip-path:polygon(45.6% 0,62% 0,62% 15%,60% 23%,55% 42%,54% 53%,56% 68%,56% 72%,46% 72%,46% 68%,41% 68%,42% 63%,45.6% 24%)}
+.lettering{clip-path:polygon(0 68%,46% 68%,46% 72%,56% 72%,56% 68%,100% 68%,100% 100%,0% 100%)}
+.trace{position:absolute;left:44.6%;top:63%;width:1.8%;aspect-ratio:1;border-radius:50%;background:white;box-shadow:0 0 9px 4px #fff,0 0 22px 8px #9658ff;opacity:0;z-index:2}
+.gloss{position:absolute;inset:0;z-index:2;mask:var(--logo) center/100% 100%;background:linear-gradient(112deg,transparent 40%,#fff 48%,#ede8ff 50%,transparent 56%) 130% 50%/280% 100% no-repeat;opacity:0}
+.circuit{
+ position:absolute;inset:0;display:block;width:100%;height:100%;z-index:1;pointer-events:none;
+ color:#c8a3ff;stroke-width:4;fill:none
+}
+html[data-theme=light] .circuit{color:#764225;stroke-width:4.4}
+html[data-theme=light] .circuit use:first-of-type,html:not([data-theme=light]) .circuit use:last-child{display:none}
+html[data-theme=light] .ignite .trace{box-shadow:0 0 9px 3px #fff7de,0 0 20px 7px #bd753da6}
+.loading-track{width:min(62vw,275px,60vh);margin-top:min(2vh,16px);color:var(--accent);overflow:hidden}
+.express{transform:translateX(76px)}
+#loading-label{margin-top:10px;color:var(--soft);font-size:13px}
 @media(prefers-reduced-motion:no-preference){
  #desk-loading{transition:opacity .2s ease-out,visibility 0s .2s}
  .opening #desk-loading{transition:none}
- .loading-track:before{animation:desk-passage 1.35s ease-in-out infinite paused}
- .opening .loading-track:before{animation-play-state:running}
- #loading-label{opacity:0;transition:opacity .15s}
- .opening #loading-label{opacity:1;transition:opacity .24s .35s}
+ #desk-loading .ignite{animation:form-mark 1.67s ease-out both}
+ #desk-loading .ignite :is(.west,.east){animation:assemble .63s .28s both}
+ #desk-loading .ignite .slash{animation:strike .55s .56s both}
+ #desk-loading .ignite .lettering{animation:inscribe .62s .91s both}
+ #desk-loading .ignite .seal{animation:seal .14s 1.29s both}
+ #desk-loading .ignite .trace{animation:flash .56s .57s ease-in-out both}
+ #desk-loading .ignite .gloss{animation:glow .57s 1.12s both}
+ #desk-loading .ignite .circuit{animation:trace-wires .77s .11s ease-out both}
+ .opening .express{animation:desk-passage 2.4s -.48s linear infinite}
  #entry-scene .rail-cars{animation:arrive 1s cubic-bezier(.2,.6,.3,1) both}
 }
-@keyframes desk-passage{from{transform:translateX(-180%)}to{transform:translateX(180%)}}
+@keyframes desk-passage{from{transform:translateX(-90px)}to{transform:translateX(242px)}}
+@keyframes assemble{0%{opacity:0;transform:translateX(var(--direction));filter:brightness(3)}70%{opacity:1;filter:brightness(1.25)}100%{opacity:1;transform:none;filter:brightness(1)}}
+@keyframes strike{0%{opacity:0;mask-image:linear-gradient(0deg,#000 33%,transparent 46%);mask-size:100% 320%;mask-position:0 0;filter:brightness(3)}25%{opacity:1}100%{mask-image:linear-gradient(0deg,#000 33%,transparent 46%);mask-size:100% 320%;mask-position:0 100%;filter:brightness(1)}}
+@keyframes inscribe{0%{opacity:0;translate:0 3%;filter:brightness(3)}100%{opacity:1;translate:0 0;filter:brightness(1)}}
+@keyframes seal{from{opacity:0}to{opacity:1}}
+@keyframes flash{0%{opacity:0}23%{opacity:1}75%{opacity:1}100%{left:58.2%;top:17.5%;opacity:0}}
+@keyframes glow{0%{background-position:120% 50%;opacity:0}25%,65%{opacity:.72}100%{background-position:-20% 50%;opacity:0}}
+@keyframes trace-wires{
+ 0%{stroke-dasharray:0 170;opacity:0}
+ 30%{opacity:1}
+ 100%{stroke-dasharray:170 170;opacity:1}
+}
+@keyframes form-mark{0%{transform:scale(.92)}45%{transform:scale(1.018)}88%,100%{transform:none}}
 @keyframes arrive{from{transform:translate(108px,84px)}to{transform:translate(168px,84px)}}
 @media(max-width:480px){
  .entry-bar{min-height:62px}

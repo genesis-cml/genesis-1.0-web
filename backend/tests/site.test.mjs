@@ -37,8 +37,8 @@ test('Search metadata, public links, privacy and static files',async t=>{
   }else assert.ok(text.includes('content="noindex'));
  }
  const manifest=JSON.parse(await get('organisers.webmanifest'));
- assert.equal(manifest.name,'Genesis 1.0');
- assert.equal(manifest.short_name,'Genesis 1.0');
+ assert.equal(manifest.name,'GENESIS 1.0');
+ assert.equal(manifest.short_name,'GENESIS 1.0');
  assert.equal(manifest.start_url,'/organisers');
  assert.ok(manifest.icons.some(icon=>icon.purpose==='maskable'&&icon.sizes==='512x512'));
  for(const icon of manifest.icons){

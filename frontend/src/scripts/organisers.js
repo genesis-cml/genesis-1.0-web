@@ -314,11 +314,16 @@ async function refresh(message='Event data refreshed.'){
  shell(data);show(view,{},changed);
  status(message);
 }
-async function openDesk(){
+async function openDesk(launch=false){
  clearDesk();
  const stamp=revision;
+ // Run the first logo cycle alongside authentication. Retries stay immediate.
+ const intro=launch===true&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+  ? new Promise(resolve=>setTimeout(resolve,Math.max(0,1700-($(".ignite").getAnimations?.()[0]?.currentTime || 0))))
+  : null;
  let fresh,error;
  try{fresh=await request({op:'overview'})}catch(err){error=err}
+ if(intro)await intro;
  if(stamp!==revision)return;
  if(error){entry(error);return}
  data=fresh;offset=data.serverTime-Date.now();
@@ -814,6 +819,6 @@ document.addEventListener('visibilitychange',async()=>{
   }
  }catch(error){if(stamp===revision)report(error)}
 });
-openDesk();
+openDesk(true);
 })();
 
