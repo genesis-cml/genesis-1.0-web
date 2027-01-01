@@ -125,24 +125,43 @@ html[data-theme=light] .ignite .trace{box-shadow:0 0 9px 3px #fff7de,0 0 20px 7p
 .express{transform:translateX(76px)}
 #loading-label{margin-top:10px;color:var(--soft);font-size:13px}
 @media(prefers-reduced-motion:no-preference){
- #desk-loading{transition:opacity .2s ease-out,visibility 0s .2s}
+ /* Let the artwork settle before the desk becomes fully visible. */
+ #desk-loading{transition:opacity .78s cubic-bezier(.45,0,.22,1) .08s,visibility 0s .86s}
+ #desk-loading .ignite{
+  translate:0 -14%;scale:.84;opacity:0;
+  transition:translate .66s ease-in-out,scale .66s ease-in-out,opacity .46s ease-in .05s
+ }
+ #desk-loading :is(.loading-track,#loading-label){
+  opacity:0;transition:opacity .32s ease-out
+ }
+ .opening #desk-loading .ignite{translate:0 0;scale:1;opacity:1;transition:none}
+ .opening #desk-loading :is(.loading-track,#loading-label){
+  opacity:1;transition:none;animation:rail-reveal .55s .28s ease-out backwards
+ }
  .opening #desk-loading{transition:none}
  #desk-loading .ignite{animation:form-mark 1.67s ease-out both}
- #desk-loading .ignite :is(.west,.east){animation:assemble .63s .28s both}
- #desk-loading .ignite .slash{animation:strike .55s .56s both}
+ #desk-loading .ignite :is(.west,.east){animation:assemble .63s .14s both}
+ #desk-loading .ignite .slash{animation:strike .55s .32s both}
  #desk-loading .ignite .lettering{animation:inscribe .62s .91s both}
- #desk-loading .ignite .seal{animation:seal .14s 1.29s both}
- #desk-loading .ignite .trace{animation:flash .56s .57s ease-in-out both}
+ #desk-loading .ignite .seal{animation:seal 1.56s ease-in-out both}
+ #desk-loading .ignite .trace{animation:flash .56s .34s ease-in-out both}
  #desk-loading .ignite .gloss{animation:glow .57s 1.12s both}
  #desk-loading .ignite .circuit{animation:trace-wires .77s .11s ease-out both}
- .opening .express{animation:desk-passage 2.4s -.48s linear infinite}
+ /* Pause at the train's current position during the dissolve. */
+ .express{animation:desk-passage 2.4s -.48s linear infinite paused}
+ .opening .express{animation-play-state:running}
  #entry-scene .rail-cars{animation:arrive 1s cubic-bezier(.2,.6,.3,1) both}
 }
 @keyframes desk-passage{from{transform:translateX(-90px)}to{transform:translateX(242px)}}
 @keyframes assemble{0%{opacity:0;transform:translateX(var(--direction));filter:brightness(3)}70%{opacity:1;filter:brightness(1.25)}100%{opacity:1;transform:none;filter:brightness(1)}}
 @keyframes strike{0%{opacity:0;mask-image:linear-gradient(0deg,#000 33%,transparent 46%);mask-size:100% 320%;mask-position:0 0;filter:brightness(3)}25%{opacity:1}100%{mask-image:linear-gradient(0deg,#000 33%,transparent 46%);mask-size:100% 320%;mask-position:0 100%;filter:brightness(1)}}
 @keyframes inscribe{0%{opacity:0;translate:0 3%;filter:brightness(3)}100%{opacity:1;translate:0 0;filter:brightness(1)}}
-@keyframes seal{from{opacity:0}to{opacity:1}}
+@keyframes seal{
+ 0%,12%{opacity:1;clip-path:polygon(0 0,100% 0,100% 68%,56% 68%,56% 72%,46% 72%,46% 68%,0 68%)}
+ 52%,82%{opacity:0}
+ 83%{opacity:0;clip-path:none}
+ 100%{opacity:1;clip-path:none}
+}
 @keyframes flash{0%{opacity:0}23%{opacity:1}75%{opacity:1}100%{left:58.2%;top:17.5%;opacity:0}}
 @keyframes glow{0%{background-position:120% 50%;opacity:0}25%,65%{opacity:.72}100%{background-position:-20% 50%;opacity:0}}
 @keyframes trace-wires{
@@ -150,7 +169,14 @@ html[data-theme=light] .ignite .trace{box-shadow:0 0 9px 3px #fff7de,0 0 20px 7p
  30%{opacity:1}
  100%{stroke-dasharray:170 170;opacity:1}
 }
-@keyframes form-mark{0%{transform:scale(.92)}45%{transform:scale(1.018)}88%,100%{transform:none}}
+/* Start with the emblem centred where the phone launch icon was.
+   Lift it as the lettering and railway appear below it. */
+@keyframes form-mark{
+ 0%{transform:translateY(calc(11% + 34px)) scale(.92)}
+ 58%{transform:translateY(-1%) scale(1.012)}
+ 100%{transform:none}
+}
+@keyframes rail-reveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @keyframes arrive{from{transform:translate(108px,84px)}to{transform:translate(168px,84px)}}
 @media(max-width:480px){
  .entry-bar{min-height:62px}
