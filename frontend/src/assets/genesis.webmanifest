@@ -1,0 +1,13 @@
+{
+  "id": "/",
+  "name": "GENESIS 1.0 · GAT Bengaluru",
+  "short_name": "GENESIS",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "background_color": "#1e1118",
+  "theme_color": "#1e1118",
+  "icons": [
+    { "src": "/genesis-icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

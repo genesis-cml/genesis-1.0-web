@@ -1,0 +1,250 @@
+/* The version belongs to the splash only, including its reduced-motion still. */
+.intro-version{display:none}
+:is(.opening,.still-intro,.welcome) .intro-version{
+ display:block;position:fixed;z-index:100;
+ right:calc(clamp(18px,2.2vw,34px) + env(safe-area-inset-right,0px));
+ bottom:calc(clamp(16px,2.6vh,28px) + env(safe-area-inset-bottom,0px));
+ color:#c6bfd7;font:600 .8125rem/1.25 ui-monospace,monospace;letter-spacing:.045em;
+ pointer-events:none;user-select:none
+}
+[data-theme=light] .intro-version{color:#6c5548}
+@media (prefers-reduced-motion:no-preference){
+ .docking .intro-version{opacity:0;transition:opacity .44s ease-in .42s}
+ .welcome .intro-version{animation:hide-version .42s ease-in 1.22s forwards}
+ @keyframes hide-version{to{opacity:0}}
+}
+
+/* Only the first-visit prompt covers the station. The original splash uses
+   the centered logo and timing from design.css and experience.css. */
+.intro-stage {display:contents}
+html:not(.journey-prompt) :is(.intro-clock,.intro-register,.intro-options),
+.journey-prompt #intro :is(.fragment,.trace,.gloss) {display:none}
+#first-light {display:none}
+html.journey-prompt {
+ --opening-size:min(33vw,450px,43svh);
+ --station-shade:6 13 37;
+ --station-art:url(/crossing.webp);
+}
+html.journey-prompt[data-theme=light] {
+ --station-art:url(/crossing-day.webp);
+ --station-shade:255 247 234;
+}
+html[data-theme].journey-prompt #intro {
+ display:flex!important;justify-content:flex-start;overflow:auto;
+ color:var(--strong);background:rgb(var(--station-shade));
+}
+html[data-theme].journey-prompt #intro:before {content:none}
+.journey-prompt #first-light{
+ display:block;position:fixed;inset:0;overflow:hidden;z-index:-1;container-type:size;pointer-events:none;
+}
+#first-light .panorama{
+ position:absolute;left:81%;top:50%;translate:-81% -50%;
+ width:max(100vw,209.7vh);width:max(100cqw,209.7cqh);aspect-ratio:1816 / 866;
+ background:var(--station-art) center/100% 100% no-repeat;
+}
+#first-light img {position:absolute;inset:0;width:100%;height:100%}
+#first-light:after{
+ content:'';position:absolute;inset:0;
+ background:linear-gradient(90deg,rgb(var(--station-shade)/.53),rgb(var(--station-shade)/.67) 30%,transparent 60%),
+ radial-gradient(ellipse 29% 52% at 24% 62%,rgb(var(--station-shade)/.53),transparent);
+}
+html[data-theme=light] #first-light:after{
+ background:linear-gradient(90deg,#fff7ed66,#fff4e4be 30%,transparent 58%),
+ radial-gradient(ellipse 27% 36% at 24% 62%,#fff7eccc,transparent)
+}
+@media(min-aspect-ratio:1/1) and (max-aspect-ratio:4/3){
+ #first-light .panorama{left:85%;translate:-85% -50%}
+ #intro #first-light:after{background:linear-gradient(90deg,rgb(var(--station-shade)/.93) 5%,rgb(var(--station-shade)/.74) 32%,transparent 62%)}
+}
+html.journey-prompt:not(.paused) #petals{visibility:visible;z-index:92}
+html.departing #intro .intro-stage>:not(.dawn){visibility:hidden}
+html.departing #intro .ignite :is(.fragment,.trace,.gloss){display:none}
+html.departing #intro .ignite :is(.seal,.circuit){animation:none}
+html.journey-prompt #intro #enter-journey:focus:not(:focus-visible){outline:none}
+html.journey-prompt #intro #enter-journey:focus-visible{outline:solid 1px var(--signal);outline-offset:4px}
+.journey-prompt .intro-stage {
+ width:49%;display:flex;flex-direction:column;align-items:center;
+ text-align:center;margin-block:auto;padding:1.5rem 1rem;
+}
+html.journey-prompt .dawn{width:var(--opening-size)}
+.journey-prompt #intro .ignite,
+.journey-prompt #intro .ignite :is(.seal,.circuit) {animation:none}
+@media(prefers-reduced-motion:no-preference){
+ /* Each cropped piece lands on the same frame as the intact logo. */
+ .journey-prompt #intro .ignite .fragment {
+  display:block;opacity:0;transform-origin:51% 40%;
+  animation:station-brackets 1.5s ease-out backwards;
+ }
+ .journey-prompt #intro .ignite .slash {animation-name:station-slash}
+ .journey-prompt #intro .ignite .lettering {animation-name:station-type}
+ .journey-prompt #intro .ignite .seal {animation:station-seal .12s 1.38s backwards}
+ /* The lines are also present in the artwork. Keep both copies aligned. */
+ .journey-prompt #intro .ignite .circuit {animation:station-seal .42s .86s ease-out backwards}
+ .journey-prompt #intro .ignite .trace {
+  display:block;opacity:0;animation:station-spark .52s .25s ease-in-out;
+ }
+ @keyframes station-brackets {
+  0% {opacity:0;transform:translateX(calc(2.35 * var(--direction))) scale(.78)}
+  24% {opacity:1;transform:translateX(calc(.72 * var(--direction))) scale(.96)}
+  44% {transform:translateX(calc(-.09 * var(--direction))) scale(1.045)}
+  63%,100% {opacity:1;transform:none}
+ }
+ @keyframes station-slash {
+  0%,16% {opacity:0;transform:translate(11%,-34%) scale(.65)}
+  39% {opacity:1;transform:translate(-1.4%,4%) scale(1.08)}
+  56%,100% {opacity:1;transform:none}
+ }
+ @keyframes station-type {
+  0%,47% {opacity:0;transform:translate(-12%,10%) scale(.92)}
+  78% {opacity:1;transform:translateX(1.5%)}
+  94%,100% {opacity:1;transform:none}
+ }
+ /* The spark travels from the upper tip to the lower tip of the slash. */
+ @keyframes station-spark {
+  from {transform:translate(755%,-1685%) scale(.4)}
+  35%,75% {opacity:1}
+  to {transform:translate(0,0) scale(1.5)}
+ }
+ @keyframes station-seal {from{opacity:0}to{opacity:1}}
+ /* A brief reflection crosses the metal while the prompt awaits input. */
+ .journey-prompt #intro .ignite .gloss {
+  display:block;overflow:hidden;background:none;animation:none;
+ }
+ .journey-prompt #intro .gloss::before {
+  content:"";position:absolute;inset:0;opacity:0;
+  background:linear-gradient(112deg,transparent 36%,#fffd 49%,transparent 62%);
+  animation:station-gleam 5.4s 1.14s linear infinite;
+ }
+ @keyframes station-gleam {
+  0% {transform:translateX(-75%);opacity:0}
+  5%,15% {opacity:.85}
+  20%,100% {transform:translateX(75%);opacity:0}
+ }
+}
+.intro-clock {
+ margin:clamp(18px,4svh,46px) 0 clamp(18px,3.5svh,36px);
+ width:min(100%,340px);font-variant-numeric:tabular-nums;
+}
+/* A single button spans the artwork. Put the real links and Skip above it. */
+#scene-fullscreen {
+ display:flex;align-items:center;justify-content:center;gap:.55rem;
+ position:static;min-height:44px;letter-spacing:.015em;
+ font:600 .875rem/1.3 DM,sans-serif;color:var(--strong);
+}
+#scene-fullscreen::before {content:"";position:absolute;inset:0;z-index:3}
+#scene-fullscreen svg {width:19px;height:19px;color:var(--signal)}
+#scene-fullscreen .tap {display:none}
+@media(pointer:coarse){
+ #scene-fullscreen .tap {display:inline}
+ #scene-fullscreen .click {display:none}
+}
+.journey-prompt #scene-fullscreen:not([hidden]) + .intro-clock {margin-top:0}
+#intro :is(.intro-clock,.intro-options,.intro-register) {position:relative;z-index:4}
+html:not(.journey-prompt) #scene-fullscreen {
+ position:absolute;inset:0;width:100%;height:100%;
+ padding-top:min(66vw,412px,73svh);
+}
+html:not(.journey-prompt) #scene-fullscreen:focus-visible {outline-offset:-6px}
+.docking #intro #scene-fullscreen {display:none}
+@media(prefers-reduced-motion:no-preference){
+ #scene-fullscreen svg {animation:open-frame 1.1s ease-in-out 2}
+ @keyframes open-frame {50% {transform:scale(1.25)}}
+}
+#intro .rail-countdown {display:block;padding:6px 0}
+#intro #rail-when {display:none}
+#intro #rail-when:has(+ [hidden]) {display:block}
+#intro #rail-clock:not([hidden]) {display:grid;grid-template-columns:repeat(4,1fr)}
+#intro #rail-clock span {display:grid;gap:.5rem;line-height:1;position:relative}
+#intro #rail-clock span+span:before {
+ content:"";position:absolute;height:64%;top:18%;width:1px;background:var(--hair);
+}
+#intro #rail-clock b {font-size:clamp(1.5rem,3.7svh,2.125rem);letter-spacing:-.04em}
+#intro #rail-clock small {font:bold .69rem/1.2 DM,sans-serif;text-transform:uppercase;letter-spacing:.14em;color:var(--mute)}
+.intro-options {display:flex;align-items:center;justify-content:center;gap:clamp(12px,2vw,32px)}
+.intro-options button,#intro #register-button span {
+ display:inline-flex;align-items:center;justify-content:center;gap:.65em;
+ min-height:48px;font:700 1rem/1.25 DM,sans-serif;
+}
+#enter-journey {
+ padding:.9em 1.5em;min-height:54px;border-radius:7px;
+ background:var(--signal);color:var(--ink);box-shadow:0 4px 24px #12071a25;
+}
+#enter-journey svg {width:1.35em;height:1.35em}
+#enter-journey:not([aria-label]) svg {display:none}
+#skip-journey {gap:.35em;padding-inline:.4em}
+.intro-register {margin-top:clamp(8px,1.6svh,18px)}
+#intro #register-button:not([hidden]) {
+ display:inline-flex;padding:0;color:var(--strong);text-decoration:underline;
+ text-underline-offset:.35em;text-decoration-color:var(--signal);
+}
+#intro #register-button span {font-size:.94rem}
+#intro #register-button:before,#intro #register-button:after,#intro #register-button span:after {content:none}
+#intro #register-button svg {color:var(--signal)}
+.opening.docking #intro {pointer-events:none}
+#journey-fullscreen.is-fullscreen path:first-child,
+#journey-fullscreen:not(.is-fullscreen) path:last-child {display:none}
+#journey-fullscreen:not([hidden]) {
+ display:grid;place-items:center;flex:0 0 44px;height:44px;
+ color:var(--strong);border-radius:50%;
+}
+#journey-fullscreen:hover {background:var(--wash)}
+@media(min-width:1061px) {
+ /* Share the available space between the brand and the extra control. */
+ body header .bar:has(#journey-fullscreen:not([hidden])) #nav {
+  position:static;transform:none;margin-inline:auto;
+ }
+ body header .bar:has(#journey-fullscreen:not([hidden])) :is(.brand,#daylight) {margin-right:0}
+ body header .bar:has(#journey-fullscreen:not([hidden])) #daylight {margin-left:0}
+}
+@media(hover:hover){
+ #enter-journey:hover {background:var(--strong);color:var(--base)}
+ #skip-journey:hover,#intro #register-button:hover,#journey-fullscreen:hover {color:var(--signal)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .intro-options button {transition:transform .18s}
+ .intro-options button:active {transform:scale(.97)}
+}
+@media(prefers-reduced-motion:reduce){
+ html.opening #intro * {animation:none!important;transition:none!important}
+}
+@media(max-aspect-ratio:1/1){
+ html.journey-prompt {--opening-size:min(62vw,29svh,360px)}
+ .journey-prompt #first-light{bottom:44%}
+ #first-light .panorama{left:91%;translate:-91% -50%}
+ .journey-prompt #first-light{mask-image:linear-gradient(black 86%,transparent 99.8%)}
+ html[data-theme] #first-light:after{
+  background:linear-gradient(0deg,rgb(var(--station-shade)),rgb(var(--station-shade)/.66) 12%,transparent 33%);
+ }
+ .journey-prompt .intro-stage {
+  width:100%;min-height:100%;justify-content:flex-end;
+  padding:calc(36svh + env(safe-area-inset-top)) 12px calc(3.5svh + env(safe-area-inset-bottom));
+ }
+ .intro-clock {margin:0 0 clamp(12px,2svh,30px)}
+}
+@media(max-aspect-ratio:1/1) and (max-height:720px){
+ html.journey-prompt {--opening-size:min(56vw,27svh)}
+ .journey-prompt .intro-stage{padding-block:34svh max(10px,env(safe-area-inset-bottom))}
+ .intro-register{margin-top:0}
+ .intro-clock{margin-bottom:8px}
+}
+@media(max-width:420px) {
+ html[data-theme] body header .bar:has(#journey-fullscreen:not([hidden])) a.compact svg:first-child {display:none}
+}
+@media(max-width:380px) {
+ html[data-theme] body header .bar:has(#journey-fullscreen:not([hidden])) a.compact {
+  width:44px;padding:0;justify-content:center;
+ }
+ html[data-theme] body header .bar:has(#journey-fullscreen:not([hidden])) a.compact .short {display:none}
+ html[data-theme] body header .bar:has(#journey-fullscreen:not([hidden])) a.compact svg:first-child {display:block}
+}
+@media(max-width:370px),(max-height:600px){
+ .intro-options button {font-size:.9rem}
+ #enter-journey {padding-inline:1em;min-height:48px}
+ .intro-register {margin-top:2px}
+ #intro #register-button span {font-size:.87rem}
+}
+@media(min-aspect-ratio:1/1) and (max-height:510px) {
+ html.journey-prompt {--opening-size:min(31svh,34vw)}
+ .journey-prompt .intro-stage {width:max(50%,310px);padding-block:8px}
+ .intro-clock {margin:7px 0 12px}
+}

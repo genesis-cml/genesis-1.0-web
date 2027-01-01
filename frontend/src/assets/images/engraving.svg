@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 150" fill="none" stroke="white" stroke-width="1">
+ <defs>
+  <path id="s" d="M-60 89C33 -130 153 230 281 82S425 -40 470 -7"/>
+  <g id="l">
+   <use href="#s"/><use href="#s" y="5"/><use href="#s" y="10"/>
+   <use href="#s" y="15"/><use href="#s" y="20"/><use href="#s" y="25"/>
+  </g>
+ </defs>
+ <use href="#l" y="-27"/><use href="#l" y="3"/><use href="#l" y="33"/><use href="#l" y="63"/>
+ <g opacity=".62" transform="translate(400,172) rotate(180)">
+  <use href="#l" y="-20"/><use href="#l" y="10"/><use href="#l" y="40"/>
+ </g>
+</svg>

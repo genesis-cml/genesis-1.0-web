@@ -1,0 +1,35 @@
+import type {Context} from 'hono';
+import {isGoogleAuthConfigured,type GoogleAuthConfig} from '../services/authService.js';
+import type {Bucket,Database,EventEnv,Row} from '../models/types.js';
+import {hash,valid} from '../services/eventService.js';
+const interests=['Title sponsor','Platinum sponsor','Gold sponsor','Education partner','In-kind support','Other'];
+
+export function createPublicController(db:Database,bucket:Bucket,env:EventEnv,auth:GoogleAuthConfig,storageMode:string){
+ return {
+  async health(c:Context){
+   let ready=false;
+   try{
+    await db.prepare('SELECT a.stage,p.org,u.email,m.state,s.role FROM applications a,partner_enquiries p,user_accounts u,v1_mail m,v1_staff s LIMIT 0').all();
+    ready=true;
+   }catch{}
+   const storageReady=!!(await bucket.ping?.());
+   const configured=isGoogleAuthConfigured(auth)&&!!env.GENESIS_OWNER&&/^[0-9a-f]{64}$/.test(env.GENESIS_APPLICATION_KEY||'');
+   const ok=ready&&storageReady&&configured;
+   return c.json({ok,storage:storageMode,storageReady,db:ready?'ready':'error',configured},ok?200:503);
+  },
+  async partner(c:Context){
+   const b:Row=await c.req.json().catch(()=>null);
+   if(!b||!(/^[\da-f-]{36}$/i.test(b.requestId||'')))return c.json({error:'Please reload the enquiry form.'},400);
+   const name=valid(b.name,80),org=valid(b.org,100),email=valid(b.email,128).toLowerCase();
+   const phone=valid(b.phone??'',24,true),interest=valid(b.interest,60),offer=valid(b.offer??'',150,true),message=valid(b.message,600);
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!interests.includes(interest)||(phone&&!/^[+\d() .-]{6,24}$/.test(phone)))
+    return c.json({error:'Check your email, phone number and partnership interest.'},400);
+   // Repeating a timed-out request returns the same receipt without sending email.
+   const values=[name,org,email,phone,interest,offer,message];
+   const id=(await hash(JSON.stringify([b.requestId,...values]))).slice(0,32);
+   await db.prepare('INSERT INTO partner_enquiries(id,name,org,email,phone,interest,offer,message,emailed,created) VALUES(?,?,?,?,?,?,?,?,0,?) ON CONFLICT(id) DO NOTHING')
+    .bind(id,...values,Date.now()).run();
+   return c.json({saved:true,id});
+  }
+ };
+}

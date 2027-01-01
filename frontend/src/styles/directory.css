@@ -1,0 +1,315 @@
+html[data-theme] body main #crew:has(:is(.circle-view,.group-view)){
+ min-height:100svh;padding-block:calc(var(--head) + clamp(16px,2.4svh,34px)) clamp(54px,7svh,86px);
+ --crew-accent:#ffcf97;--play-bg:#190d1d8a
+}
+html[data-theme=light] body main #crew:has(:is(.circle-view,.group-view)){--crew-accent:#912318;--play-bg:#fffbf1a3}
+#crew:has(:is(.circle-view,.group-view)) .crew-wrap{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
+#crew:has(:is(.circle-view,.group-view)) .crew-wrap .kicker{display:flex;justify-content:center;margin:0 0 clamp(5px,1svh,12px)}
+#crew:has(:is(.circle-view,.group-view)) .kicker:after{content:'';width:36px;height:1px;background:currentColor;opacity:.65}
+html[data-theme] body main #crew:has(:is(.circle-view,.group-view)) .crew-head{
+ display:flex;flex-direction:column;width:100%;align-items:center;padding:0;gap:clamp(10px,1.6svh,20px)
+}
+html[data-theme] body main #crew:has(:is(.circle-view,.group-view)) .crew-head h2{
+ margin:0;line-height:1.01;font-size:clamp(42px,7.2svh,84px);text-align:center
+}
+html[data-theme] body main #crew:has(:is(.circle-view,.group-view)) #groups{flex-wrap:wrap;justify-content:center;gap:5px}
+html[data-theme=dark] #crew{--team-tab:#facfa3;--tab-ink:#241923}
+html[data-theme=light] #crew{--team-tab:var(--signal);--tab-ink:#fff9ef}
+html[data-theme] body main #crew #groups button[aria-pressed]{
+ position:relative;display:inline-flex;flex-direction:row;gap:9px;align-items:center;justify-content:center;
+ min-height:clamp(42px,5.35svh,51px);padding:7px clamp(13px,1.45vw,24px);
+ background:none;border:0;border-radius:7px;box-shadow:none;backdrop-filter:none;
+ font-size:clamp(14px,1.02vw,17px);font-weight:700;white-space:nowrap;
+ color:var(--strong);transition:color .24s,background-color .24s;text-shadow:0 1px 7px rgb(var(--veil) / .77)
+}
+html[data-theme] body main #crew #groups button[aria-pressed=true]{
+ color:var(--tab-ink);background:var(--team-tab);text-shadow:none
+}
+html[data-theme] body main #crew #groups button[aria-pressed] svg{
+ display:block;flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;
+ stroke-linejoin:round;stroke-linecap:round;color:var(--team-tab)
+}
+html[data-theme] body main #crew #groups button[aria-pressed=true] svg{color:inherit}
+html[data-theme] body main #crew #groups button:focus-visible{outline:2px solid var(--team-tab);outline-offset:3px}
+html[data-theme] body main #crew #crew-picker:not([hidden]){
+ background-color:var(--team-tab);backdrop-filter:none;box-shadow:none;border:0;
+ border-radius:7px;width:auto;max-width:100%;font-weight:700;color:var(--tab-ink);text-align:center;padding:0 39px 0 18px
+}
+html[data-theme] body main #crew #crew-picker option{color:var(--strong)}
+#crew .crew-tools button[hidden],#crew .crew-caption button[hidden]{display:none!important}
+html[data-theme] body main #crew:has(.circle-view) .crew-tools{
+ order:3;margin:0;padding:0;border:0;display:flex;justify-content:center;align-items:center;gap:19px;min-height:36px
+}
+#crew:has(.circle-view) #roll-state{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+html[data-theme] body main #crew:has(.circle-view) .crew-tools button.under{font:700 13px/1.35 DM,sans-serif;text-underline-offset:5px;min-height:36px;color:var(--strong)}
+#crew .crew-tools button:before{display:none}
+html[data-theme] body main #crew #roster.circle-view{width:100%;overflow:visible;mask:none;display:block;scroll-snap-type:none}
+#crew #roster.circle-view #roll{
+ display:flex;flex-direction:column;align-items:center;gap:clamp(12px,1.9svh,26px);width:min(100%,clamp(468px,62svh,695px));margin-inline:auto;padding:clamp(16px,2.5svh,32px) 0 5px
+}
+.crew-orbit{
+ position:relative;isolation:isolate;width:clamp(284px,min(52vw,47svh,calc(100svh - 423px)),560px);
+ aspect-ratio:1;max-width:100%;container-type:inline-size;touch-action:pan-y;user-select:none;-webkit-user-select:none
+}
+#crew .crew-portrait{
+ --hue:#945281;--glint:#f7bbe0;
+ position:absolute;display:grid;place-items:center;border-radius:50%;aspect-ratio:1;
+ min-width:0;min-height:0;padding:0;margin:0;translate:-50% -50%;isolation:isolate;
+ overflow:visible;cursor:pointer;color:#fff9ec;border:1px solid color-mix(in srgb,var(--glint) 68%,transparent);
+ background:radial-gradient(ellipse 79% 45% at 31% 2%,#fff3de49,transparent),
+ linear-gradient(150deg,color-mix(in srgb,var(--hue) 74%,transparent),color-mix(in srgb,var(--hue),#200e20 68%) 96%);
+ box-shadow:inset 0 1px 3px #fff4e645,inset 0 -4px 12px #16061836,0 4px 11px #18071b36;
+ transition:scale .32s cubic-bezier(.22,.77,.21,1),box-shadow .42s,border-color .3s,filter .24s;
+ font:400 6.3cqw/1 Title,Georgia,serif;text-shadow:0 1px 4px #230b23ab;letter-spacing:-.025em
+}
+#crew .crew-portrait[data-tone=pine]{--hue:#24766c;--glint:#9ce1ce}
+#crew .crew-portrait[data-tone=ocean]{--hue:#376986;--glint:#9bd1eb}
+#crew .crew-portrait[data-tone=amber]{--hue:#a46449;--glint:#ffc395}
+#crew .crew-portrait[data-tone=wisteria]{--hue:#755982;--glint:#e5c7fa}
+#crew .crew-portrait[data-tone=sakura]{--hue:#a54260;--glint:#ffb1bd}
+#crew .crew-portrait:before,#crew .crew-portrait:after{content:'';position:absolute;pointer-events:none;border-radius:50%}
+#crew .crew-portrait:before{inset:4%;border:1px solid #fff1d62e;z-index:-1}
+#crew .crew-portrait:after{inset:1%;background:url(/waves.svg) center bottom/58% auto;mask:linear-gradient(transparent 45%,black);z-index:-1}
+#crew .crew-portrait img{position:absolute;width:100%;height:100%;inset:0;border-radius:50%;object-fit:cover}
+/* Rotate the rim and its tip together, with no per-frame changes
+   to gradients, SVG strokes or clipping geometry. */
+html[data-stop]:not([data-stop=home]) #updates-track,
+html[data-stop=crew] #noren .spirit svg{animation-play-state:paused}
+#crew .crew-sweep{
+ position:absolute;inset:-6%;display:none;border-radius:50%;pointer-events:none;
+ contain:layout style;isolation:isolate;
+ color:#ffdbab;box-shadow:inset 0 0 0 1.5px #ffe4c44a;--stroke:clamp(1.8px,.52cqw,2.6px)
+}
+#crew .crew-sweep em{
+ position:absolute;inset:0;display:block;will-change:transform
+}
+#crew .crew-sweep em:before{
+ content:'';position:absolute;inset:0;border-radius:50%;
+ background:conic-gradient(transparent 24%,currentColor 92%,currentColor);
+ --edge:radial-gradient(closest-side,transparent calc(100% - var(--stroke) - .45px),#000 calc(100% - var(--stroke) + .3px));
+ -webkit-mask-image:var(--edge);mask-image:var(--edge)
+}
+#crew .crew-sweep em:after{
+ content:'';position:absolute;top:calc(var(--stroke)*.5);left:50%;translate:-50% -50%;
+ width:calc(var(--stroke)*2.35);aspect-ratio:1;border-radius:50%;background:currentColor;
+ box-shadow:0 0 3px currentColor
+}
+#crew .crew-portrait[aria-pressed=true]{
+ z-index:3;border-color:var(--crew-accent);
+ box-shadow:inset 0 0 11px #ffe4b93d,0 0 0 .65cqw #ffcf9744,0 0 6cqw #ffbb712b,0 3px 10px #160b174d
+}
+#crew .crew-portrait[aria-pressed=true] .crew-sweep{display:block}
+#crew .crew-portrait:focus-visible{outline:2px solid var(--strong);outline-offset:4px}
+/* Keep the tight resting positions and raise only the hovered medallion. */
+@media(any-hover:hover){
+ #crew .crew-orbit .crew-portrait:hover{
+  z-index:5;scale:1.23;border-color:var(--crew-accent);filter:brightness(1.1) drop-shadow(0 4px 6px #270c1a50)
+ }
+}
+#crew .crew-portrait:focus-visible{z-index:5;scale:1.13}
+/* Daylight medals use deep enamel, warm foil and a seigaiha rim so
+   the sunlit water never washes out a name or a selected profile. */
+html[data-theme=light] #crew .crew-portrait[data-tone=pine]{--day-paint:#246058}
+html[data-theme=light] #crew .crew-portrait[data-tone=ocean]{--day-paint:#1e5863}
+html[data-theme=light] #crew .crew-portrait[data-tone=amber]{--day-paint:#914128}
+html[data-theme=light] #crew .crew-portrait[data-tone=wisteria]{--day-paint:#5c345c}
+html[data-theme=light] #crew .crew-portrait[data-tone=sakura]{--day-paint:#912c4c}
+html[data-theme=light] #crew .crew-portrait{
+ color:#fff7e8;text-shadow:0 1px 2px #2d1413a1;font-weight:700;
+ background:radial-gradient(ellipse 66% 48% at 36% 2%,#ffe6bf38,transparent),
+ linear-gradient(156deg,color-mix(in srgb,var(--day-paint),#ffecca 19%),var(--day-paint) 57%,color-mix(in srgb,var(--day-paint),#1e0b16 46%));
+ border:1px solid #fff0c3;
+ box-shadow:0 0 0 1px #7d492785,0 5px 9px #3c1c1c38,inset 0 1px 3px #ffefc46b,inset 0 -3px 6px #2e121959
+}
+html[data-theme=light] #crew .crew-portrait:before{
+ inset:4.5%;border-color:#fbe1aa91
+}
+html[data-theme=light] #crew .crew-portrait:after{
+ inset:5%;background:linear-gradient(155deg,#ffdda0,#ffe3c0);
+ mask:url(/waves.svg) center bottom/53% auto;
+ clip-path:polygon(0 46%,23% 70%,60% 79%,100% 54%,100% 100%,0 100%);opacity:.9
+}
+html[data-theme=light] #crew .crew-portrait[aria-pressed=true]{
+ color:#fffdf1;border-color:#ffd890;
+ box-shadow:0 0 0 .65cqw #fffae9,0 0 0 .92cqw #a763487d,0 6px 16px #67231162,inset 0 -5px 8px #3e0e2480
+}
+html[data-theme=light] #crew .crew-portrait[aria-pressed=true]:before{border-color:#ffdda3}
+html[data-theme=light] #crew .crew-sweep{color:#a42a21;box-shadow:inset 0 0 0 var(--stroke) #fff0d6a6}
+html.paused #crew .crew-sweep em{display:none}
+@media(prefers-reduced-motion:reduce){#crew .crew-sweep em{display:none}}
+#crew .crew-caption{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:9px;align-items:center;width:min(100%,clamp(468px,62svh,695px))}
+#crew .crew-details{grid-column:2;color:var(--strong);min-height:clamp(89px,10.4svh,116px);text-align:center}
+html[data-theme] body main #crew #roster.circle-view .crew-details h3{
+ font:400 clamp(26px,4.1svh,48px)/1.04 Title,Georgia,serif;letter-spacing:-.026em;color:var(--strong);margin:0;text-wrap:balance
+}
+html[data-theme] body main #crew #roster.circle-view .crew-details p,#crew .crew-details small{
+ display:block;font:400 clamp(14px,1.8svh,18px)/1.4 DM,sans-serif;color:var(--strong);margin:6px auto 0;text-wrap:balance
+}
+#crew .crew-details small{font-size:14px;margin-top:1px}
+/* The Convener has no separate domain. Keep the title centred under the name. */
+#crew .crew-details :is(strong:not(:empty),span:has(+ strong:empty)){
+ font-weight:700;color:var(--crew-accent)
+}
+#crew .crew-details strong:not(:empty)::before{
+ content:'';display:inline-block;border-left:1px solid currentColor;
+ height:.9em;margin:0 .78em;vertical-align:-.06em;opacity:.7
+}
+#crew .crew-caption button{
+ display:grid;place-items:center;color:var(--strong);width:44px;height:44px;border-radius:50%;border:1px solid var(--hair);
+ background:var(--play-bg);transition:background .22s,border-color .22s
+}
+
+#crew .crew-caption button svg{width:20px;height:20px}
+#crew .crew-caption button:last-child svg{rotate:180deg}
+#crew .crew-caption button:is(:hover,:focus-visible){border-color:var(--signal);background:var(--base)}
+@media(max-width:680px),(max-aspect-ratio:4/5){
+ html[data-theme] body main #crew:has(:is(.circle-view,.group-view)){padding-block:calc(var(--head) + 22px) 48px}
+ html[data-theme] body main #crew:has(:is(.circle-view,.group-view)) .crew-head h2{font-size:clamp(39px,11vw,62px)}
+ html[data-theme] body main #crew:has(:is(.circle-view,.group-view)) #crew-picker{margin:0 auto}
+ #crew .crew-orbit{width:min(100%,48svh,475px)}
+ #crew .crew-caption{grid-template-columns:44px minmax(0,1fr) 44px;gap:3px;width:min(100%,480px)}
+ #crew .crew-caption button{width:44px;height:44px}
+ #crew .crew-caption{
+  background:radial-gradient(ellipse closest-side,rgb(var(--veil) / .76) 30%,rgb(var(--veil) / .5) 67%,transparent 100%)
+ }
+ html[data-theme=light] body main #crew #roster.circle-view .crew-details h3{font-weight:700}
+ #crew .crew-details{text-shadow:0 1px 4px rgb(var(--veil) / .85)}
+
+ #crew .crew-details{min-height:111px;display:flex;flex-direction:column;justify-content:center}
+ html[data-theme] body main #crew #roster.circle-view .crew-details h3{font-size:clamp(22px,6.4vw,32px)}
+ html[data-theme] body main #crew #roster.circle-view .crew-details p,#crew .crew-details small{font-size:14px}
+ #crew .crew-details strong:not(:empty){display:block}
+ #crew .crew-details strong:not(:empty):before{display:none}
+}
+@media(max-height:760px) and (min-width:681px) and (min-aspect-ratio:4/5){
+ #crew #roster.circle-view #roll{gap:10px;padding-top:13px}
+ html[data-theme] body main #crew:has(:is(.circle-view,.group-view)){padding-block:calc(var(--head) + 11px) 42px}
+ html[data-theme] body main #crew:has(:is(.circle-view,.group-view)) .crew-head h2{font-size:clamp(36px,6.5svh,50px)}
+ #crew .crew-details{min-height:75px}
+}
+html.paused #crew .crew-portrait{transition:none}
+@media(prefers-reduced-motion:reduce){#crew .crew-portrait{transition:none}}
+@media(min-width:681px) and (min-aspect-ratio:4/5){
+ html[data-theme] body main #crew #groups{display:flex;flex-wrap:wrap;align-items:center;width:auto}
+}
+@media(min-width:681px) and (max-width:1060px) and (min-aspect-ratio:4/5){
+ html[data-theme] body main #crew #groups button[aria-pressed]{padding-inline:9px;font-size:13px;gap:6px}
+}
+
+/* A tighter silhouette leaves room for the active edge without moving any labels. */
+#crew .crew-orbit[data-count="15"]{margin-block:clamp(-26px,-2.25svh,-10px)}
+#crew .crew-orbit[data-count="15"] .crew-portrait[aria-pressed=true]{box-shadow:0 0 0 1px #fff2c56e,0 3px 12px #30142044,inset 0 0 9px #ffe4c14d}
+
+#crew .crew-orbit[data-count="15"] .crew-portrait{font-size:5.85cqw}
+#crew .crew-portrait img{object-position:center 35%}
+/* Keep the tabs in place when replacing the circle with a shorter department. */
+html[data-theme] body main #crew:has(:is(.circle-view,.group-view)){align-items:flex-start}
+html[data-theme] body main #crew:has(.group-view) .crew-tools{
+ display:flex;align-items:center;justify-content:center;gap:21px;border:0;padding:0;margin:14px auto 18px;min-height:40px
+}
+html[data-theme] body main #crew:has(.group-view) .crew-tools #all-profiles:before{
+ content:'';display:block;position:absolute;left:-11px;top:50%;width:1px;height:15px;transform:translateY(-50%);background:var(--strong);opacity:.55
+}
+html[data-theme] body main #crew:has(.group-view) .crew-tools :is(#roll-state,#all-profiles){font-size:14px;margin:0}
+html[data-theme] body main #crew #roster.group-view{width:100%;align-self:center;--gap:clamp(12px,1.25vw,20px)}
+html[data-theme] body main #crew #roster.group-view .member{
+ --shade:#265361;--end:#19182b;--accent:#a8e9dd;--plate:#201c2a;--role:var(--accent);
+ --trim:color-mix(in srgb,var(--accent) 31%,transparent);--badge:clamp(82px,8vw,102px);
+ background:linear-gradient(130deg,#262232f7,#1b1824f5);
+ color:#fffaf5;border:1px solid var(--trim);border-radius:15px
+}
+html[data-theme] body main #crew #roster.group-view .member[data-hue="1"]{--shade:#305673;--end:#17182c;--accent:#b1daed}
+html[data-theme] body main #crew #roster.group-view .member[data-hue="2"]{--shade:#8c4933;--end:#2e1720;--accent:#ffce9d}
+html[data-theme] body main #crew #roster.group-view .member[data-hue="3"]{--shade:#7e354e;--end:#25182a;--accent:#ffb4be}
+html[data-theme] body main #crew #roster.group-view .member[data-hue="4"]{--shade:#20595b;--end:#141830;--accent:#a8e6db}
+html[data-theme] body main #crew #roster.group-view .member .engraving{
+ height:clamp(85px,11.6svh,115px);background:linear-gradient(119deg,var(--shade),var(--end));border:0
+}
+html[data-theme] body main #crew #roster.group-view .member .engraving:before{
+ opacity:.22;background:var(--accent);mask:url(/engraving.svg) center / cover no-repeat
+}
+html[data-theme] body main #crew #roster.group-view .member .face{
+ background:linear-gradient(135deg,var(--shade),var(--end));border-color:var(--plate);font:400 calc(var(--badge)*.33)/1 Title,serif;
+ color:#fffaf4;flex:none;box-shadow:0 0 0 1px var(--trim),0 4px 12px #0d071621
+}
+html[data-theme] body main #crew #roster.group-view .member .face:before{border-color:#fff8df4a}
+html[data-theme] body main #crew #roster.group-view .member .identity h3{font:700 clamp(16px,1.32vw,20px)/1.22 DM,sans-serif;letter-spacing:-.025em;color:inherit}
+html[data-theme] body main #crew #roster.group-view .member .identity p{font:400 clamp(14px,1.08vw,16px)/1.4 DM,sans-serif;color:var(--role)}
+html[data-theme] body main #crew #roster.group-view .member .identity small{color:inherit;opacity:.88;font-size:13px}
+html[data-theme] body main #crew #roster.group-view .crew-tag{color:var(--role);letter-spacing:.065em}
+html[data-theme=light] body main #crew #roster.group-view .member{
+ --plate:#fff8ec;--role:var(--shade);--trim:color-mix(in srgb,var(--shade) 34%,transparent);
+ background:linear-gradient(135deg,#fffdf6fa,#fef3e6f7);color:#24181c
+}
+html[data-theme=light] body main #crew #roster.group-view .member .engraving{
+ background:linear-gradient(125deg,color-mix(in srgb,var(--shade),#fff1de 12%),color-mix(in srgb,var(--shade),#fff0da 44%))
+}
+html[data-theme=light] body main #crew #roster.group-view .member .engraving:before{opacity:.31;background:#fffae8}
+html[data-theme] body main #crew #roster.group-view .member.chosen{box-shadow:inset 0 0 0 3px var(--signal)}
+@media(min-width:681px) and (min-aspect-ratio:4/5){
+ html[data-theme] body main #crew #roster.group-view:not(.moving-strip){max-width:1220px;margin-inline:auto}
+ html[data-theme] body main #crew #roster.group-view:not(.moving-strip) .member{max-width:316px}
+ html[data-theme] body main #crew #roster.group-view.as-grid{--cols:3;max-width:950px}
+ html[data-theme] body main #crew #roster.group-view.as-grid .member{--badge:74px}
+ html[data-theme] body main #crew #roster.group-view.as-grid .member .engraving{height:72px}
+}
+@media(max-width:680px),(max-aspect-ratio:4/5){
+ html[data-theme] body main #crew #roster.group-view:not(.as-grid){--cols:1.42}
+ html[data-theme] body main #crew #roster.group-view .member .identity{padding:16px 7px 19px}
+ html[data-theme] body main #crew #roster.group-view.as-grid .member{--badge:54px;margin-bottom:8px;padding:8px 12px;gap:12px}
+ html[data-theme] body main #crew #roster.group-view.as-grid .member .identity{padding:4px 0}
+ html[data-theme] body main #crew #roster.group-view.as-grid .member .face{width:var(--badge);height:var(--badge)}
+ html[data-theme] body main #crew #roster.group-view:not(.as-grid) .crew-tag{font-size:11px;min-height:40px}
+}
+
+@media (max-width:680px),(max-aspect-ratio:4/5){
+ #crew .crew-orbit{contain:layout style}
+ #crew .crew-caption{contain:layout style}
+}
+/* Keep the open lake in the middle of the crew. A separate reading
+   light is mixed with the parasol lighting by the same scroll distance. */
+html[data-theme] body .landscape #camera #midnight{filter:none;mask:none;overflow:hidden}
+#midnight{background:var(--base)}
+#midnight>img{object-fit:fill}
+html[data-theme] body main #crew{min-height:100svh}
+html[data-theme] body main #crew:has(.circle-view) #roster.circle-view .crew-details h3{
+ text-shadow:0 1px 6px rgb(var(--veil)/.68)
+}
+html[data-theme] body main #crew .crew-caption button{border-color:rgb(var(--veil)/.29);box-shadow:0 1px 8px #31122318}
+html[data-theme=dark] body main #crew .crew-caption button{border-color:#f8dac750}
+html[data-theme] body main #crew .crew-caption button:focus-visible{outline:2px solid var(--signal);outline-offset:3px}
+#midnight canvas,#first-light canvas{position:absolute;pointer-events:none}
+.garden-light{
+ position:absolute;pointer-events:none;inset:0;opacity:0;
+ background:radial-gradient(ellipse 36% 55% at 50% 16%,#170e26a8,transparent),
+  radial-gradient(ellipse 32% 31% at 50% 91%,#130b1cce,#1b0e2130 73%,transparent),
+  linear-gradient(180deg,#10091938,transparent 43%,#1c09112b);
+}
+html[data-theme=light] .garden-light{
+ background:radial-gradient(ellipse 40% 41% at 50% 20%,#fff5e8df,transparent),
+  radial-gradient(ellipse 32% 35% at 50% 91%,#fff7eae8,#fff3dc4f 70%,transparent),
+  linear-gradient(180deg,#fffaf326,transparent 47%,#ffe8c522);
+}
+#crew .crew-details,#crew .crew-tools{position:relative;isolation:isolate}
+#crew .crew-details:before,#crew .crew-tools:before{
+ content:'';position:absolute;pointer-events:none;z-index:-1;inset:-43% -22%;
+ background:radial-gradient(ellipse closest-side,rgb(var(--veil)/.5) 6%,transparent);
+}
+html[data-theme] body main #crew #groups{
+ background:rgb(var(--veil)/.8);border:1px solid var(--hair);
+ box-shadow:0 7px 26px #210b1717;
+}
+html[data-theme] body main #crew:has(.circle-view) .crew-tools button.under{
+ font-size:.9rem;min-height:44px
+}
+@media(max-aspect-ratio:6/5),(max-width:740px){
+ .garden-light{
+  background:linear-gradient(180deg,#170d22c4 4%,#180e258c 28%,#190c1a25 49%,#180c1ad9 86%),
+   radial-gradient(ellipse 58% 32% at 50% 21%,#170e23a6,transparent)
+ }
+ html[data-theme=light] .garden-light{
+  background:linear-gradient(180deg,#fff1e8b5 8%,#fff6e78c 30%,#fff5e92b 52%,#fff4e5de 87%),
+   radial-gradient(ellipse 62% 36% at 50% 22%,#fff8ede3,transparent)
+ }
+ #crew .crew-details:before,#crew .crew-tools:before{inset:-49% -37%}
+}

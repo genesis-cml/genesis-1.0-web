@@ -1,0 +1,53 @@
+/* Frosted ivory, red lacquer and a small glow around the moving blossom. */
+#prizes .pool{position:relative}
+#prizes .shrine-draw{
+ position:absolute;left:50%;top:calc(100% + clamp(18px,4svh,46px));translate:-50% 0;
+ display:inline-flex;align-items:center;gap:10px;white-space:nowrap;min-height:44px;
+ font:700 15px/1.3 DM,sans-serif;color:var(--strong);padding:3px 10px;
+}
+#prizes .shrine-draw img{transition:transform .38s;filter:drop-shadow(0 2px 3px #340f1280)}
+#prizes .shrine-draw span{border-bottom:1px solid var(--signal);padding:4px 0}
+#prizes .shrine-draw:is(:hover,:focus-visible) img{transform:rotate(-10deg) scale(1.13)}
+#prizes .shrine-draw:is(:hover,:focus-visible){color:var(--signal)}
+@media(max-height:900px),(max-width:680px),(max-aspect-ratio:4/5){
+ #prizes .pool .shrine-draw{position:static;translate:none;margin:clamp(8px,2.5svh,23px) auto 0}
+}
+html:has(#fortune[open]){overflow:hidden}
+#fortune{
+ color:#381d25;width:min(88vw,370px);margin:auto;max-height:88svh;background:transparent;
+ padding:0;border:0;box-shadow:0 20px 80px #14081265;overscroll-behavior:contain
+}
+#fortune::backdrop{background:#170c1ab3;backdrop-filter:blur(5px)}
+#fortune .paper-slip{
+ position:relative;text-align:center;padding:40px clamp(25px,6vw,41px) 43px;
+ background:linear-gradient(#fff7e7f7 60%,#f8e0c7cc),url(/ridges.svg) center bottom / 100% auto no-repeat,#fae8ce;
+}
+#fortune .paper-slip:before{content:"";position:absolute;inset:9px;border:3px double #b2634a;pointer-events:none}
+#fortune .fold{position:absolute;right:12px;top:12px;width:44px;height:44px;font:400 26px DM,sans-serif}
+#fortune .slip-id{font:700 12px DM,sans-serif;letter-spacing:.14em;color:#8c372c}
+#fortune img{display:block;margin:22px auto 13px}
+#fortune h2{color:#9e3029;font:400 clamp(42px,10vw,56px)/1.1 Title,serif;letter-spacing:-.03em;margin:0}
+#fortune p.saying{font:italic 24px/1.2 Title,serif;margin:15px 0 19px;text-wrap:balance}
+#fortune p.hint{font:400 15px/1.6 DM,sans-serif;border-top:1px solid #a345363f;padding-top:18px;margin:0;text-wrap:pretty}
+#fortune .slip-actions{display:flex;justify-content:center;gap:9px;margin-top:25px}
+#fortune .slip-actions :is(a,button){display:inline-flex;align-items:center;text-decoration:none;color:#85272a;border:1px solid #b86656;border-radius:4px;padding:10px 15px;min-height:44px;font:700 14px DM,sans-serif}
+#fortune .slip-actions :is(a,button):first-child{background:#aa302b;border-color:#aa302b;color:#fff8ef}
+#fortune .slip-actions :is(a,button):hover{background:#571e25;color:white}
+#fortune button:focus-visible{outline:2px solid #7b231c;outline-offset:2px}
+
+#noren .spirit,#domains .spark{
+ position:absolute;z-index:3;display:block;pointer-events:none;border-radius:50%;translate:-50% -50%;
+}
+#noren .spirit{top:99%;width:clamp(25px,3.3vw,49px);aspect-ratio:1;isolation:isolate;transition:left .64s cubic-bezier(.23,.72,.2,1),opacity .22s}
+#noren .spirit:before{position:absolute;content:'';inset:-65%;background:radial-gradient(closest-side,#ffefff 3%,#dd9cf6aa 26%,#a35fed4d 53%,transparent)}
+#noren .spirit svg{width:100%;position:relative;animation:foxlight 4.8s ease-in-out infinite;filter:drop-shadow(0 1px 4px #894797)}
+@keyframes foxlight{0%,100%{translate:0 3%;rotate:-10deg}50%{translate:0 -17%;rotate:19deg}}
+#noren[data-reveal] .spirit{opacity:0}
+#noren[data-reveal] .spirit svg{animation-play-state:paused}
+#domains .spark{width:5px;height:5px;background:#fcdeff;box-shadow:0 0 4px #e9abec,0 0 12px 1px #b287ef}
+#domains .lead{width:9px;height:9px;background:#fff8e4;box-shadow:0 0 7px 2px #fff0f6,0 0 16px 5px #c885e1}
+@media(prefers-reduced-motion:reduce){
+ #noren .spirit,#noren .spirit svg,#prizes .shrine-draw img{animation:none;transition:none}
+}
+#fortune .paper-slip p{color:#38212a;opacity:1;text-shadow:none}
+#fortune .paper-slip .saying{color:#7e2b2b}

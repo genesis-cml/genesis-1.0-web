@@ -1,0 +1,26 @@
+{
+  "name": "genesis-1.0-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "npm run build:frontend && npm run build:backend",
+    "start": "node backend/dist/index.js",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "build:backend": "npm --prefix backend run build",
+    "typecheck:backend": "npm --prefix backend run typecheck",
+    "deploy:cf": "npm run preflight && npm --prefix backend run deploy",
+    "configure": "node backend/configure.mjs",
+    "setup": "npm --prefix backend ci",
+    "test": "npm run build && node --test backend/tests/*.test.mjs",
+    "check:worker": "npm --prefix backend run check:worker",
+    "init:secrets": "node backend/init-secrets.mjs",
+    "preflight": "node backend/preflight.mjs",
+    "check:site": "node backend/check-site.mjs"
+  }
+}
