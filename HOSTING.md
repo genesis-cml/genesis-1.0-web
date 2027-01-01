@@ -86,7 +86,7 @@ npm --prefix backend run db:remote
 
 Use lowercase hostnames. If you chose a different bucket name, add it as the fourth argument to `configure`. Inspect the changes in `frontend/site.json`, `frontend/vercel.json` and `backend/wrangler.jsonc`. These three files contain public configuration and should go into Git. The two rewrites must end in `/api/:path*` and `/auth/:path*` on the same Worker.
 
-Check the remote database name before confirming migrations. A new database receives 12 migrations, numbered 0000 to 0011. The last two add inbox indexes and staff, audit and email tables. If upgrading any previous database, export it first. Never apply this release over an old database with unknown migration history or a missing application key. Test a copy separately and reconcile any existing application or team data.
+Check the remote database name before confirming migrations. A new database receives 13 migrations, numbered 0000 to 0012. Apply `0012_member_names.sql` before deploying the updated organiser desk. It stores display names separately from access permissions. If upgrading any previous database, export it first. Never apply this release over an old database with unknown migration history or a missing application key. Test a copy separately and reconcile any existing application or team data.
 
 ## 6. Set up Google sign-in
 
@@ -167,10 +167,10 @@ The read-only site check tests the main pages, search files, icon, missing route
 ## 9. Assign organiser permissions
 
 1. Open `SITE/organisers` in a private window. Sign in with the Google account set as `GENESIS_OWNER`.
-2. Select **Manage access**. Enter the exact Google address of an organiser, select the role, then choose **Save access**.
+2. Open **Member access** and choose **Add member**. Enter the organiser’s name and exact Google email address, select a role, then choose **Add member**.
 3. Send the organiser the private URL yourself. Saving access does not send a Google invitation or create an inbox. They sign in with that same Google account.
-4. To change access, save the new role for the same address or remove the person. Membership is checked on every data request. Removing access cannot recall an already downloaded workbook or screenshot.
-5. Test a registration-only and a partners-only account in separate browser profiles. Test a regular participant account too. It must not see the organiser inbox. The configured owner retains full access. The interface prevents editing yourself or the owner.
+4. Choose **Edit** to change a name or role. **Delete** removes the member’s display name and organiser access after confirmation. Membership is checked on every data request. Removing access cannot recall an already downloaded workbook or screenshot.
+5. Test a registration-only and a partners-only account in separate browser profiles. Test a regular participant account too. It must not see the organiser inbox. The configured owner retains full access. The owner and technical members can edit their own names. They cannot change their own roles or delete themselves. Only the owner can edit the owner’s name.
 
 | Role | Registrations and screenshots | Confirm and retry email | Partners | Excel exports | Manage access |
 | --- | --- | --- | --- | --- | --- |

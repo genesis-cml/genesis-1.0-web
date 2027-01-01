@@ -21,7 +21,8 @@ for(const path of ['/api/:path*','/auth/:path*']){
 check(apis.size===1,'Point both rewrites to the same API.');
 check(frontend.cleanUrls&&frontend.outputDirectory==='dist','Restore the frontend clean URLs and build directory.');
 check(worker.triggers?.crons?.length>0,'Configure the mail retry schedule.');
-check((await readdir(new URL('./drizzle/',import.meta.url))).includes('0011_v1_access_mail.sql'),'Restore the D1 migrations.');
+const migrations=await readdir(new URL('./drizzle/',import.meta.url));
+check(['0011_v1_access_mail.sql','0012_member_names.sql'].every(file=>migrations.includes(file)),'Restore the D1 migrations.');
 const mode=worker.vars?.GENESIS_MAIL_MODE;
 check(['preview','live'].includes(mode),'Set GENESIS_MAIL_MODE to preview or live.');
 let secrets;

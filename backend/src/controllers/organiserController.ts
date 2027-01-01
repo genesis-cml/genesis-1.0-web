@@ -1,12 +1,48 @@
 import type { Context } from 'hono';
 import { resolveUser, type GoogleAuthConfig } from '../services/authService.js';
-import { applicationVault } from '../services/eventService.js';
-import type { EventEnv, Row } from '../models/types.js';
+import { applicationVault, cap, eventUpdates, token, valid } from '../services/eventService.js';
+import type { EventEnv, Row, Database } from '../models/types.js';
 
 import {confirm,deliver,audit,live} from '../services/confirmationService.js';
 import {workbook} from '../services/exportService.js';
 
 const scopes:Record<string,string[]>={technical:['registrations','partners','access'],registration:['registrations'],partners:['partners']};
+const visible="demo=1 AND stage IN ('payment','submitted','confirmed')";
+
+// Build the overview from the same permission scopes as the directories.
+// Keep contact details, uploads and messages out of the initial page response.
+async function deskOverview(db:Database,env:EventEnv,sections:string[]){
+ const summary:Row={};
+ if(sections.includes('registrations')){
+  const counts=await db.prepare(`SELECT
+   COUNT(*) registrations,
+   COUNT(CASE WHEN stage='submitted' THEN 1 END) submitted,
+   COUNT(CASE WHEN stage='payment' THEN 1 END) payment,
+   MIN(CASE WHEN stage='submitted' THEN updated END) oldest
+   FROM applications WHERE ${visible}`).first();
+  const used=await db.prepare(`SELECT (SELECT COUNT(*) FROM teams)+
+   (SELECT COUNT(*) FROM applications WHERE stage IN ('payment','submitted','confirmed')) AS n`).first();
+  const {results}=await db.prepare("SELECT id,payload FROM applications WHERE demo=1 AND stage='confirmed'").all();
+  // The team size and domain are inside the encrypted payload. Only send counts.
+  const vault=await applicationVault(env.GENESIS_APPLICATION_KEY);
+  const domains:Record<string,number>=Object.create(null);
+  let participants=0;
+  await Promise.all(results.map(async row=>{
+   const team=await vault.open(row);
+   participants+=team.people.length;
+   domains[team.domain]=(domains[team.domain]||0)+1;
+  }));
+  summary.registrations={...counts,confirmed:results.length,domains,participants,cap,available:Math.max(0,cap-Number(used?.n))};
+ }
+ if(sections.includes('partners')){
+  const {results:interests}=await db.prepare('SELECT interest,COUNT(*) AS n FROM partner_enquiries GROUP BY interest ORDER BY n DESC,interest').all();
+  const {results:recent}=await db.prepare('SELECT id,org,interest,created FROM partner_enquiries ORDER BY created DESC,id LIMIT 3').all();
+  summary.partners={total:interests.reduce((sum,row)=>sum+row.n,0),interests,recent};
+ }
+ if(sections.includes('access'))summary.updates=await eventUpdates(db,true);
+ return summary;
+}
+
 export function createOrganiserController(env:EventEnv,auth:GoogleAuthConfig){
  const db=env.DB!;
  const owner=env.GENESIS_OWNER?.trim().toLowerCase();
@@ -23,20 +59,66 @@ export function createOrganiserController(env:EventEnv,auth:GoogleAuthConfig){
   const account={actor:email,role,sections,live:live(env)};
   const denied=()=>c.json({error:'You do not have permission for this section.'},403);
   if(!sections.includes(data.section))return denied();
+  if(data.op==='overview'){
+   const summary=await deskOverview(db,env,sections);
+   const profile=await db.prepare('SELECT name FROM v1_member_names WHERE email=?').bind(email).first();
+   return c.json({...account,summary,name:profile?.name,isOwner:email===owner,serverTime:Date.now()});
+  }
   if(data.section==='access'){
-   if(data.op==='grant'||data.op==='revoke'){
+   if(data.op==='saveUpdate'){
+    const message=valid(data.message,180).replace(/\s+/g,' ');
+    if(typeof data.publish!=='boolean')return c.json({error:'Choose a visibility setting.'},400);
+    if(data.id!==undefined){
+     const existing=(await eventUpdates(db,true)).find(n=>n.id===data.id);
+     if(!existing||existing.updated!==data.updated)return c.json({error:'This update changed. Refresh the overview before editing.'},409);
+    }
+    const id=data.id??token();
+    await db.batch([
+     db.prepare(`INSERT INTO bulletins(id,message,active,updated) VALUES(?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET message=excluded.message,active=excluded.active,updated=excluded.updated`)
+      .bind(id,message,Number(data.publish),Date.now()),
+     audit(db,email,data.publish?'publish update':'hide update',id)
+    ]);
+    return c.json({saved:true});
+   }
+   const saveName=(target:string)=>db.prepare(`INSERT INTO v1_member_names(email,name)
+    SELECT ?,? WHERE ?=1 OR EXISTS(SELECT 1 FROM v1_staff WHERE email=?)
+    ON CONFLICT(email) DO UPDATE SET name=excluded.name`)
+    .bind(target,valid(data.name,80).replace(/\s+/g,' '),Number(target===owner),target);
+   if(data.op==='renameSelf'){
+    await db.batch([saveName(email),audit(db,email,'rename',email)]);
+    return c.json({saved:true});
+   }
+   if(data.op==='grant'||data.op==='editMember'||data.op==='revoke'){
     const target=String(data.email||'').trim().toLowerCase();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)||target.length>254||target===owner||target===email)
      return c.json({error:'Use a valid address other than your own or the owner’s.'},400);
-    if(data.op==='grant'&&!Object.hasOwn(scopes,data.role))return c.json({error:'Select a valid role.'},400);
-    const edit=data.op==='grant'?db.prepare('INSERT INTO v1_staff(email,role,changed) VALUES(?,?,?) ON CONFLICT(email) DO UPDATE SET role=excluded.role,changed=excluded.changed')
-      .bind(target,data.role,Date.now()):db.prepare('DELETE FROM v1_staff WHERE email=?').bind(target);
-    await db.batch([edit,audit(db,email,data.op==='grant'?'grant '+data.role:'revoke',target)]);
+    if(data.op==='revoke'){
+     await db.batch([
+      db.prepare('DELETE FROM v1_staff WHERE email=?').bind(target),
+      db.prepare('DELETE FROM v1_member_names WHERE email=?').bind(target),
+      audit(db,email,'revoke',target)
+     ]);
+     return c.json({saved:true});
+    }
+    if(typeof data.role!=='string'||!Object.hasOwn(scopes,data.role))return c.json({error:'Select a valid role.'},400);
+    const editing=data.op==='editMember';
+    const existing=await db.prepare('SELECT email FROM v1_staff WHERE email=?').bind(target).first();
+    if(editing!==!!existing)return c.json({error:editing?'Member no longer exists. Refresh the page.':'This member already has access. Use Edit to make changes.'},409);
+    const change=editing?db.prepare('UPDATE v1_staff SET role=?,changed=? WHERE email=?').bind(data.role,Date.now(),target)
+     :db.prepare('INSERT INTO v1_staff(email,role,changed) VALUES(?,?,?)').bind(target,data.role,Date.now());
+    const changes=[change];
+    if(editing||data.name!==undefined)changes.push(saveName(target));
+    changes.push(audit(db,email,(editing?'edit ':'grant ')+data.role,target));
+    const [result]=await db.batch(changes);
+    if(!result.meta.changes)return c.json({error:'Member changed. Refresh the page.'},409);
     return c.json({saved:true});
    }
    if(data.op!=='list')return denied();
-   const {results}=await db.prepare('SELECT email,role FROM v1_staff ORDER BY email').all();
-   return c.json({...account,owner,section:'access',items:results.filter(x=>x.email!==owner)});
+   const {results}=await db.prepare(`SELECT s.email,s.role,n.name FROM v1_staff s
+    LEFT JOIN v1_member_names n ON n.email=s.email WHERE s.email<>? ORDER BY s.email`).bind(owner).all();
+   const profile=await db.prepare('SELECT name FROM v1_member_names WHERE email=?').bind(owner).first();
+   return c.json({...account,owner,ownerName:profile?.name,section:'access',items:results});
   }
   const partners=data.section==='partners';
   if(!['list','export'].includes(data.op)){
@@ -77,12 +159,27 @@ export function createOrganiserController(env:EventEnv,auth:GoogleAuthConfig){
   }
   const page=data.page??1;
   if(!Number.isSafeInteger(page)||page<1||page>100000)return c.json({error:'Invalid page.'},400);
-  const exporting=data.op==='export',limit=exporting?1001:12;
-  const visible="demo=1 AND stage IN ('payment','submitted','confirmed')";
+  // Registration intake is capped at 80. Search that directory in the browser
+  // only after an authorised organiser opens it. Partner intake is unbounded.
+  const exporting=data.op==='export',limit=exporting?1001:!partners&&data.directory===true?cap:12;
+  const where:string[]=[],args:string[]=[];
+  if(partners&&!exporting){
+   const text=valid(data.q??'',160,true),interest=valid(data.interest??'',60,true);
+   if(text){
+    where.push("instr(lower(org||' '||name||' '||email||' '||phone||' '||interest||' '||offer||' '||message),lower(?))>0");
+    args.push(text);
+   }
+   if(interest){where.push('interest=?');args.push(interest)}
+   if(data.id!==undefined){
+    if(typeof data.id!=='string'||!/^[a-f0-9]{32}$/.test(data.id))return c.json({error:'Invalid enquiry.'},400);
+    where.push('id=?');args.push(data.id);
+   }
+  }
+  const filter=where.length?' WHERE '+where.join(' AND '):'';
   const query=partners?
-   'SELECT id,name,org,email,phone,interest,offer,message,created FROM partner_enquiries ORDER BY created DESC,id LIMIT ? OFFSET ?':
+   'SELECT id,name,org,email,phone,interest,offer,message,created FROM partner_enquiries'+filter+' ORDER BY created DESC,id LIMIT ? OFFSET ?':
    'SELECT id,stage,payload,created,updated FROM applications WHERE '+visible+' ORDER BY updated DESC,id LIMIT ? OFFSET ?';
-  const {results}=await db.prepare(query).bind(limit,exporting?0:(page-1)*limit).all();
+  const {results}=await db.prepare(query).bind(...args,limit,exporting?0:(page-1)*limit).all();
   if(exporting&&results.length>=limit)return c.json({error:'More than 1,000 entries. Use the database export procedure in the hosting guide.'},413);
   const delivery=partners?[]:(await db.prepare('SELECT application,member,state,last_error FROM v1_mail').all()).results;
   const vault=await applicationVault(env.GENESIS_APPLICATION_KEY);
@@ -99,7 +196,7 @@ export function createOrganiserController(env:EventEnv,auth:GoogleAuthConfig){
    await audit(db,email,'export',data.section).run();
    return workbook(partners,items);
   }
-  const totals=partners?await db.prepare('SELECT COUNT(*) partners FROM partner_enquiries').first():
+  const totals=partners?await db.prepare('SELECT COUNT(*) partners FROM partner_enquiries'+filter).bind(...args).first():
    await db.prepare("SELECT COUNT(*) registrations,COUNT(CASE WHEN stage='submitted' THEN 1 END) submitted,COUNT(CASE WHEN stage='confirmed' THEN 1 END) confirmed FROM applications WHERE "+visible).first();
   return c.json({...account,items,page,limit,totals,section:data.section});
  };

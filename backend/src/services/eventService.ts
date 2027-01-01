@@ -167,6 +167,11 @@ const firstNotices=[
  {id:'challenges',message:'Problem statements will be revealed on campus',active:1,updated:0},
  {id:'prize',message:'Three domains · 24 hours · ₹60,000 in prizes',active:1,updated:0}
 ];
+export async function eventUpdates(db:Database,includeHidden=false){
+ const {results:rows}=await db.prepare('SELECT id,message,active,updated FROM bulletins ORDER BY updated DESC,id').all();
+ const saved=new Set(rows.map(row=>row.id));
+ return [...rows,...firstNotices.filter(n=>!saved.has(n.id))].filter(n=>includeHidden||n.active);
+}
 const fields=['Software Development','AI & ML','Cybersecurity'];
 const types=['attendance','lunch','snacks','dinner','breakfast'];
 const cap=80;
@@ -281,11 +286,7 @@ export async function serve(req:Request,env:EventEnv,user:User,owner?:string) {
    const profiles=[...defaults,...changed.filter(c=>!organisers.some(p=>c.id===p.id))];
    return profiles.filter(c=>includeDrafts||c.active);
   }
-  async function notices(includeDrafts=false){
-   const rows=await all('SELECT id,message,active,updated FROM bulletins ORDER BY updated DESC,id');
-   const merged=[...rows,...firstNotices.filter(n=>!rows.some(r=>r.id===n.id))];
-   return merged.filter(n=>includeDrafts||n.active);
-  }
+  const notices=(includeDrafts=false)=>eventUpdates(db,includeDrafts);
   if(op==='programme'){
    const [schedule,updates]=await Promise.all([dates(),notices()]);
    return json({schedule,notices:updates,serverTime:now});

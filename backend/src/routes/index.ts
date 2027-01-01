@@ -54,6 +54,7 @@ export function createApp({db,bucket,env,authConfig,storageMode}:AppRuntime){
  app.get('/auth/callback',auth.callback);
  app.get('/auth/logout',auth.logout);
  app.get('/api/health',pub.health);
+ app.get('/api/updates',pub.updates);
  app.post('/api/desk',desk.handle);
  app.post('/api/partner',pub.partner);
  app.post('/api/organisers',createOrganiserController(env,authConfig));
