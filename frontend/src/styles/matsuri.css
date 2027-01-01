@@ -239,7 +239,6 @@ html[data-theme] #camera #arrival{mask:none}
 #chochin:before{content:'';display:block;width:2px;margin:auto;height:var(--cord);background:linear-gradient(90deg,#220d08,#bd6744)}
 #chochin img{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 3px #2e0a0966) drop-shadow(0 0 13px #ff6d3180);transition:filter .4s}
 #chochin:is(:hover,:focus-visible) img{filter:drop-shadow(0 0 14px #ff8141) brightness(1.18)}
-html[data-stop=prizes] #chochin{visibility:hidden}
 #platform-links{position:fixed;z-index:3;left:clamp(23px,2.75vw,57px);top:52svh;translate:-50% -50%;display:grid;gap:clamp(12px,2svh,24px);justify-items:center}
 #platform-links:before{content:'';position:absolute;z-index:-1;inset:-32px auto;width:1px;background:linear-gradient(transparent,var(--signal) 27%,var(--signal) 75%,transparent);opacity:.45}
 #platform-links :is(a,button){position:relative;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;padding:0;
