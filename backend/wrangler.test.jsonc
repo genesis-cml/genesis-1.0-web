@@ -9,7 +9,7 @@
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
-    "GENESIS_ORIGIN": "https://unconfigured.invalid",
+    "GENESIS_ORIGIN": "https://genesis-10-git-production-genesis-3f24.vercel.app",
     "GENESIS_MAIL_MODE": "preview"
   },
   "r2_buckets": [
@@ -22,7 +22,7 @@
     {
       "binding": "DB",
       "database_name": "genesis-v1-test",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "52065155-50f5-4a75-87f8-939a48874381",
       "migrations_dir": "drizzle"
     }
   ],

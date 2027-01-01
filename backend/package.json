@@ -14,7 +14,7 @@
     "db:remote": "node wrangler-command.mjs remote"
   },
   "dependencies": {
-    "@hono/node-server": "^1.14.1",
+    "@hono/node-server": "^2.2.0",
     "@libsql/client": "^0.18.0",
     "drizzle-orm": "0.45.2",
     "fflate": "^0.8.2",
@@ -25,5 +25,10 @@
     "tsx": "^4.19.3",
     "typescript": "^5.8.3",
     "wrangler": "^4.177.0"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.4"
+    }
   }
 }

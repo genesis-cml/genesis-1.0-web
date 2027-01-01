@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {stripVTControlCharacters} from 'node:util';
 import {spawnSync} from 'node:child_process';
 import {copyFile,mkdir,mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -43,6 +44,8 @@ async function fixture(t){
  function run(...args){
   const result=spawnSync(process.execPath,['--import','./mock.mjs','check-site.mjs',...args],{cwd,encoding:'utf8'});
   assert.ifError(result.error);
+  // npm can force terminal colors even when stderr is captured by the test.
+  result.stderr=stripVTControlCharacters(result.stderr);
   return result;
  }
  return {run,site,out:join(root,'dist')};
@@ -82,7 +85,7 @@ for(const [name,origin,environment] of [['test',sandbox,'preview'],['production'
    }
    assert.equal(result.status,correct?0:1,result.stderr);
    if(!correct)for(const path of ['/','/register','/robots.txt','/sitemap.xml'])
-    assert.ok(result.stderr.includes('Check failed '+path+' 200'));
+    assert.ok(result.stderr.includes('Check failed '+path+' 200'),result.stderr);
   }
  });
 }
