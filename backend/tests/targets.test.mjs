@@ -12,7 +12,7 @@ test('explicit release targets isolate Worker, migrations, frontend, preflight a
  await mkdir(join(cwd,'node_modules/wrangler/bin'),{recursive:true});
  for(const name of ['backend/target.mjs','backend/wrangler-command.mjs','backend/configure.mjs','backend/preflight.mjs',
   'backend/wrangler.jsonc','backend/wrangler.test.jsonc','backend/drizzle','frontend/build.mjs','frontend/seo.mjs',
-  'frontend/vercel.json','frontend/site.json','frontend/src']){
+  'frontend/vercel.base.json','frontend/vercel.mjs','frontend/site.json','frontend/src']){
   await cp(new URL('../../'+name,import.meta.url),join(root,name),{recursive:true});
  }
  // Only this local stub can receive migration/deploy arguments.
@@ -26,7 +26,7 @@ test('explicit release targets isolate Worker, migrations, frontend, preflight a
  }
  const read=file=>readFile(join(cwd,file),'utf8');
  const config=async(...args)=>Promise.all(args.map(read));
- const prod=['wrangler.jsonc','../frontend/site.json','../frontend/vercel.json'];
+ const prod=['wrangler.jsonc','../frontend/site.json','../frontend/vercel.base.json'];
  const initial=await config(...prod);
  const db=JSON.parse(initial[0]).d1_databases[0].database_id;
  const site='https://genesis-sandbox.vercel.app',sub='demo123',uuid='11111111-1111-4111-8111-111111111111';
@@ -63,4 +63,48 @@ test('explicit release targets isolate Worker, migrations, frontend, preflight a
  await writeFile(join(cwd,stage[0]),JSON.stringify(wrong));
  run('wrangler-command',['remote','test'],false);
  run('wrangler-command',['deploy','test'],false);
+});
+
+test('Vercel routes only the selected branch preview to the test Worker', async t=>{
+ const root=await mkdtemp(join(tmpdir(),'genesis-single-project-'));
+ t.after(()=>rm(root,{force:true,recursive:true}));
+ for(const file of ['vercel.base.json','vercel.mjs','seo.mjs','site.json']){
+  await cp(new URL('../../frontend/'+file,import.meta.url),join(root,file));
+ }
+ const baseFile=join(root,'vercel.base.json');
+ const base=JSON.parse(await readFile(baseFile,'utf8'));
+ const run=(environment,branch,prefix,ok=true)=>{
+  const result=spawnSync(process.execPath,['--input-type=module','-e',
+   "import {config} from './vercel.mjs';console.log(JSON.stringify(config));"],{
+   cwd:root,encoding:'utf8',env:{...process.env,VERCEL_ENV:environment,
+    VERCEL_GIT_COMMIT_REF:branch,GENESIS_TEST_SUBDOMAIN:prefix}});
+  assert.equal(result.status===0,ok,result.stderr);
+  if(ok)return JSON.parse(result.stdout);
+ };
+ const routes=host=>['/api/:path*','/auth/:path*'].map(source=>({source,destination:host+source}));
+ base.rewrites=routes('https://unconfigured.invalid');
+ await writeFile(baseFile,JSON.stringify(base));
+ run('production','main','',false);
+ const preview=run('preview','production','sandbox');
+ assert.deepEqual(preview.rewrites,routes('https://genesis-v1-api-test.sandbox.workers.dev'));
+ assert.deepEqual(preview.headers,base.headers);
+ assert.equal(preview.buildCommand,'npm run build');
+ assert.equal(preview.outputDirectory,'dist');
+ run('preview','production','https://bad.example',false);
+ base.rewrites=routes('https://genesis-v1-api.live.workers.dev');
+ await writeFile(baseFile,JSON.stringify(base));
+ assert.deepEqual(run('preview','production','').rewrites,[]);
+ assert.deepEqual(run('preview','other','sandbox').rewrites,[]);
+ assert.deepEqual(run('production','main','sandbox').rewrites,base.rewrites);
+ run('production','production','sandbox',false);
+ base.rewrites=preview.rewrites;
+ await writeFile(baseFile,JSON.stringify(base));
+ run('production','main','sandbox',false);
+ const seo=spawnSync(process.execPath,['--input-type=module','-e',
+  "import {searchFiles} from './seo.mjs'; const tag=await searchFiles('.'); console.log(tag('<head></head>','index'));"],{
+   cwd:root,encoding:'utf8',env:{...process.env,VERCEL_ENV:'preview',
+   VERCEL_BRANCH_URL:'genesis-git-production-demo.vercel.app'}});
+ assert.equal(seo.status,0,seo.stderr);
+ assert.ok(seo.stdout.includes('href="https://genesis-git-production-demo.vercel.app/"'));
+ assert.ok(seo.stdout.includes('noindex,nofollow,noarchive'));
 });

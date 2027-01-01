@@ -9,7 +9,7 @@ if(args.length!==(t.test?3:1)){
 }
 const [origin,subdomain,id]=t.test?args:[t.official,args[0]];
 const api=workerUrl(t,subdomain);
-const worker=await json(t.config),site=await json('../frontend/vercel.json');
+const worker=await json(t.config),site=await json('../frontend/vercel.base.json');
 if(t.test){
  worker.vars.GENESIS_ORIGIN=origin;
  worker.d1_databases[0].database_id=id.toLowerCase();
@@ -26,6 +26,6 @@ if(t.test){
  await save(t.config,worker);
 }
 await save(t.frontend+'site.json',{origin});
-await save(t.frontend+'vercel.json',site);
+await save(t.frontend+(t.test?'vercel.json':'vercel.base.json'),site);
 console.log('Configured',t.name,origin,'→',api,'via',t.frontend);
 console.log('Google callback URL:',origin+'/auth/callback');

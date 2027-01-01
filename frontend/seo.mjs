@@ -7,6 +7,10 @@ const pages={
 };
 
 export async function searchFiles(out,{origin,environment=process.env.VERCEL_ENV}={}){
+ // The branch URL survives new preview commits. Respect explicit CLI origins.
+ if(environment==='preview' && /^[a-z0-9-]+\.vercel\.app$/.test(process.env.VERCEL_BRANCH_URL || '')){
+  origin??='https://'+process.env.VERCEL_BRANCH_URL;
+ }
  origin??=JSON.parse(await readFile(new URL('./site.json',import.meta.url),'utf8')).origin;
  if(!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(origin))throw Error('Invalid site origin');
  const configured=origin!=='https://your-event.vercel.app';

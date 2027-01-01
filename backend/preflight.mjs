@@ -3,9 +3,12 @@ import {target,json,checkBindings,workerUrl} from './target.mjs';
 const t=target();
 const worker=await json(t.config);
 checkBindings(t,worker);
-const frontend=await json(t.frontend+'vercel.json'),site=await json(t.frontend+'site.json');
+const frontend=await json(t.frontend+(t.test?'vercel.json':'vercel.base.json')),site=await json(t.frontend+'site.json');
 const issues=[];
 const check=(ok,msg)=>{if(!ok)issues.push(msg)};
+const configFiles=await readdir(new URL('../frontend/',import.meta.url));
+check(configFiles.includes('vercel.mjs') && !configFiles.includes('vercel.json'),
+ 'Use frontend/vercel.mjs and rename frontend/vercel.json to frontend/vercel.base.json.');
 const origin=worker.vars?.GENESIS_ORIGIN;
 const usableHost=x=>typeof x==='string'&&/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(x)&&
  !/\.invalid$|\.example$|\.test$|\/\/(?:your-event|your-site)\.|\.your-subdomain\./.test(x);
