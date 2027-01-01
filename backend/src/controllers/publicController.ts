@@ -1,15 +1,19 @@
 import type {Context} from 'hono';
 import {isGoogleAuthConfigured,type GoogleAuthConfig} from '../services/authService.js';
 import type {Bucket,Database,EventEnv,Row} from '../models/types.js';
-import {hash,valid} from '../services/eventService.js';
+import {eventUpdates,hash,valid} from '../services/eventService.js';
 const interests=['Title sponsor','Platinum sponsor','Gold sponsor','Education partner','In-kind support','Other'];
 
 export function createPublicController(db:Database,bucket:Bucket,env:EventEnv,auth:GoogleAuthConfig,storageMode:string){
  return {
+  async updates(c:Context){
+   const notices=await eventUpdates(db);
+   return c.json({notices:notices.map(({message})=>({message}))});
+  },
   async health(c:Context){
    let ready=false;
    try{
-    await db.prepare('SELECT a.stage,p.org,u.email,m.state,s.role FROM applications a,partner_enquiries p,user_accounts u,v1_mail m,v1_staff s LIMIT 0').all();
+    await db.prepare('SELECT a.stage,p.org,u.email,m.state,s.role,n.name FROM applications a,partner_enquiries p,user_accounts u,v1_mail m,v1_staff s,v1_member_names n LIMIT 0').all();
     ready=true;
    }catch{}
    const storageReady=!!(await bucket.ping?.());

@@ -20,6 +20,8 @@
   for(let i=1;i<repeat;i++){const copy=row.cloneNode(true);copy.setAttribute('aria-hidden','true');ticker.append(copy)}
   ticker.style.setProperty('--run',ticker.offsetWidth/46+'s');
   for(const n of Array.from(ticker.children)){const copy=n.cloneNode(true);copy.setAttribute('aria-hidden','true');ticker.append(copy)}
+  ticker.parentElement.scrollLeft=0;
+  for(const animation of ticker.getAnimations())animation.currentTime=0;
  }
  function capacity(open){el('#register-button').hidden=!open}
  const roll=el('#roll'),state=el('#roll-state'),groups=el('#groups'),roster=el('#roster'),grid=el('#all-profiles');
@@ -304,9 +306,31 @@
  ];
 
 
- // This public programme ships with the website. Only intake uses the API.
- bulletins([{message:'Team registration · 80 teams in total'},
-  {message:'Problem statements will be revealed on campus'},
-  {message:'Three domains · 24 hours · ₹60,000 in prizes'}]);
+ // Observe Home even when every update is hidden so the next publication can restore the band.
+ let homeVisible=false,fetching=false,updateTimer;
+ async function refreshUpdates(){
+  clearTimeout(updateTimer);
+  if(!homeVisible||document.hidden||fetching)return;
+  fetching=true;
+  try{
+   const response=await fetch('/api/updates',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+   if(!response.ok)throw Error();
+   const {notices}=await response.json();
+   bulletins(notices);
+  }catch{
+   if(!story)bulletins([{message:'Team registration · 80 teams in total'},
+    {message:'Problem statements will be revealed on campus'},
+    {message:'Three domains · 24 hours · ₹60,000 in prizes'}]);
+  }finally{
+   fetching=false;
+   if(homeVisible&&!document.hidden)updateTimer=setTimeout(refreshUpdates,30000);
+  }
+ }
+ new IntersectionObserver(([entry])=>{
+  homeVisible=entry.isIntersecting;
+  refreshUpdates();
+ }).observe(el('#home'));
+ document.addEventListener('visibilitychange',refreshUpdates);
+ window.addEventListener('genesisrefresh',refreshUpdates);
  renderCrew(crew);
 })();

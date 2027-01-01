@@ -5,39 +5,58 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<title>Organiser inbox · GENESIS 1.0</title>
+<meta name="theme-color" content="#16121e">
+<title>Organiser desk · GENESIS 1.0</title>
 <link rel="icon" href="/mark.webp">
-<link rel="stylesheet" href="/organisers.css">
-<script src="/organisers.js" defer></script>
+<script>
+try {
+ const palette = new URLSearchParams(location.search).get('theme') || localStorage.getItem('genesis-theme');
+ document.documentElement.dataset.theme = palette === 'light' ? 'light' : 'dark';
+} catch {}
+</script>
+<link rel="preload" href="/mark.webp" as="image">
+<link rel="preload" href="/mark-day.webp" as="image">
+<link rel="stylesheet" href="/desk.css">
+<link rel="stylesheet" href="/organisers.css?v=7">
+<script src="/event-time.js" defer></script>
+<script src="/organisers.js?v=6" defer></script>
 </head>
-<body>
-<header><div class="wrap"><img src="/mark.webp" width="112" height="74" alt="GENESIS 1.0">
- <div class="account"><span id="actor"></span><a id="logout" href="/auth/logout?return_to=/organisers" hidden>Sign out</a></div></div>
-</header>
-<main class="wrap">
- <p class="kicker">GENESIS 1.0 &nbsp; / &nbsp; Organisers</p>
- <h1>Event <em>inbox.</em></h1>
- <div id="access" class="panel">
-  <p id="access-status" role="status">Checking your access…</p>
-  <a class="cta" id="signin" href="/auth/google?callbackUrl=/organisers" hidden>Continue with Google</a>
-  <button id="retry" hidden>Try again</button>
+<body class="manage opening">
+<div id="desk-loading" role="status">
+ <div class="wordmark" aria-label="GENESIS 1.0"><i></i><i></i></div>
+ <div class="loading-track" aria-hidden="true">
+  <svg viewBox="0 0 100 18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round">
+   <path d="M1 14V6q0-3 4-3h80q6 0 13 10v1ZM31 3v11m32-11v11m10-11 5-2h5M5 16h6m10 0h6m8 0h6m12 0h6m8 0h6m10 0h6"/>
+   <path d="M5 8h22m8 0h24m8 0h12m5 0h9" stroke-width="3" stroke-dasharray="4 2"/>
+  </svg>
  </div>
- <section id="inbox" hidden>
-  <div class="stats">
-   <button id="registrations" aria-pressed="true"><span>Registrations</span><strong id="team-total"></strong></button>
-   <button id="partners" aria-pressed="false"><span>Partner enquiries</span><strong id="partner-total"></strong></button>
-   <button id="staff" aria-pressed="false"><span>Manage access</span><strong aria-hidden="true">+</strong></button>
+ <span id="loading-label">Opening organiser desk…</span><small>v1</small>
+</div>
+<main id="desk" tabindex="-1"></main>
+<div id="notice" role="status" hidden></div>
+<template id="entry">
+<header class="entry-bar">
+ <a class="wordmark" href="/#home" aria-label="GENESIS 1.0 home"><i></i><i></i></a>
+ <nav aria-label="Site"><a href="/#home">Event home</a><button type="button" class="icon-btn" data-mode aria-label="Change theme"></button></nav>
+</header>
+<div class="entry-stage">
+ <section class="panel entry-card" aria-labelledby="entry-title">
+  <div id="entry-scene" aria-hidden="true"></div>
+  <div class="entry-content">
+   <h1 id="entry-title">Organiser sign-in</h1>
+   <p id="entry-message" role="status"></p>
+   <a class="button entry-action secondary" id="signin" href="/auth/google?callbackUrl=/organisers"><svg class="google-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 48 48">
+       <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/>
+       <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65Z"/>
+       <path fill="#FBBC05" d="M10.53 28.59a14.41 14.41 0 0 1 0-9.18l-7.97-6.19a24.03 24.03 0 0 0 0 21.56Z"/>
+       <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48Z"/>
+      </svg><span>Continue with Google</span></a>
+   <button class="entry-action" id="retry" hidden>Try again</button>
+   <a id="leave" class="link" href="/auth/logout?return_to=/organisers" hidden>Sign out</a>
   </div>
-  <div class="tools"><div><h2 id="heading">Team registrations</h2><p id="summary"></p></div><div class="commands"><button id="export">Export to Excel</button><button id="refresh">↻ &nbsp; Refresh</button></div></div>
-  <form id="grant" class="panel" hidden>
-   <label>Google account email<input type="email" name="email" placeholder="name@gmail.com" maxlength="254" required></label>
-   <label>Access<select name="role"><option value="registration">Registration only</option><option value="partners">Partners only</option><option value="technical">Technical · Full access</option></select></label>
-   <button>Save access</button>
-  </form>
-  <p id="feedback" role="status"></p>
-  <div id="rows"></div>
-  <div class="tools" id="pager"><button id="prev">← Previous</button><span id="page"></span><button id="next">Next →</button></div>
-  <p class="foot">Private event records · Bengaluru time (IST). Download sample screenshots only on a trusted device.</p>
  </section>
-</main>
-</body></html>
+</div>
+</template>
+<noscript><style>#desk-loading{display:none!important}</style>Enable JavaScript to open the organiser desk.</noscript>
+</body>
+</html>

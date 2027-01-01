@@ -75,6 +75,7 @@ database.sql
 *.tgz
 *.tar.gz
 /AI-HANDOFF.md
+/HOSTING.md
 /START-HERE.md
 /QA.md
 /SHA256SUMS.txt
