@@ -181,7 +181,7 @@ html[data-theme=light] .ignite .trace{box-shadow:0 0 9px 3px #fff7de,0 0 20px 7p
 @media(max-width:480px){
  .entry-bar{min-height:62px}
  .entry-bar .wordmark{width:125px}
- .entry-bar nav{font-size:13px;gap:6px}
+ .entry-bar nav{font-size:13px;gap:8px}
  .entry-content{padding:22px 20px}
 }
 @media(max-height:710px) and (max-width:480px){.entry-stage{padding-block:8px 20px}}
@@ -582,7 +582,6 @@ button.danger:hover{background:#922a31}
 }
 @media(max-width:480px){
  .entry-bar .wordmark{width:min(34vw,125px)}
- .entry-bar nav{gap:4px}
  .entry-bar nav a{white-space:nowrap}
  .entry-bar .icon-btn{width:32px}
  .figures span{align-items:flex-start}
@@ -606,7 +605,18 @@ button.install-pill{
 }
 .install-pill .symbol{width:15px;height:15px}
 .tools .install-pill{margin-left:9px}
-.entry-content .install-pill{margin-top:16px}
+.entry-bar .install-pill{padding:0 12px;gap:6px;flex:none}
+@media(max-width:480px){
+ .entry-bar .install-pill{padding:0 9px;font-size:12px;gap:5px}
+}
+@media(max-width:410px){
+ .entry-bar nav a span{display:none}
+ .entry-bar nav a::first-letter{text-transform:uppercase}
+}
+@media(max-width:350px){
+ .entry-bar nav{gap:5px}
+ .entry-bar .install-pill svg{display:none}
+}
 button.install-pill:hover{border-color:currentColor;background:color-mix(in srgb,currentColor 11%,transparent)}
 button.install-pill:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 @media(max-width:1220px){.worktop #updated{display:none}}
