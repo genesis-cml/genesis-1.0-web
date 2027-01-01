@@ -129,6 +129,7 @@ async function prepareScreenshot(file){
 function paymentStep(){
  const b=reg.bank;
  render(2,'Payment','Your team details are saved. You can sign in again to finish this step.',
+  (reg.correction?'<p class="callout" role="alert"><b>Screenshot rejected.</b> '+E(reg.correction)+' Please upload a new screenshot.</p>':'')+
   '<p class="callout"><b>Demo payment · Do not transfer money.</b> Upload a sample bank transfer screenshot for review. Never upload real financial details.</p>'+
   facts([['Team',reg.name],['Domain',reg.domain],['Fee','₹1,000']])+
   '<h3 class="bank-heading">Bank transfer details</h3>'+
@@ -157,6 +158,7 @@ function complete(){
    </svg>
    <h2>Successfully Registered</h2>
    <p>You’ll receive a confirmation email once the organisers verify your team’s details.</p>
+   <p>Sign in again at <a href="/register">/register</a> to check your status.</p>
    <a class="button" href="/#home">Back to the event</a>
   </section>`;
  desk.focus({preventScroll:true});scrollTo(0,0);
@@ -164,6 +166,13 @@ function complete(){
 async function loadRegistration(){
  try{
   reg=await request('registration');
+  if(!reg.stage&&reg.registrationOpen!==true){
+   $('#logout').hidden=!reg.authenticated;
+   render(3,'Registration opens soon',reg.authenticated?'New team registrations are closed.':'Already registered? Sign in to check your status or finish payment.',
+    reg.authenticated?'<a class="button" href="/#home">Back to the event</a>':'<a class="google-signin" href="/auth/google?callbackUrl=/register">Sign in with Google</a>');
+   $('#steps').replaceChildren();
+   return;
+  }
   if(!reg.authenticated){
    render(0,'Team lead sign-in','Sign in to start a registration or pick up where you left off.',
     `<a class="google-signin" href="/auth/google?callbackUrl=/register">

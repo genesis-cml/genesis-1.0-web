@@ -14,13 +14,15 @@
     "build:frontend": "npm --prefix frontend run build",
     "build:backend": "npm --prefix backend run build",
     "typecheck:backend": "npm --prefix backend run typecheck",
-    "deploy:cf": "npm run preflight && npm --prefix backend run deploy",
+    "deploy:cf": "node backend/wrangler-command.mjs deploy",
     "configure": "node backend/configure.mjs",
     "setup": "npm --prefix backend ci",
     "test": "npm run build && node --test backend/tests/*.test.mjs",
-    "check:worker": "npm --prefix backend run check:worker",
+    "check:worker": "node backend/wrangler-command.mjs dry",
     "init:secrets": "node backend/init-secrets.mjs",
     "preflight": "node backend/preflight.mjs",
-    "check:site": "node backend/check-site.mjs"
+    "check:site": "node backend/check-site.mjs",
+    "db:local": "node backend/wrangler-command.mjs local",
+    "db:remote": "node backend/wrangler-command.mjs remote"
   }
 }

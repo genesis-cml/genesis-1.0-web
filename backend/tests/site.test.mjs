@@ -1,3 +1,4 @@
+import {runInNewContext} from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,readFile,rm,readdir} from 'node:fs/promises';
@@ -41,6 +42,9 @@ test('Search metadata, public links, privacy and static files',async t=>{
  assert.match(home,/LIMITED/);
  assert.match(home,/action="\/api\/partner"/);assert.match(await get('motion.js'),/fetch\('\/api\/partner'/);
  assert.match(await get('registration.js'),/\['Team','Members','Payment'\]/);
+ assert.match(await get('privacy.html'),/delete these records by 30 April 2027, or earlier on request/);
+ assert.match(await get('privacy.html'),/removes an unconfirmed registration, we keep an encrypted record/);
+ assert.match(await get('registration.js'),/Sign in again at <a href="\/register">\/register<\/a> to check your status/);
  assert.doesNotMatch(await get('registration.js'),/college id|sampleDesk|id proof/i);
  for(const hidden of ['passes.js','desk.js','qr.js','worker-secrets.json','.env','wrangler.jsonc'])assert.ok(!files.has(hidden));
  for(const config of [{origin,environment:'preview'},{origin:'https://your-event.vercel.app',environment:'production'}]){
@@ -48,5 +52,34 @@ test('Search metadata, public links, privacy and static files',async t=>{
   assert.match(await get('robots.txt'),/Disallow: \/\n/);
   assert.doesNotMatch(await get('sitemap.xml'),/<loc>/);
   for(const page of ['index.html','register.html'])assert.match(await get(page),/content="noindex/);
+ }
+});
+
+test('rejection draft keeps the reason and registration address in the body',async()=>{
+ const js=await readFile(new URL('../../frontend/src/scripts/organisers.js',import.meta.url),'utf8');
+ const helper=js.match(/function rejectionMail\([^]*?\n}/)[0];
+ const mail=runInNewContext('('+helper+')',{location:{origin}});
+ const reason='Missing #42 & test?bcc=other@example.test\nPlease retry + ₹';
+ const draft=new URL(mail('lead+team@example.test',reason));
+ assert.equal(draft.protocol,'mailto:');
+ assert.equal(decodeURIComponent(draft.pathname),'lead+team@example.test');
+ assert.deepEqual([...draft.searchParams.keys()],['subject','body']);
+ assert.ok(draft.searchParams.get('body').includes(reason));
+ assert.ok(draft.searchParams.get('body').endsWith(origin+'/register'));
+});
+
+test('closed register page shows the opening notice and keeps returning lead sign-in',async()=>{
+ const script=await readFile(new URL('../../frontend/src/scripts/registration.js',import.meta.url),'utf8');
+ for(const authenticated of [false,true]){
+  const desk={focus(){}},steps={replaceChildren(){}},logout={};
+  await runInNewContext(script,{
+   window:{addEventListener(){}},desk,scrollTo(){},E:String,glyph:()=>'',domains:[],
+   $:selector=>selector==='#steps'?steps:logout,
+   request:async()=>({authenticated,registrationOpen:false,available:true})
+  });
+  assert.match(desk.innerHTML,/<h2>Registration opens soon<\/h2>/);
+  assert.doesNotMatch(desk.innerHTML,/<form/);
+  if(!authenticated)assert.match(desk.innerHTML,/auth\/google\?callbackUrl=\/register/);
+  assert.equal(logout.hidden,!authenticated);
  }
 });

@@ -1,6 +1,8 @@
 import type { Context } from 'hono';
 import { resolveUser, type GoogleAuthConfig } from '../services/authService.js';
-import { applicationVault, cap, eventUpdates, token, valid } from '../services/eventService.js';
+import {review} from '../services/reviewService.js';
+import type {GuardedStorage} from '../services/storageQuota.js';
+import { applicationVault, hash, cap, eventUpdates, token, valid } from '../services/eventService.js';
 import type { EventEnv, Row, Database } from '../models/types.js';
 
 import {confirm,deliver,audit,live} from '../services/confirmationService.js';
@@ -32,7 +34,8 @@ async function deskOverview(db:Database,env:EventEnv,sections:string[]){
    participants+=team.people.length;
    domains[team.domain]=(domains[team.domain]||0)+1;
   }));
-  summary.registrations={...counts,confirmed:results.length,domains,participants,cap,available:Math.max(0,cap-Number(used?.n))};
+  const control=await db.prepare('SELECT is_open,revision FROM v1_registration_control WHERE id=1').first();
+  summary.registrations={...counts,open:control?.is_open===1,revision:control?.revision,confirmed:results.length,domains,participants,cap,available:Math.max(0,cap-Number(used?.n))};
  }
  if(sections.includes('partners')){
   const {results:interests}=await db.prepare('SELECT interest,COUNT(*) AS n FROM partner_enquiries GROUP BY interest ORDER BY n DESC,interest').all();
@@ -43,7 +46,7 @@ async function deskOverview(db:Database,env:EventEnv,sections:string[]){
  return summary;
 }
 
-export function createOrganiserController(env:EventEnv,auth:GoogleAuthConfig){
+export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage},auth:GoogleAuthConfig){
  const db=env.DB!;
  const owner=env.GENESIS_OWNER?.trim().toLowerCase();
  return async (c:Context)=>{
@@ -65,6 +68,22 @@ export function createOrganiserController(env:EventEnv,auth:GoogleAuthConfig){
    return c.json({...account,summary,name:profile?.name,isOwner:email===owner,serverTime:Date.now()});
   }
   if(data.section==='access'){
+   if(data.op==='setRegistrationOpen'){
+    if(typeof data.open!=='boolean'||!Number.isSafeInteger(data.revision)||data.revision<0)
+     return c.json({error:'Choose a valid registration setting.'},400);
+    // Only the first decision on this revision can commit and create an audit entry.
+    const decision=token();
+    const [,saved]=await db.batch([
+     db.prepare(`INSERT INTO v1_audit(id,actor,action,subject,created)
+      SELECT ?,?,?,'registrations',? FROM v1_registration_control
+      WHERE id=1 AND revision=? AND is_open<>?`)
+      .bind(decision,email,data.open?'open registration':'close registration',Date.now(),data.revision,Number(data.open)),
+     db.prepare(`UPDATE v1_registration_control SET is_open=?,revision=revision+1
+      WHERE id=1 AND EXISTS(SELECT 1 FROM v1_audit WHERE id=?)`).bind(Number(data.open),decision)
+    ]);
+    if(!saved.meta.changes)return c.json({error:'Registration settings changed. Refresh the overview.'},409);
+    return c.json({saved:true,open:data.open});
+   }
    if(data.op==='saveUpdate'){
     const message=valid(data.message,180).replace(/\s+/g,' ');
     if(typeof data.publish!=='boolean')return c.json({error:'Choose a visibility setting.'},400);
@@ -123,9 +142,31 @@ export function createOrganiserController(env:EventEnv,auth:GoogleAuthConfig){
   const partners=data.section==='partners';
   if(!['list','export'].includes(data.op)){
    if(partners||!sections.includes('registrations'))return denied();
+   if(data.op==='removed'){
+    const before=data.before??Number.MAX_SAFE_INTEGER;
+    if(!Number.isSafeInteger(before)||before<1)return c.json({error:'Invalid cursor.'},400);
+    const {results}=await db.prepare(`SELECT sequence,id,payload FROM v1_removed_registrations
+     WHERE sequence<? ORDER BY sequence DESC LIMIT 13`).bind(before).all();
+    const vault=await applicationVault(env.GENESIS_APPLICATION_KEY);
+    const items=await Promise.all(results.slice(0,12).map(row=>vault.open(row)));
+    return c.json({...account,items,next:results.length>12?results[11].sequence:null});
+   }
    if(!/^[a-f0-9]{32}$/.test(data.id))return c.json({error:'Invalid application.'},400);
+   if(data.op==='deleteRemoved'){
+    if(data.confirmed!==true)return c.json({error:'Confirm deletion of this removed registration record.'},400);
+    // Only the opaque archive ID goes into the audit subject. A stale request logs nothing.
+    const [,deleted]=await db.batch([
+     db.prepare(`INSERT INTO v1_audit(id,actor,action,subject,created)
+      SELECT ?,?,'deleteRemoved',id,? FROM v1_removed_registrations WHERE id=?`)
+      .bind(token(),email,Date.now(),data.id),
+     db.prepare('DELETE FROM v1_removed_registrations WHERE id=?').bind(data.id)
+    ]);
+    if(!deleted.meta.changes)return c.json({error:'This record has already been deleted. Refresh the list.'},409);
+    return c.json({saved:true});
+   }
+   if(data.op==='rejectReceipt'||data.op==='removeRegistration')return c.json(await review(env,email,data));
    if(data.op==='confirm'||data.op==='retry'){
-    if(data.op==='confirm')await confirm(env,data.id,email);
+    if(data.op==='confirm')await confirm(env,data.id,email,data.revision);
     else{
      if(!live(env))return c.json({error:'Live email is disabled.'},409);
      await db.batch([
@@ -185,7 +226,7 @@ export function createOrganiserController(env:EventEnv,auth:GoogleAuthConfig){
   const vault=await applicationVault(env.GENESIS_APPLICATION_KEY);
   const items=partners?results:await Promise.all(results.map(async row=>{
    const a=await vault.open(row);
-   return {id:row.id,created:row.created,stage:row.stage,name:a.name,domain:a.domain,confirmed:a.confirmed,
+   return {id:row.id,revision:await hash(row.payload),correction:a.correction,created:row.created,stage:row.stage,name:a.name,domain:a.domain,confirmed:a.confirmed,
     people:a.people.map(({name,email,phone,college}:Row,i:number)=>{
      const sent=delivery.find(d=>d.application===row.id&&d.member===i);
      return {name,email,phone,college,delivery:sent?.state,error:sent?.last_error};

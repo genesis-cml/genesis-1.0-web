@@ -1,4 +1,4 @@
-import {applicationVault,fail,token} from './eventService.js';
+import {applicationVault,fail,hash,token} from './eventService.js';
 import type {EventEnv,Row,Database} from '../models/types.js';
 export const live=(env:EventEnv)=>env.GENESIS_MAIL_MODE==='live'&&!!env.RESEND_API_KEY&&!!env.GENESIS_FROM;
 export function audit(db:Database,email:string,action:string,subject:string){
@@ -20,10 +20,11 @@ export function letter(a:Row,i:number){
 
 // Store a single encrypted code and all delivery jobs in the same D1 transaction.
 // If two organisers click together only the winning payload creates jobs.
-export async function confirm(env:EventEnv,id:string,actor:string){
+export async function confirm(env:EventEnv,id:string,actor:string,revision:string){
  const db=env.DB!,vault=await applicationVault(env.GENESIS_APPLICATION_KEY);
  const row=await db.prepare("SELECT * FROM applications WHERE id=? AND demo=1 AND stage='submitted'").bind(id).first();
  if(!row)fail('Only a submitted registration can be confirmed. Please refresh.',409);
+ if(revision!==await hash(row.payload))fail('Registration changed. Refresh and review the latest screenshot.',409);
  const a=await vault.open(row);
  if(!a.receipt?.key||!a.bank?.demo)fail('Missing demonstration receipt.',409);
  const now=Date.now();
@@ -31,8 +32,8 @@ export async function confirm(env:EventEnv,id:string,actor:string){
  a.dashboard=env.GENESIS_ORIGIN+'/desk';
  const payload=await vault.seal(id,a);
  const [changed]=await db.batch([
-  db.prepare("UPDATE applications SET payload=?,stage='confirmed',updated=? WHERE id=? AND stage='submitted' AND updated=?")
-    .bind(payload,now,id,row.updated),
+  db.prepare("UPDATE applications SET payload=?,stage='confirmed',updated=? WHERE id=? AND stage='submitted' AND payload=?")
+    .bind(payload,now,id,row.payload),
   ...a.people.map((_:unknown,i:number)=>db.prepare(`INSERT INTO v1_mail(application,member,state,due)
    SELECT id,?,?,? FROM applications WHERE id=? AND payload=?`).bind(i,live(env)?'pending':'preview',now,id,payload)),
   db.prepare("INSERT INTO v1_audit(id,actor,action,subject,created) SELECT ?,?,'confirm',id,? FROM applications WHERE id=? AND payload=?")

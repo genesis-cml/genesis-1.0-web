@@ -12,11 +12,12 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const id=n=>String(n).padStart(32,'0');
 const key=(n,k=1)=>'private/'+id(n)+'/'+id(k);
 const bytes=Buffer.alloc(100,255);
-async function fixture(t){
+async function fixture(t,open=false){
  const dir=await mkdtemp(join(tmpdir(),'genesis-guard-'));
  const {db,client}=createDatabase('file:'+join(dir,'test.db'));
  t.after(async()=>{client.close();await rm(dir,{recursive:true,force:true})});
  await ensureMigrations(client,join(root,'drizzle'));
+ if(open)await db.prepare('UPDATE v1_registration_control SET is_open=1 WHERE id=1').run();
  const calls=[],objects=new Map();
  const raw={
   async put(k,data){calls.push('put');objects.set(k,Buffer.from(data));return {size:data.byteLength}},
@@ -35,7 +36,7 @@ async function fixture(t){
 
 test('registration rolls back failed submission, retains committed file on lost reply',async t=>{
  const {registration}=await import('../dist/services/registrationService.js');
- const {db,store}=await fixture(t);
+ const {db,store}=await fixture(t,true);
  const user={userId:'lead',email:'lead@example.test'};
  const people=[{email:user.email,name:'Team Lead',phone:'9876543210',college:'Test campus'},
   {email:'member@example.test',name:'Other Member',phone:'9876543211',college:'Test campus'}];
@@ -226,7 +227,7 @@ test('a concurrent overwrite or delete cannot pass an active lock, failed finali
 
 test('two concurrent registrations compete for team 80 and only one is admitted',async t=>{
  const {registration}=await import('../dist/services/registrationService.js');
- const {db,store,application}=await fixture(t);
+ const {db,store,application}=await fixture(t,true);
  for(let n=1;n<80;n++)await application(n);
  const env={DB:db,BUCKET:store,GENESIS_APPLICATION_KEY:'a'.repeat(64)};
  const apply=async n=>{
@@ -243,7 +244,7 @@ test('two concurrent registrations compete for team 80 and only one is admitted'
 
 test('no registration is submitted if R2 does not acknowledge the screenshot',async t=>{
  const {registration}=await import('../dist/services/registrationService.js');
- const {db,store,raw,usage}=await fixture(t);
+ const {db,store,raw,usage}=await fixture(t,true);
  const user={userId:'lead',email:'lead@example.test'};
  const env={DB:db,BUCKET:store,GENESIS_APPLICATION_KEY:'b'.repeat(64)};
  const people=[{email:user.email,name:'Team Lead',phone:'9876543210',college:'Test campus'},
@@ -257,4 +258,54 @@ test('no registration is submitted if R2 does not acknowledge the screenshot',as
  assert.equal((await usage()).bytes,33);
  raw.put=good;
  assert.equal((await (await registration(env,user,proof)).json()).stage,'submitted');
+});
+
+test('review rolls back on D1 failure and retries a failed delete without losing the replacement',async t=>{
+ const {review}=await import('../dist/services/reviewService.js');
+ const {hash}=await import('../dist/services/eventService.js');
+ const {registration}=await import('../dist/services/registrationService.js');
+ const {db,raw,store,objects,usage,entry,run}=await fixture(t,true);
+ const env={BUCKET:store,DB:db,GENESIS_APPLICATION_KEY:'a'.repeat(64)};
+ const user={userId:'lead',email:'lead@example.test'};
+ const people=[user.email,'member@example.test'].map((email,i)=>({email,name:'Member '+i,phone:'987654321'+i,college:'Test campus'}));
+ const {id}=await (await registration(env,user,{op:'apply',name:'Test Team',domain:'AI & ML',people:JSON.stringify(people),consent:'yes'})).json();
+ const proof={op:'pay',id,file:new File([Uint8Array.of(255,216,255,255,217)],'demo.jpg',{type:'image/jpeg'})};
+ const current=()=>db.prepare('SELECT payload,stage FROM applications').first();
+ const actor='reviewer@example.test';
+ const removal={op:'removeRegistration',id,confirmed:true,revision:await hash((await current()).payload)};
+ const put=raw.put;
+ raw.put=async(...args)=>{
+  await assert.rejects(review(env,actor,removal),e=>e.status===409);
+  return put(...args);
+ };
+ await registration(env,user,proof);
+ raw.put=put;
+ const [key]=objects.keys(),before=await usage();
+ const decision={op:'rejectReceipt',id,reason:'Unreadable',revision:await hash((await current()).payload)};
+ await run("CREATE TRIGGER fail_archive BEFORE INSERT ON v1_removed_registrations BEGIN SELECT RAISE(ABORT,'archive unavailable'); END");
+ await assert.rejects(review(env,actor,{...removal,revision:decision.revision}),/archive unavailable/);
+ assert.equal((await current()).stage,'submitted');
+ assert.ok(objects.has(key));assert.equal((await entry(key)).state,'stored');
+ assert.equal((await db.prepare('SELECT count(*) n FROM v1_audit').first()).n,0);
+ await run('DROP TRIGGER fail_archive');
+ await run("CREATE TRIGGER fail_queue BEFORE UPDATE ON r2_objects WHEN NEW.state='cleanup' BEGIN SELECT RAISE(ABORT,'queue unavailable'); END");
+ await assert.rejects(review(env,actor,{...removal,revision:decision.revision}),/queue unavailable/);
+ assert.equal((await db.prepare('SELECT count(*) n FROM v1_removed_registrations').first()).n,0);
+ await assert.rejects(review(env,actor,decision),/queue unavailable/);
+ assert.equal((await current()).stage,'submitted');
+ assert.equal((await db.prepare('SELECT count(*) n FROM v1_audit').first()).n,0);
+ assert.equal((await entry(key)).state,'stored');assert.ok(objects.has(key));
+ await run('DROP TRIGGER fail_queue');
+ const del=raw.delete;
+ raw.delete=async()=>{throw Error('offline')};
+ assert.equal((await review(env,actor,decision)).cleanupPending,true);
+ assert.equal((await entry(key)).state,'cleanup');
+ assert.deepEqual(await usage(),before);
+ await registration(env,user,proof);
+ assert.equal((await usage()).bytes,before.bytes*2);
+ raw.delete=del;
+ await store.recover();
+ assert.equal((await usage()).bytes,before.bytes);
+ assert.equal(objects.size,1);assert.ok(!objects.has(key));
+ assert.equal((await current()).stage,'submitted');
 });

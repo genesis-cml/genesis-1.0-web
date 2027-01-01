@@ -89,6 +89,15 @@ async function exercise(handler,env){
  const owner=await login(env.GENESIS_OWNER),user=await login(lead),reg=await login('registration@example.test'),sponsor=await login('partner@example.test');
  const signIn=await ok(await desk(user,'registration'));
  assert.equal(signIn.email,lead);
+ assert.equal(signIn.registrationOpen,false);
+ assert.equal(signIn.available,false);
+ assert.equal((await ok(await desk('','registration'))).registrationOpen,false);
+ const blocked=await desk(user,'apply',entry);
+ assert.equal(blocked.status,403);
+ assert.equal((await blocked.json()).error,'Registration opens soon');
+ const overview=async cookie=>(await ok(await staff(cookie,'overview'))).summary.registrations;
+ assert.equal((await overview(owner)).open,false);
+ assert.equal((await overview(owner)).available,80);
  assert.equal(signIn.leadName,'Aya K');
  assert.equal((await ok(await desk(reg,'registration'))).leadName,'');
  assert.equal((await staff(user)).status,403);
@@ -103,14 +112,32 @@ async function exercise(handler,env){
  assert.equal((await staff(sponsor,'export',{section:'registrations'})).status,403);
  assert.equal((await staff(reg,'grant',{section:'access',email:lead,role:'technical'})).status,403);
  assert.equal((await staff(owner,'revoke',{section:'access',email:env.GENESIS_OWNER})).status,400);
+ const toggle=(cookie,open,revision)=>staff(cookie,'setRegistrationOpen',{section:'access',open,revision});
+ assert.equal((await toggle('',true,0)).status,401);
+ for(const cookie of [reg,sponsor,user])assert.equal((await toggle(cookie,true,0)).status,403);
+ assert.equal((await toggle(owner,'yes',0)).status,400);
+ assert.equal((await overview(reg)).open,false);
+ const competingOpen=await Promise.all([toggle(owner,true,0),toggle(owner,true,0)]);
+ assert.deepEqual(competingOpen.map(r=>r.status).sort(),[200,409]);
+ assert.equal((await ok(await desk('','registration'))).registrationOpen,true);
+ assert.equal((await ok(await desk(user,'registration'))).available,true);
  const app=await ok(await track('Apply',()=>desk(user,'apply',entry)));
  const id=app.id;
  assert.equal(app.stage,'payment');assert.equal(app.bank.demo,true);
  assert.equal((await desk(user,'apply',entry)).status,409);
  assert.equal((await ok(await desk(user,'registration'))).stage,'payment');
  assert.equal((await staff(reg,'confirm',{id})).status,409);
- const upload=async(data,cookie=user)=>{
-  const f=new FormData();f.set('op','pay');f.set('id',id);
+ // A stale form must not reserve a place after another organiser closes registration.
+ const staleEntry={...entry,name:'Late Team',people:JSON.stringify([{...members[0],email:'partner@example.test'},members[1]])};
+ assert.equal((await ok(await desk(sponsor,'registration'))).available,true);
+ await ok(await toggle(owner,false,1));
+ assert.equal((await toggle(owner,true,0)).status,409);
+ assert.equal((await desk(sponsor,'apply',staleEntry)).status,403);
+ assert.equal((await overview(reg)).available,79);
+ assert.equal((await overview(owner)).open,false);
+ assert.equal((await ok(await desk(user,'registration'))).stage,'payment');
+ const upload=async(data,cookie=user,target=id)=>{
+  const f=new FormData();f.set('op','pay');f.set('id',target);
   f.set('file',new Blob([data],{type:'image/png'}),'sample.png');
   return call('/api/desk',f,cookie);
  };
@@ -161,7 +188,12 @@ async function exercise(handler,env){
  assert.equal((await call('/api/partner',{...b,email:'no'})).status,400);
  const inquiry=await ok(await call('/api/partner',b));assert.equal((await ok(await call('/api/partner',b))).id,inquiry.id);
  const p=await ok(await staff(sponsor));assert.equal(p.items.length,1);assert.equal(p.items[0].org,b.org);assert.ok(!('registrations' in p.totals));
- const results=await Promise.all([staff(reg,'confirm',{id}),staff(owner,'confirm',{id})]);
+ const target=async id=>{
+  const row=(await ok(await staff(reg))).items.find(item=>item.id===id);
+  return {id,revision:row.revision};
+ };
+ const firstReview={id,revision:saved.items[0].revision};
+ const results=await Promise.all([staff(reg,'confirm',firstReview),staff(owner,'confirm',firstReview)]);
  assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
  const confirmed=await ok(await desk(user,'registration'));assert.match(confirmed.code,/^GEN-[A-F0-9]{16}$/);
  assert.equal(sendLog.length,0);
@@ -176,6 +208,13 @@ async function exercise(handler,env){
  await deliver(env);
  assert.equal(sendLog.length,3);
  assert.equal(sendLog[2].key,sendLog[1].key);await deliver(env);assert.equal(sendLog.length,3);
+ assert.equal((await overview(owner)).open,false);
+ const tech=await login('tech@example.test');
+ await ok(await staff(owner,'grant',{section:'access',role:'technical',email:'tech@example.test'}));
+ await ok(await toggle(tech,true,2));
+ assert.equal((await overview(reg)).open,true);
+ const decisions=await env.DB.prepare("SELECT actor,action FROM v1_audit WHERE subject='registrations' AND action IN ('open registration','close registration') ORDER BY rowid").all();
+ assert.deepEqual(decisions.results.map(r=>[r.actor,r.action]),[[env.GENESIS_OWNER,'open registration'],[env.GENESIS_OWNER,'close registration'],['tech@example.test','open registration']]);
  const entry2={...entry,name:'Team Two',people:JSON.stringify([{...members[0],email:'partner@example.test'},members[1]])};
  const second=await ok(await desk(sponsor,'apply',entry2));
  const f=new FormData();for(const [k,v] of Object.entries({op:'pay',id:second.id,utr:'DEMO111111'}))f.set(k,v);
@@ -183,7 +222,7 @@ async function exercise(handler,env){
  f.set('file',new Blob([large],{type:'image/png'}),'test.png');
  await ok(await track('Maximum payment',()=>call('/api/desk',f,sponsor)));
  assert.deepEqual(Buffer.from(await (await staff(owner,'receipt',{id:second.id})).arrayBuffer()),large);
- await ok(await staff(owner,'confirm',{id:second.id}));
+ await ok(await staff(owner,'confirm',await target(second.id)));
  assert.equal(sendLog.length,5);
  for(const [cookie,section] of [[sponsor,'partners'],[reg,'registrations']]){
   const response=await staff(cookie,'export',{section});
@@ -192,6 +231,99 @@ async function exercise(handler,env){
   assert.ok(sheet.includes(section==='partners'?'=1+1':'DEMO111111'));assert.ok(!sheet.includes('<f>'));
   if(process.env.SAVE_TEST_XLSX)await writeFile(join(process.env.SAVE_TEST_XLSX,section+'.xlsx'),bytes);
  }
+ // Review permissions and stale decisions on both runtimes.
+ const reason='Please include the full reference.';
+ const reject=(cookie,x)=>staff(cookie,'rejectReceipt',{...x,reason});
+ const remove=(cookie,x)=>staff(cookie,'removeRegistration',{...x,confirmed:true});
+ const locked=await target(id);
+ assert.equal((await remove(owner,locked)).status,409);
+ assert.equal((await reject(reg,locked)).status,409);
+ const email='retry@example.test',lead2=await login(email);
+ const fresh={...entry,name:'New Team',people:JSON.stringify([{...members[0],email},members[1]])};
+ const free=async()=> (await ok(await staff(reg,'overview'))).summary.registrations.available;
+ const space=await free();
+ const app3=await ok(await desk(lead2,'apply',fresh));
+ const pending=await target(app3.id);
+ assert.equal(await free(),space-1);
+ assert.equal((await reject(reg,pending)).status,409);
+ await ok(await upload(png,lead2,app3.id));
+ const original=await target(app3.id);
+ assert.equal((await remove(owner,pending)).status,409);
+ for(const action of [reject,remove]){
+  assert.equal((await action('',original)).status,401);
+  assert.equal((await action(sponsor,original)).status,403);
+  assert.equal((await action(lead2,original)).status,403);
+ }
+ assert.equal((await staff(reg,'removeRegistration',original)).status,400);
+ for(const bad of ['   ','a'.repeat(301)])assert.equal((await staff(reg,'rejectReceipt',{...original,reason:bad})).status,400);
+ const proofRow=()=>env.DB.prepare('SELECT object_key FROM r2_objects WHERE application=?').bind(app3.id).first();
+ const old=await proofRow();
+ const race=async(...actions)=>assert.deepEqual((await Promise.all(actions)).map(r=>r.status).sort(),[200,409]);
+ await race(reject(reg,original),reject(owner,original));
+ assert.ok(!await proofRow());
+ if(isWorker)assert.equal(await workerStorage(env).head(old.object_key),null);
+ const returned=await ok(await desk(lead2,'registration'));
+ assert.equal(returned.stage,'payment');assert.equal(returned.correction,reason);
+ assert.equal(await free(),space-1);
+ assert.equal((await staff(reg,'receipt',original)).status,404);
+ await ok(await upload(png,lead2,app3.id));
+ assert.equal((await ok(await desk(lead2,'registration'))).correction,undefined);
+ assert.notEqual((await proofRow()).object_key,old.object_key);
+ for(const op of ['confirm','rejectReceipt','removeRegistration'])
+  assert.equal((await staff(owner,op,{...original,reason,confirmed:true})).status,409);
+ const replacement=await target(app3.id);
+ assert.deepEqual((await ok(await staff(reg,'removed'))).items,[]);
+ await race(remove(reg,replacement),remove(owner,replacement));
+ assert.ok(!await proofRow());assert.equal(await free(),space);
+ const audit=await env.DB.prepare('SELECT actor,action FROM v1_audit WHERE subject=?').bind(app3.id).all();
+ assert.deepEqual(audit.results.map(x=>x.action).sort(),['rejectReceipt','removeRegistration']);
+ assert.ok(audit.results.every(x=>[env.GENESIS_OWNER,'registration@example.test'].includes(x.actor)));
+ const removalLog=await env.DB.prepare("SELECT id,actor,created FROM v1_audit WHERE subject=? AND action='removeRegistration'").bind(app3.id).first();
+ const archive=await env.DB.prepare('SELECT * FROM v1_removed_registrations').all();
+ assert.equal(archive.results.length,1);
+ for(const value of [fresh.name,members[0].name,email,members[0].phone,removalLog.actor,'submitted',String(removalLog.created)])
+  assert.ok(!JSON.stringify(archive.results).includes(value));
+ const archived=await ok(await staff(reg,'removed'));
+ assert.deepEqual(archived.items,[{id:removalLog.id,team:fresh.name,lead:members[0].name,email,phone:members[0].phone,
+  stage:'submitted',removedBy:removalLog.actor,removedAt:removalLog.created}]);
+ assert.equal((await staff('','removed')).status,401);
+ for(const cookie of [lead2,sponsor])assert.equal((await staff(cookie,'removed')).status,403);
+ assert.equal((await staff(owner,'removed',{section:'partners'})).status,403);
+ assert.equal((await staff(reg,'removed',{before:-1})).status,400);
+ const abandoned=await ok(await desk(lead2,'apply',fresh));
+ await ok(await remove(reg,await target(abandoned.id)));
+ assert.equal(await free(),space);
+ const history=await ok(await staff(owner,'removed'));
+ assert.deepEqual(history.items.map(x=>x.stage),['payment','submitted']);
+ assert.deepEqual((await ok(await staff(reg,'removed',{before:2}))).items,archived.items);
+ const competing=await ok(await desk(lead2,'apply',fresh));
+ await ok(await upload(png,lead2,competing.id));
+ const erase=(cookie,extra={})=>staff(cookie,'deleteRemoved',{id:removalLog.id,confirmed:true,...extra});
+ assert.equal((await erase('')).status,401);
+ for(const cookie of [sponsor,lead2])assert.equal((await erase(cookie)).status,403);
+ assert.equal((await erase(owner,{section:'partners'})).status,403);
+ for(const confirmed of [undefined,false,'true'])assert.equal((await erase(reg,{confirmed})).status,400);
+ assert.equal((await erase(reg,{id:competing.id})).status,409);
+ assert.deepEqual((await ok(await staff(reg,'removed'))).items,history.items);
+ await race(erase(reg),erase(owner));
+ assert.deepEqual((await ok(await staff(reg,'removed'))).items,[history.items[0]]);
+ const events=await env.DB.prepare("SELECT * FROM v1_audit WHERE action='deleteRemoved'").all();
+ assert.equal(events.results.length,1);
+ const event=events.results[0];
+ assert.equal(event.subject,removalLog.id);
+ assert.ok([env.GENESIS_OWNER,'registration@example.test'].includes(event.actor));
+ assert.ok(event.created>=removalLog.created);
+ for(const value of [fresh.name,members[0].name,email,members[0].phone])assert.ok(!JSON.stringify(event).includes(value));
+ await ok(await erase(reg,{id:history.items[0].id}));
+ assert.deepEqual((await ok(await staff(owner,'removed'))).items,[]);
+ assert.equal(await free(),space-1);
+ assert.equal((await ok(await desk(lead2,'registration'))).stage,'submitted');
+ const current=await target(competing.id);
+ env.GENESIS_MAIL_MODE='preview';
+ await race(staff(owner,'confirm',current),reject(reg,current));
+ const outcome=await ok(await desk(lead2,'registration'));
+ const kept=await env.DB.prepare('SELECT state FROM r2_objects WHERE application=?').bind(competing.id).first();
+ assert.ok(outcome.stage==='confirmed'?kept?.state==='stored':outcome.stage==='payment'&&!kept);
  await ok(await staff(owner,'revoke',{section:'access',email:'registration@example.test'}));
  assert.equal((await staff(reg)).status,403);
 }

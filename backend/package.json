@@ -8,10 +8,10 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
-    "deploy": "wrangler deploy --secrets-file worker-secrets.json",
-    "check:worker": "wrangler deploy --dry-run",
-    "db:local": "wrangler d1 migrations apply genesis-v1 --local",
-    "db:remote": "wrangler d1 migrations apply genesis-v1 --remote"
+    "deploy": "node wrangler-command.mjs deploy",
+    "check:worker": "node wrangler-command.mjs dry",
+    "db:local": "node wrangler-command.mjs local",
+    "db:remote": "node wrangler-command.mjs remote"
   },
   "dependencies": {
     "@hono/node-server": "^1.14.1",

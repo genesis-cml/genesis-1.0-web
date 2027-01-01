@@ -350,6 +350,11 @@ function summaryScreen(){
  const figures=stats.map(([label,icon,n,state],i)=>`<button data-jump="${state==='partners'?'partners':'registrations'}" data-state="${state}">
    <span>${ico(icon)}${r&&i===0?'<span class="team-label">Confirmed teams</span>':label}</span>
    <strong>${n}${r&&i===0?'<small> / '+r.cap+'</small>':''}</strong>${ico('out')}</button>`).join('');
+ const control=r?`<section class="panel list-panel">
+   <div class="table-title"><div><h2>Team registration · ${r.open?'Open':'Closed'}</h2>
+    <small>${E(location.host)}</small></div>
+    ${data.sections.includes('access')?`<button class="secondary" id="registration-toggle">${r.open?'Close':'Open'} registration</button>`:''}
+   </div></section>`:'';
  const queue=r?`<div class="summary-panels">
    <section class="panel queue">
     <h2>${ico('requests')}Registration requests</h2>
@@ -396,7 +401,17 @@ function summaryScreen(){
   </section>
 
   <section class="figures panel${r?'':' single'}" aria-label="Event totals">${figures}</section>
-  ${queue}${recent}${banner}${interests}`;
+  ${control}${queue}${recent}${banner}${interests}`;
+ const toggle=$('#registration-toggle');
+ if(toggle)toggle.onclick=()=>{
+  const action=r.open?'Close':'Open';
+  pop(action+' registration?',`<p>Site: <strong>${E(location.host)}</strong></p>
+   <p>${r.open?'New teams will be blocked. Existing teams can still sign in and finish payment.':'New teams can register until all places are filled or you close registration.'}</p>
+   <button type="submit">${action} registration</button>`,async()=>{
+    await request({section:'access',op:'setRegistrationOpen',open:!r.open,revision:r.revision});
+    return r.open?'Registration closed.':'Registration opened.';
+   });
+ };
  if(updates){
   $('#add-update').onclick=()=>editUpdate();
   for(const btn of desk.querySelectorAll('[data-update]'))btn.onclick=()=>editUpdate(updates[btn.dataset.update]);
@@ -446,6 +461,34 @@ async function downloadScreenshots(button){
   if(error.name!=='AbortError'||saved)throw Error('Saved '+saved+' screenshots. '+error.message);
  }finally{button.innerHTML=label}
 }
+async function removedRegistrations(button,before){
+ await busy(button,async()=>{
+  const {items,next}=await request({op:'removed',section:'registrations',before});
+  if(!button.isConnected)return;
+  const records=items.map((x,i)=>`<section class="member-info">
+   <h3>${E(x.team)}</h3>
+   <p>Lead · ${E(x.lead)}</p><p>${E(x.email)} · ${E(x.phone)}</p>
+   <p>Stage at removal · ${E(stages[x.stage])}</p>
+   <small>Removed by ${E(x.removedBy)} · ${E(fmt(x.removedAt))}</small>
+   <div><button type="button" class="link destructive" data-delete-removed="${i}" aria-label="Delete record for ${E(x.team)}">Delete</button></div>
+  </section>`).join('');
+  const form=pop('Removed registrations',(records||'<p>No registrations have been removed.</p>')+
+   (next?'<button type="button" class="secondary" id="older-records">Older records</button>':''));
+  if(next)form.querySelector('#older-records').onclick=e=>removedRegistrations(e.currentTarget,next);
+  for(const button of form.querySelectorAll('[data-delete-removed]')){
+   button.onclick=()=>{
+    const item=items[button.dataset.deleteRemoved];
+    pop('Delete removed registration?',`<p>Permanently delete the record for <strong>${E(item.team)}</strong> removed on ${E(fmt(item.removedAt))}? This cannot be undone. Any new registration will stay active.</p>
+     <button type="submit" class="danger">Delete record</button>
+     <button type="button" class="secondary" id="cancel-delete">Cancel</button>`,async()=>{
+      await request({op:'deleteRemoved',section:'registrations',id:item.id,confirmed:true});
+      return 'Removed registration record deleted.';
+     },()=>removedRegistrations($('#removed'),before));
+    $('#cancel-delete').onclick=e=>removedRegistrations(e.currentTarget,before);
+   };
+  }
+ });
+}
 function directory(section){
  const partner=section==='partners',r=data.summary.registrations,b=data.summary.partners;
  const noun=partner?'enquiry':'registration';
@@ -456,7 +499,7 @@ function directory(section){
  const placeholder=partner?'Search enquiries':'Team, email or member';
  const choices=partner?[['','All interests'],...b.interests.map(row=>[row.interest,row.interest])]:[['','All statuses'],...Object.entries(stages)];
  const style=partner?'partners':'requests';
- $('#work').innerHTML=toolbar(title,caption,`${!partner&&window.showDirectoryPicker?'<button class="secondary" id="screenshots">Save screenshots</button>':''}<button id="export" title="Download all ${title.toLowerCase()}">${ico('download')}Export to Excel</button>`)+
+ $('#work').innerHTML=toolbar(title,caption,`${partner?'':'<button class="secondary" id="removed">Removed registrations</button>'}${!partner&&window.showDirectoryPicker?'<button class="secondary" id="screenshots">Save screenshots</button>':''}<button id="export" title="Download all ${title.toLowerCase()}">${ico('download')}Export to Excel</button>`)+
  `<section id="directory" class="panel list-panel">
    <div class="filters">
     <label>${ico('search')}<input id="filter" type="search" maxlength="160" placeholder="${placeholder}" aria-label="${placeholder}" value="${E(filters.q)}"></label>
@@ -470,6 +513,7 @@ function directory(section){
   </section>`;
  const root=$('#matches'),stamp=revision;
  let serial=0,teams;
+ if(!partner)$('#removed').onclick=e=>removedRegistrations(e.currentTarget);
  const save=$('#screenshots');
  if(save)save.onclick=()=>busy(save,()=>downloadScreenshots(save));
  $('#export').onclick=e=>busy(e.currentTarget,async()=>{
@@ -548,7 +592,7 @@ function directory(section){
  }).catch(err=>listError(err,root));
 }
 
-function pop(heading,body,save){
+function pop(heading,body,save,afterSave){
  const modal=$('#editor');
  modal.innerHTML=`<div class="spread"><h2 id="editor-heading">${E(heading)}</h2><button class="icon-btn" aria-label="Close" id="close-editor">${ico('close')}</button></div>
   <form>${body}<p class="error" role="alert"></p></form>`;
@@ -563,6 +607,7 @@ function pop(heading,body,save){
   form.dataset.saving='1';controls.forEach(b=>b.disabled=true);
   form.querySelector('.error').textContent='';
   try{
+   const actor=data.actor;
    const message=await save(form);
    if(!modal.isConnected)return;
    modal.close();
@@ -571,6 +616,7 @@ function pop(heading,body,save){
     if([401,403].includes(error.status))entry(error);
     else{status(message+' Refresh to see the latest data.');show(currentTab,{},false)}
    }
+   if(data?.actor===actor&&currentTab==='registrations'&&!$('#editor').open)afterSave?.(message);
   }catch(error){if(modal.isConnected)report(error)}
   finally{delete form.dataset.saving;controls.forEach(b=>b.disabled=false)}
  };
@@ -586,7 +632,16 @@ function inspectPartner(x){
    <div><h3>Message</h3><p class="body-preview">${E(x.message)}</p></div>
    <a class="button" href="${E(mail)}">${ico('requests')}Reply by email</a>`);
 }
+function rejectionMail(email,reason){
+ const body='Your GENESIS 1.0 payment screenshot was rejected.\r\n\r\nReason: '+reason+
+  '\r\n\r\nSign in again to upload a replacement at '+location.origin+'/register';
+ return 'mailto:'+encodeURIComponent(email).replace('%40','@')+'?subject=GENESIS%201.0%20payment%20screenshot&body='+encodeURIComponent(body);
+}
+function emailLead(x,reason){
+ return `<a class="button" href="${E(rejectionMail(x.people[0].email,reason))}">Email team lead</a>`;
+}
 function inspectRequest(x){
+ const target={section:'registrations',id:x.id,revision:x.revision};
  const approve=x.stage==='submitted'&&x.hasReceipt;
  const retry=x.stage==='confirmed'&&data.live&&x.people.some(p=>['failed','preview'].includes(p.delivery));
  const delivery={preview:'Preview only · not sent',pending:'Queued',sending:'Sending',accepted:'Accepted by provider',failed:'Delivery failed'};
@@ -596,6 +651,7 @@ function inspectRequest(x){
    <p>₹1,000 per team · Demo bank transfer</p>
    ${x.submitted?`<small>Submitted ${E(fmt(x.submitted))}</small>`:''}
    ${x.confirmed?`<small>Confirmed ${E(fmt(x.confirmed))}</small>`:''}
+   ${x.correction?`<p>Previous rejection: ${E(x.correction)}</p>${emailLead(x,x.correction)}`:''}
    ${x.hasReceipt?`<button type="button" id="proof" class="link">${ico('download')}Download screenshot</button>`:'<p>Waiting for the team lead to upload a screenshot.</p>'}
   </div>
   ${x.people.map((p,i)=>`<section class="member-info">
@@ -605,12 +661,37 @@ function inspectRequest(x){
   </section>`).join('')}
   ${approve?`<p>${explanation}</p>
    <label class="verify-entry"><input type="checkbox" required>I have reviewed the team details and demo screenshot.</label>
-   <button type="submit">${glyph('check')}Confirm registration</button>`:''}
+   <button type="submit">${glyph('check')}Confirm registration</button>
+   <button type="button" class="secondary" id="reject-proof">Reject screenshot</button>`:''}
+  ${['payment','submitted'].includes(x.stage)?'<button type="button" class="link destructive" id="remove-request">Remove registration</button>':''}
   ${retry?'<button type="submit">Send outstanding emails</button>':''}`,async()=>{
    if(!approve&&!retry)throw Error('There is no action available.');
-   await request({op:approve?'confirm':'retry',section:'registrations',id:x.id});
+   await request({op:approve?'confirm':'retry',...target});
    return approve?'Registration confirmed.':'Email queue updated.';
   });
+ const reject=form.querySelector('#reject-proof');
+ if(reject)reject.onclick=()=>{
+  let reason;
+  pop('Reject screenshot?',`<p>${E(x.name)} will keep their place. The screenshot will be deleted. The team lead will see your reason when they return to Payment.</p>
+   <label>Reason for rejection<textarea name="reason" rows="3" required maxlength="300" placeholder="Explain what the team needs to fix"></textarea></label>
+   <button class="danger" type="submit">Reject screenshot</button>`,async f=>{
+    reason=f.elements.reason.value.trim();
+    if(!reason)throw Error('Enter a reason for the team lead.');
+    const result=await request({...target,op:'rejectReceipt',reason});
+    return 'Team returned to Payment.'+(result.cleanupPending?' Screenshot cleanup pending.':'');
+   },message=>pop('Screenshot rejected',`<p>${E(message)}</p>
+    <p>Open a draft for ${E(x.people[0].email)} with the reason and registration link.</p>
+    ${emailLead(x,reason)}`));
+ };
+ const remove=form.querySelector('#remove-request');
+ if(remove)remove.onclick=()=>{
+  pop('Remove registration?',`<p>This will remove <strong>${E(x.name)}</strong>${x.hasReceipt?' and their screenshot':''} and free one place. An encrypted record of the team name, lead contact details and removal will remain. This cannot be undone.</p>
+   <label class="verify-entry"><input type="checkbox" required>Yes, remove this registration.</label>
+   <button class="danger" type="submit">Remove registration</button>`,async()=>{
+    const result=await request({...target,op:'removeRegistration',confirmed:true});
+    return 'Registration removed. One place released.'+(result.cleanupPending?' Screenshot cleanup pending.':'');
+   });
+ };
  const proof=form.querySelector('#proof');
  if(proof)proof.onclick=()=>busy(proof,async()=>{
   const blob=await request({op:'receipt',section:'registrations',id:x.id});
@@ -651,7 +732,7 @@ async function staffScreen(){
  $('#work').innerHTML=toolbar('Member access','Members with technical access can add accounts and change permissions.',
   '<button id="add-staff" disabled>'+ico('plus')+'Add member</button>')+'<div class="panel list-panel" id="staff-list">'+loadHint+'</div>'+
   `<div class="grid permissions">
-    <section class="panel stack"><h2>${ico('requests')}Registration only</h2><p>Review team details and screenshots, confirm registrations and export registration data.</p></section>
+    <section class="panel stack"><h2>${ico('requests')}Registration only</h2><p>Review screenshots, confirm teams, remove unconfirmed registrations and export registration data.</p></section>
     <section class="panel stack"><h2>${ico('partners')}Partners only</h2><p>View partnership enquiries, contact partners and export enquiry data.</p></section>
     <section class="panel stack"><h2>${ico('access')}Technical</h2><p>Publish event updates, manage member access and work with both directories.</p></section></div>`;
  const root=$('#staff-list');

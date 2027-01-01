@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://genesis-10-web.vercel.app/">Website preview</a> ·
+  <a href="https://genesis-10-pi.vercel.app/">Official website</a> ·
   <a href="https://www.instagram.com/genesis.cml/">Instagram</a> ·
   <a href="mailto:genesis.cml@gat.ac.in">Contact</a>
 </p>
@@ -28,21 +28,32 @@ A train journey connects the campus, competition and people behind GENESIS. Alon
 
 | Section | What you’ll find |
 | --- | --- |
-| [Home](https://genesis-10-web.vercel.app/#home) | Dates, venue, countdown and announcements |
-| [Sponsors and hosts](https://genesis-10-web.vercel.app/#hosts) | Sponsor logos, Global Academy of Technology and the organising CSE (AI & ML) department |
-| [About](https://genesis-10-web.vercel.app/#about) | How teams move from the opening brief to the final presentation |
-| [Domains](https://genesis-10-web.vercel.app/#domains) | Project ideas and expectations for software development, AI and machine learning, and cybersecurity |
-| [Prizes](https://genesis-10-web.vercel.app/#prizes) | How the ₹60,000 prize pool is divided |
-| [Timeline](https://genesis-10-web.vercel.app/#timeline) | The event schedule from check-in to the awards ceremony |
-| [Guidelines](https://genesis-10-web.vercel.app/#guidelines) | Team size, on-campus rounds, presentations and judging |
-| [Jury](https://genesis-10-web.vercel.app/#jury) | The judges who evaluate projects |
-| [Crew](https://genesis-10-web.vercel.app/#crew) | Organiser profiles grouped by team and role |
-| [Partners](https://genesis-10-web.vercel.app/#partners) | Organisations supporting the event and ways to get involved |
-| [FAQ](https://genesis-10-web.vercel.app/#faq) | Answers about registration, check-in and problem statements |
-| [Registration](https://genesis-10-web.vercel.app/#registration) | How to register a new team or resume a saved application |
-| [Contact](https://genesis-10-web.vercel.app/#contact) | Tap-to-call registration and general support contacts |
+| [Home](https://genesis-10-pi.vercel.app/#home) | Dates, venue, countdown and announcements |
+| [Sponsors and hosts](https://genesis-10-pi.vercel.app/#hosts) | Sponsor logos, Global Academy of Technology and the organising CSE (AI & ML) department |
+| [About](https://genesis-10-pi.vercel.app/#about) | How teams move from the opening brief to the final presentation |
+| [Domains](https://genesis-10-pi.vercel.app/#domains) | Project ideas and expectations for software development, AI and machine learning, and cybersecurity |
+| [Prizes](https://genesis-10-pi.vercel.app/#prizes) | How the ₹60,000 prize pool is divided |
+| [Timeline](https://genesis-10-pi.vercel.app/#timeline) | The event schedule from check-in to the awards ceremony |
+| [Guidelines](https://genesis-10-pi.vercel.app/#guidelines) | Team size, on-campus rounds, presentations and judging |
+| [Jury](https://genesis-10-pi.vercel.app/#jury) | The judges who evaluate projects |
+| [Crew](https://genesis-10-pi.vercel.app/#crew) | Organiser profiles grouped by team and role |
+| [Partners](https://genesis-10-pi.vercel.app/#partners) | Organisations supporting the event and ways to get involved |
+| [FAQ](https://genesis-10-pi.vercel.app/#faq) | Answers about registration, check-in and problem statements |
+| [Registration](https://genesis-10-pi.vercel.app/#registration) | How to register a new team or resume a saved application |
+| [Contact](https://genesis-10-pi.vercel.app/#contact) | Tap-to-call registration and general support contacts |
 
 ## Participant pages
 
-- **[Team registration](https://genesis-10-web.vercel.app/register)** lets the lead sign in with Google, select a domain, add members and submit a sample screenshot for review. Payment is simulated. No money should be transferred.
-- **[Team dashboard](https://genesis-10-web.vercel.app/desk)** is coming soon. For now, leads can check their registration status by signing back in.
+- **[Team registration](https://genesis-10-pi.vercel.app/register)** lets the lead sign in with Google, select a domain, add members and submit a sample screenshot for review. Payment is simulated. No money should be transferred.
+- **[Team dashboard](https://genesis-10-pi.vercel.app/desk)** is coming soon. For now, leads can check their registration status by signing back in.
+
+## Opening registration for testing
+
+Both databases start closed. Apply migration `0016_registration_control.sql` to the test database before using the updated test Worker. Run `npm run check:site -- test` and confirm the printed address belongs to the test project.
+
+1. On that test site, open `/organisers` and sign in as the event owner or a technical organiser.
+2. In **Overview**, check the hostname under **Team registration**. Stop if it shows the official site.
+3. Choose **Open registration** and confirm. Visit `/register` on the test site to verify it. Production uses a separate database and stays closed.
+4. After testing, choose **Close registration** and confirm. New registrations stop immediately. Existing teams can still sign in, check status and finish payment.
+
+The setting persists across deployments. Changes are logged. No configuration edit or redeploy is needed to switch it.

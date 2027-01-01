@@ -14,7 +14,7 @@ export function createPublicController(db:Database,env:EventEnv,auth:GoogleAuthC
    let ready=false;
    try{
     await db.prepare('SELECT a.stage,p.org,u.email,m.state,s.role,n.name FROM applications a,partner_enquiries p,user_accounts u,v1_mail m,v1_staff s,v1_member_names n,payment_attempts t,r2_objects o LIMIT 0').all();
-    ready=!!await db.prepare('SELECT month,writes,reads,recovery_reads FROM r2_quota WHERE id=1').first();
+    ready=!!await db.prepare('SELECT month,writes,reads,recovery_reads FROM r2_quota WHERE id=1 AND EXISTS(SELECT 1 FROM v1_registration_control WHERE id=1)').first();
    }catch{}
    const configured=isGoogleAuthConfigured(auth)&&!!env.GENESIS_OWNER&&/^[0-9a-f]{64}$/.test(env.GENESIS_APPLICATION_KEY||'');
    const ok=ready&&configured;

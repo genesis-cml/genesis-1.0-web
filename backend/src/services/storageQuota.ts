@@ -104,7 +104,12 @@ export function guardStorage(db:Database,raw:ObjectStore){
       await raw.delete(key);
       requireOne(await db.prepare("DELETE FROM r2_objects WHERE object_key=? AND token=? AND state='deleting'").bind(key,token).run());
     }catch(error){
-      await quarantine(key,token).catch(()=>console.error('Storage reconciliation deferred'));
+      // Retired screenshots have unique, immutable keys. Retrying their
+      // deletion is safe even after a lost reply. Keep bytes until success.
+      const retry=cleanup&&key.startsWith('private/')
+        ?db.prepare("UPDATE r2_objects SET state='cleanup',changed=unixepoch() WHERE object_key=? AND token=? AND state='deleting' AND application IS NOT NULL").bind(key,token).run()
+        :quarantine(key,token);
+      await retry.catch(()=>console.error('Storage reconciliation deferred'));
       throw error;
     }
   }
@@ -156,6 +161,7 @@ export function guardStorage(db:Database,raw:ObjectStore){
     if(request)await inspect(request.object_key,request.token);
   }
   return {put,settle,reconcile,recover,
+    cleanup:(key:string)=>remove(key,true),
     delete:(key:string)=>remove(key),
     head:(key:string)=>head(key),
     async get(key:string){await count('reads');return raw.get(key)},
