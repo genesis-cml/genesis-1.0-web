@@ -39,6 +39,7 @@ export async function buildLive(out=path.join(root,'dist'),settings){
    await copyFile(path.join(dir,name),path.join(out,folder.endsWith('/sponsors')?'sponsors':'',name));
   }
  }
+ await copyFile(path.join(source,'assets/organisers.webmanifest'),path.join(out,'organisers.webmanifest'));
  await copyFile(path.join(source,'assets/genesis.webmanifest'),path.join(out,'genesis.webmanifest'));
  console.log('Built six pages, sitemap, robots.txt and '+files.size+' linked styles and scripts in frontend/dist.');
 }

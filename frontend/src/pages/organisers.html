@@ -7,6 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#16121e">
 <title>Organiser desk · GENESIS 1.0</title>
+<link rel="manifest" href="/organisers.webmanifest">
+<link rel="apple-touch-icon" href="/desk-192.png">
 <link rel="icon" href="/mark.webp">
 <script>
 try {
@@ -17,9 +19,9 @@ try {
 <link rel="preload" href="/mark.webp" as="image">
 <link rel="preload" href="/mark-day.webp" as="image">
 <link rel="stylesheet" href="/desk.css">
-<link rel="stylesheet" href="/organisers.css?v=8">
+<link rel="stylesheet" href="/organisers.css?v=10">
 <script src="/event-time.js" defer></script>
-<script src="/organisers.js?v=11" defer></script>
+<script src="/organisers.js?v=13" defer></script>
 </head>
 <body class="manage opening">
 <div id="desk-loading" role="status">
@@ -52,11 +54,16 @@ try {
        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48Z"/>
       </svg><span>Continue with Google</span></a>
    <button class="entry-action" id="retry" hidden>Try again</button>
+   <button type="button" class="install-pill" data-install><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>Get the app</button>
    <a id="leave" class="link" href="/auth/logout?return_to=/organisers" hidden>Sign out</a>
   </div>
  </section>
 </div>
 </template>
+<dialog id="install-help" aria-labelledby="install-title"><h2 id="install-title">Install Organiser Desk</h2>
+<p>On iPhone or iPad, open this page in Safari. Tap Share, then Add to Home Screen and Add.</p>
+<p>In Chrome or Edge, open the browser menu and choose Install app or Add to Home screen. If unavailable, try a regular window or bookmark this page.</p>
+<p>Internet access and organiser sign-in are required.</p><form method="dialog"><button>Close</button></form></dialog>
 <noscript><style>#desk-loading{display:none!important}</style>Enable JavaScript to open the organiser desk.</noscript>
 </body>
 </html>

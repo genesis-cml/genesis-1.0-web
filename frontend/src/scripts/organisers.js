@@ -4,6 +4,17 @@ const $=selector=>document.querySelector(selector);
 const desk=$('#desk'),note=$('#notice');
 const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const E=escapeHtml;
+let installOffer;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installOffer=e});
+function installed(){document.documentElement.classList.add('desk-installed');installOffer=null}
+if(navigator.standalone)installed();
+window.addEventListener('appinstalled',installed);
+document.addEventListener('click',async e=>{
+ if(!e.target.closest('[data-install]'))return;
+ const offer=installOffer;installOffer=null;
+ if(offer)try{await offer.prompt();return}catch{}
+ $('#install-help').showModal();
+});
 const fmt=t=>new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(t)+' IST';
 const opts=(arr,sel)=>arr.map(([v,n])=>'<option value="'+E(v)+'" '+(sel===v?'selected':'')+'>'+E(n)+'</option>').join('');
 const icons={
@@ -257,6 +268,7 @@ function shell(d){
     <span id="updated">Updated ${nowIST(d.serverTime)}</span>
     <button class="icon-btn" aria-label="Refresh data" title="Refresh data" id="refresh">${ico('refresh')}</button>
     <button class="icon-btn" data-mode></button>
+    <button type="button" class="install-pill" data-install>${ico('download')}Get the app</button>
 
     ${technical?'<button class="button" disabled title="Unavailable in v1">'+glyph('scan')+'Scan ID</button>':''}
    </div></div>
@@ -495,8 +507,8 @@ function directory(section){
  const title=partner?'Partner enquiries':'Registrations';
  const caption=partner?'View contact details and proposed contributions. Newest enquiries appear first.':
   plural(r.submitted,'request')+' awaiting review · '+plural(r.available,'spot')+' left';
- const columns=partner?['Organisation','Interest','Contact email','Received','']:['Team','Domain','Lead email','Status',''];
- const placeholder=partner?'Search enquiries':'Team, email or member';
+ const columns=partner?['Organisation','Interest','Contact email','Received','']:['Team','Domain','Lead email','Status','Team code',''];
+ const placeholder=partner?'Search enquiries':'Team, code, email or member';
  const choices=partner?[['','All interests'],...b.interests.map(row=>[row.interest,row.interest])]:[['','All statuses'],...Object.entries(stages)];
  const style=partner?'partners':'requests';
  $('#work').innerHTML=toolbar(title,caption,`${partner?'':'<button class="secondary" id="removed">Removed registrations</button>'}${!partner&&window.showDirectoryPicker?'<button class="secondary" id="screenshots">Save screenshots</button>':''}<button id="export" title="Download all ${title.toLowerCase()}">${ico('download')}Export to Excel</button>`)+
@@ -525,7 +537,7 @@ function directory(section){
    <span class="domain">${E(x.interest)}</span><span>${E(x.email)}</span><small>${E(fmt(x.created))}</small>`:
   `<div><h3>${E(x.name)}</h3><small>${E(x.people[0]?.college)}</small></div>
    <span class="domain">${E(x.domain)}</span><span>${E(x.people[0]?.email)}</span>
-   <small class="${x.stage==='confirmed'?'ok':''}">${E(stages[x.stage])}</small>`;
+   <small class="${x.stage==='confirmed'?'ok':''}">${E(stages[x.stage])}</small>${codeCell(x)}`;
  function render(rows,count,limit){
   const pages=Math.max(1,Math.ceil(count/limit));
   if(filters.page>pages){filters.page=pages;results();return}
@@ -535,6 +547,8 @@ function directory(section){
    ($('#reset-filters').hidden?empty(partner?'No partner enquiries yet':'No registrations yet','New submissions will appear here.'):
     empty('No matches','Try another search or clear the filters.'));
   root.onclick=e=>{
+   const action=e.target.closest('[data-code]');
+   if(action)return useCode(action,rows[Number(action.closest('article').querySelector('[data-review]').dataset.review)]);
    const btn=e.target.closest('[data-review]');
    if(!btn)return;
    const inspect=partner?inspectPartner:inspectRequest;
@@ -559,8 +573,11 @@ function directory(section){
    }else{
     if(!teams)return;
     const q=filters.q.trim().toLowerCase();
+    const raw=q.replace(/^gen-/,'');
+    const digest=/^[0-9a-f]{16}$/.test(raw)?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('GEN-'+raw.toUpperCase()))),n=>n.toString(16).padStart(2,'0')).join(''):null;
+    if(stamp!==revision||id!==serial)return;
     const matching=teams.filter(x=>(!filters.state||x.stage===filters.state)&&(!filters.domain||x.domain===filters.domain)&&
-     (!q||[x.name,x.domain,...x.people.flatMap(p=>[p.name,p.college,p.email,p.phone])].join(' ').toLowerCase().includes(q)));
+     (!q||(digest&&x.codeHash===digest)||(x.codeTail&&raw===x.codeTail.toLowerCase())||[x.name,x.domain,...x.people.flatMap(p=>[p.name,p.college,p.email,p.phone])].join(' ').toLowerCase().includes(q)));
     const from=(filters.page-1)*12;
     render(matching.slice(from,from+12),matching.length,12);
    }
@@ -640,6 +657,33 @@ function rejectionMail(email,reason){
 function emailLead(x,reason){
  return `<a class="button" href="${E(rejectionMail(x.people[0].email,reason))}">Email team lead</a>`;
 }
+function codeCell(x){
+ if(!x.codeTail)return '<span class="code-empty">—</span>';
+ return `<div class="team-code"><code>•••• ${E(x.codeTail)}</code><div><button type="button" class="link" data-code="show">Reveal</button><button type="button" class="link" data-code="copy">Copy</button></div><small role="status"></small></div>`;
+}
+async function useCode(btn,x){
+ const box=btn.closest('.team-code'),value=box.querySelector('code'),msg=box.querySelector('small');
+ const reveal=box.querySelector('[data-code=show]');
+ const mask=()=>{clearTimeout(box.timer);value.textContent='•••• '+x.codeTail;reveal.textContent='Reveal';msg.textContent=''};
+ if(btn===reveal&&reveal.textContent==='Hide'){mask();return}
+ const buttons=box.querySelectorAll('button');
+ buttons.forEach(b=>b.disabled=true);
+ try{
+  const result=await request({op:'teamCode',section:'registrations',id:x.id});
+  if(!box.isConnected)return;
+  if(!result.code)throw Error('Code unavailable.');
+  msg.textContent='';
+  if(btn!==reveal){
+   try{await navigator.clipboard.writeText(result.code);msg.textContent='Copied';return}
+   catch{msg.textContent='Select the code to copy.'}
+  }
+  value.textContent=result.code;reveal.textContent='Hide';
+ }catch(err){mask();report(err)}
+ finally{
+  buttons.forEach(b=>b.disabled=false);
+  clearTimeout(box.timer);box.timer=setTimeout(mask,20000);
+ }
+}
 function inspectRequest(x){
  const target={section:'registrations',id:x.id,revision:x.revision};
  const approve=x.stage==='submitted'&&x.hasReceipt;
@@ -651,6 +695,7 @@ function inspectRequest(x){
    <p>₹1,000 per team · Demo bank transfer</p>
    ${x.submitted?`<small>Submitted ${E(fmt(x.submitted))}</small>`:''}
    ${x.confirmed?`<small>Confirmed ${E(fmt(x.confirmed))}</small>`:''}
+   ${x.codeTail?'<h3>Team code</h3>'+codeCell(x):''}
    ${x.correction?`<p>Previous rejection: ${E(x.correction)}</p>${emailLead(x,x.correction)}`:''}
    ${x.hasReceipt?`<button type="button" id="proof" class="link">${ico('download')}Download screenshot</button>`:'<p>Waiting for the team lead to upload a screenshot.</p>'}
   </div>
@@ -669,6 +714,7 @@ function inspectRequest(x){
    await request({op:approve?'confirm':'retry',...target});
    return approve?'Registration confirmed.':'Email queue updated.';
   });
+ form.querySelectorAll('[data-code]').forEach(btn=>btn.onclick=()=>useCode(btn,x));
  const reject=form.querySelector('#reject-proof');
  if(reject)reject.onclick=()=>{
   let reason;

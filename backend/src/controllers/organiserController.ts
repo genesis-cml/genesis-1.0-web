@@ -142,6 +142,16 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
   const partners=data.section==='partners';
   if(!['list','export'].includes(data.op)){
    if(partners||!sections.includes('registrations'))return denied();
+   if(data.op==='teamCode'){
+    if(!/^[a-f0-9]{32}$/.test(data.id))return c.json({error:'Invalid team.'},400);
+    const row=await db.prepare("SELECT id,payload FROM applications WHERE id=? AND demo=1 AND stage='confirmed'").bind(data.id).first();
+    if(!row)return c.json({error:'Confirmed team unavailable.'},404);
+    const vault=await applicationVault(env.GENESIS_APPLICATION_KEY);
+    const {code}=await vault.open(row);
+    if(!code)return c.json({error:'Code unavailable.'},404);
+    await audit(db,email,'viewTeamCode',data.id).run();
+    return c.json({actor:email,code});
+   }
    if(data.op==='removed'){
     const before=data.before??Number.MAX_SAFE_INTEGER;
     if(!Number.isSafeInteger(before)||before<1)return c.json({error:'Invalid cursor.'},400);
@@ -226,7 +236,8 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
   const vault=await applicationVault(env.GENESIS_APPLICATION_KEY);
   const items=partners?results:await Promise.all(results.map(async row=>{
    const a=await vault.open(row);
-   return {id:row.id,revision:await hash(row.payload),correction:a.correction,created:row.created,stage:row.stage,name:a.name,domain:a.domain,confirmed:a.confirmed,
+   const code=!exporting && row.stage==='confirmed'?a.code:null;
+   return {codeTail:code?.slice(-4),codeHash:code?await hash(code):undefined,id:row.id,revision:await hash(row.payload),correction:a.correction,created:row.created,stage:row.stage,name:a.name,domain:a.domain,confirmed:a.confirmed,
     people:a.people.map(({name,email,phone,college}:Row,i:number)=>{
      const sent=delivery.find(d=>d.application===row.id&&d.member===i);
      return {name,email,phone,college,delivery:sent?.state,error:sent?.last_error};

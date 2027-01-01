@@ -192,11 +192,17 @@ async function exercise(handler,env){
   const row=(await ok(await staff(reg))).items.find(item=>item.id===id);
   return {id,revision:row.revision};
  };
+ assert.equal((await staff(reg,'teamCode',{id})).status,404);
  const firstReview={id,revision:saved.items[0].revision};
  const results=await Promise.all([staff(reg,'confirm',firstReview),staff(owner,'confirm',firstReview)]);
  assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
  const confirmed=await ok(await desk(user,'registration'));assert.match(confirmed.code,/^GEN-[A-F0-9]{16}$/);
  assert.equal(sendLog.length,0);
+ const listed=(await ok(await staff(reg))).items[0];
+ assert.equal(listed.codeTail,confirmed.code.slice(-4));
+ assert.ok(!JSON.stringify(listed).includes(confirmed.code));
+ assert.equal((await staff(sponsor,'teamCode',{id,section:'registrations'})).status,403);
+ assert.equal((await ok(await staff(reg,'teamCode',{id}))).code,confirmed.code);
  assert.equal((await ok(await staff(reg))).items[0].people[0].delivery,'preview');
  env.GENESIS_MAIL_MODE='live';env.RESEND_API_KEY='fake';env.GENESIS_FROM='bot@example.test';
  await ok(await staff(reg,'retry',{id}));
@@ -211,6 +217,7 @@ async function exercise(handler,env){
  assert.equal((await overview(owner)).open,false);
  const tech=await login('tech@example.test');
  await ok(await staff(owner,'grant',{section:'access',role:'technical',email:'tech@example.test'}));
+ assert.equal((await ok(await staff(tech,'teamCode',{id}))).code,confirmed.code);
  await ok(await toggle(tech,true,2));
  assert.equal((await overview(reg)).open,true);
  const decisions=await env.DB.prepare("SELECT actor,action FROM v1_audit WHERE subject='registrations' AND action IN ('open registration','close registration') ORDER BY rowid").all();

@@ -1,0 +1,14 @@
+{
+ "id":"/organisers",
+ "name":"GENESIS Organiser Desk",
+ "short_name":"GENESIS Desk",
+ "start_url":"/organisers",
+ "scope":"/organisers",
+ "display":"standalone",
+ "theme_color":"#16121e",
+ "background_color":"#16121e",
+ "icons":[
+  {"src":"/desk-192.png","sizes":"192x192","type":"image/png"},
+  {"src":"/desk-512.png","sizes":"512x512","type":"image/png"}
+ ]
+}
