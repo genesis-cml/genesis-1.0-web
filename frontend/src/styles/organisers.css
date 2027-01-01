@@ -91,7 +91,7 @@ input:not([type=checkbox]):focus,textarea:focus,select:focus{border-color:var(--
 .entry{display:flex;flex-direction:column;min-height:100svh}
 .entry-bar{width:min(92%,1296px);margin:0 auto;border:0}
 .entry-bar nav{gap:clamp(10px,2vw,22px);font-size:14px;font-weight:700}
-.entry-stage{display:grid;place-items:center;padding:24px 0 clamp(36px,10vh,110px);width:min(92%,448px)}
+.entry-stage{display:grid;place-items:center;row-gap:16px;padding:24px 0 clamp(36px,10vh,110px);width:min(92%,448px)}
 .entry-card.panel{overflow:hidden;width:100%;padding:0;border-radius:18px;box-shadow:0 18px 65px #100c241a,0 2px 8px #100c240b}
 #entry-scene{
  --sky:#403955;--glow:#bb7987;--sun:#ffdea3;--hill:#786084;--ridge:#564567;--rail:#282336;--car:#574458;--lit:#ffdb9c;
@@ -605,18 +605,7 @@ button.install-pill{
 }
 .install-pill .symbol{width:15px;height:15px}
 .tools .install-pill{margin-left:9px}
-.entry-bar .install-pill{padding:0 12px;gap:6px;flex:none}
-@media(max-width:480px){
- .entry-bar .install-pill{padding:0 9px;font-size:12px;gap:5px}
-}
-@media(max-width:410px){
- .entry-bar nav a span{display:none}
- .entry-bar nav a::first-letter{text-transform:uppercase}
-}
-@media(max-width:350px){
- .entry-bar nav{gap:5px}
- .entry-bar .install-pill svg{display:none}
-}
+.entry-stage .install-pill{justify-self:center}
 button.install-pill:hover{border-color:currentColor;background:color-mix(in srgb,currentColor 11%,transparent)}
 button.install-pill:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 @media(max-width:1220px){.worktop #updated{display:none}}
