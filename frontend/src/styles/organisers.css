@@ -24,7 +24,6 @@
 }
 [data-theme=light] ::selection{background:#e5d6c8;color:var(--light)}
 [data-theme=light] .icon-btn:hover,[data-theme=light] .secondary:hover{background:var(--tint);border-color:#c8b4a1}
-[data-theme=light] .loading-track svg{color:var(--accent)}
 [data-theme=light] .entry-card.panel{box-shadow:0 15px 46px #3728180c,0 1px 3px #3728180b}
 body{background:var(--base);color:var(--light);font-size:15px;line-height:1.5;--ink:var(--light)}
 body:before{display:none}
@@ -86,7 +85,8 @@ input:not([type=checkbox]):focus,textarea:focus,select:focus{border-color:var(--
 #notice{background:var(--light);color:var(--base);border-radius:10px;box-shadow:0 5px 24px #100c221a;bottom:max(22px,env(safe-area-inset-bottom));font-size:14px}
 #notice.error{background:#862d3d;color:#fff}
 }
-#desk-loading{display:none}
+#desk-loading{visibility:hidden;opacity:0;pointer-events:none;position:fixed;inset:0;z-index:100;
+ display:grid;place-items:center;background:var(--base)}
 @media screen{
 .entry{display:flex;flex-direction:column;min-height:100svh}
 .entry-bar{width:min(92%,1296px);margin:0 auto;border:0}
@@ -104,18 +104,27 @@ input:not([type=checkbox]):focus,textarea:focus,select:focus{border-color:var(--
 .entry-content p{font-size:14px}
 .entry-content .entry-action{width:100%;min-height:46px;margin-top:24px;font-size:15px}
 .opening>header,.opening #desk{display:none}
-.opening #desk-loading{min-height:100svh;display:grid;place-content:center;justify-items:center;gap:18px}
-#desk-loading .wordmark{width:min(60vw,216px)}
-#desk-loading small{position:fixed;right:24px;bottom:20px;letter-spacing:.05em}
-#loading-label{color:var(--soft);font-size:14px}
-.loading-track{width:min(68vw,256px);position:relative;height:20px;overflow:hidden;mask-image:linear-gradient(90deg,transparent,black 16% 84%,transparent)}
-.loading-track:before{content:'';position:absolute;bottom:0;width:100%;height:1px;background:var(--lilac);opacity:.58}
-.loading-track svg{width:41%;position:absolute;left:29.5%;bottom:1px;color:var(--lilac)}
+.opening #desk-loading{opacity:1;visibility:visible}
+.desk-emblem{width:clamp(128px,36vw,156px);height:auto}
+[data-theme=light] #desk-metal stop{stop-color:var(--accent)}
+[data-theme=light] #desk-violet stop{stop-color:var(--bronze)}
+[data-theme=light] #desk-chevron [stroke]{stroke:var(--bronze)}
+[data-theme=light] #desk-chevron g{fill:var(--bronze)}
+[data-theme=light] .desk-slash{stroke:var(--base)}
+#loading-label,.loading-track{position:absolute;top:calc(50% + 64px)}
+#loading-label{margin-top:17px;color:var(--soft);font-size:13px}
+.loading-track{width:132px;height:2px;overflow:hidden;background:var(--line);border-radius:2px}
+.loading-track:before{content:'';display:block;width:40%;height:100%;margin:auto;background:var(--warm)}
 @media(prefers-reduced-motion:no-preference){
- .loading-track svg{animation:departure 1.6s linear infinite -.5s}
+ #desk-loading{transition:opacity .2s ease-out,visibility 0s .2s}
+ .opening #desk-loading{transition:none}
+ .loading-track:before{animation:desk-passage 1.35s ease-in-out infinite paused}
+ .opening .loading-track:before{animation-play-state:running}
+ #loading-label{opacity:0;transition:opacity .15s}
+ .opening #loading-label{opacity:1;transition:opacity .24s .35s}
  #entry-scene .rail-cars{animation:arrive 1s cubic-bezier(.2,.6,.3,1) both}
 }
-@keyframes departure{from{transform:translateX(-175%)}to{transform:translateX(175%)}}
+@keyframes desk-passage{from{transform:translateX(-180%)}to{transform:translateX(180%)}}
 @keyframes arrive{from{transform:translate(108px,84px)}to{transform:translate(168px,84px)}}
 @media(max-width:480px){
  .entry-bar{min-height:62px}

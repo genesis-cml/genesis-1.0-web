@@ -112,7 +112,6 @@ const roles={technical:'Technical',registration:'Registration',partners:'Partner
 const screens={overview:'Overview',registrations:'Registration requests',partners:'Partner enquiries',access:'Member access'};
 const domains=['Software Development','AI & ML','Cybersecurity'];
 const wideScreen=matchMedia('(min-width:961px)');
-const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let data,beat,offset=0,toast,revision=0,currentTab='overview',queryTimer;
 let filters={};
 
@@ -317,12 +316,9 @@ async function refresh(message='Event data refreshed.'){
 }
 async function openDesk(){
  clearDesk();
- const start=performance.now(),stamp=revision;
+ const stamp=revision;
  let fresh,error;
  try{fresh=await request({op:'overview'})}catch(err){error=err}
- // The original desk runs the departure sequence for at least 800 ms.
- const delay=800-(performance.now()-start);
- if(!reduced.matches&&delay>0)await new Promise(resolve=>setTimeout(resolve,delay));
  if(stamp!==revision)return;
  if(error){entry(error);return}
  data=fresh;offset=data.serverTime-Date.now();

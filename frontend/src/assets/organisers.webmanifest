@@ -5,10 +5,11 @@
  "start_url":"/organisers",
  "scope":"/organisers",
  "display":"standalone",
- "theme_color":"#16121e",
- "background_color":"#16121e",
+ "theme_color":"#121216",
+ "background_color":"#121216",
  "icons":[
-  {"src":"/desk-192.png","sizes":"192x192","type":"image/png"},
-  {"src":"/desk-512.png","sizes":"512x512","type":"image/png"}
+  {"src":"/desk-192.png?v=2","sizes":"192x192","type":"image/png"},
+  {"src":"/desk-512.png?v=2","sizes":"512x512","type":"image/png"},
+  {"src":"/desk-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
  ]
 }

@@ -36,6 +36,14 @@ test('Search metadata, public links, privacy and static files',async t=>{
    assert.ok(text.includes('property="og:image" content="'+origin+'/lakeside.webp"'));
   }else assert.ok(text.includes('content="noindex'));
  }
+ const manifest=JSON.parse(await get('organisers.webmanifest'));
+ assert.equal(manifest.start_url,'/organisers');
+ assert.ok(manifest.icons.some(icon=>icon.purpose==='maskable'&&icon.sizes==='512x512'));
+ for(const icon of manifest.icons){
+  const png=await readFile(join(out,new URL(icon.src,origin).pathname));
+  assert.equal(png.readUInt32BE(1),0x504e470d);
+  assert.equal(icon.sizes,png.readUInt32BE(16)+'x'+png.readUInt32BE(20));
+ }
  const home=await get('index.html');
  const event=JSON.parse(home.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
  assert.equal(event.startDate,'2027-03-13');assert.equal(event.endDate,'2027-03-14');
