@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy and data use · GENESIS 1.0</title>
+<script>
+(()=>{
+ const set=value=>document.documentElement.dataset.theme=value==='light'?'light':'dark';
+ function restore(){try{set(localStorage.getItem('genesis-theme'))}catch{set('dark')}}
+ restore();
+ addEventListener('storage',event=>{if(event.key==='genesis-theme'||event.key===null)restore()});
+ addEventListener('pageshow',event=>{if(event.persisted)restore()});
+})();
+</script>
+<link rel="stylesheet" href="/not-found.css?v=2">
+</head>
+<body class="privacy">
+<main>
+ <a href="/#home">← Back to GENESIS</a>
+ <p class="stop">GENESIS 1.0 &nbsp; / &nbsp; GAT Bengaluru</p>
+ <h1>Privacy and <em>data use.</em></h1>
+ <h2>Registration</h2>
+ <p>The team lead signs in with Google. We store the verified email address and Google account identifier to recognise the lead on return. The lead supplies the team name, domain and each member’s name, email, phone and college. Ask each member for permission before sharing these details.</p>
+ <p>Registration and technical staff use this information to review the team and contact participants. When confirmation emails are enabled, each participant receives their team code and dashboard link in an individual email. Check the addresses carefully before saving.</p>
+ <h2>Demo payment</h2>
+ <p>Upload a sample screenshot only. We store it for organisers to review. Do not transfer money, upload a college ID or share a real bank statement.</p>
+ <h2>Partnerships</h2>
+ <p>The partnerships and technical teams can see the name, organisation, contact details, interest and message you provide so they can respond to your enquiry. Authorised organisers can download Excel records for their assigned section.</p>
+ <h2>Services and storage</h2>
+ <p>Vercel serves the site. Cloudflare processes forms and stores records and uploaded files. Google handles sign-in and Resend processes confirmation emails when enabled. We use cookies for sign-in and browser storage for settings such as your theme and selected domain. Signing out clears your session. It does not delete a submission.</p>
+ <h2>Questions, corrections or deletion</h2>
+ <p>Contact the GENESIS team at <a href="mailto:genesis.cml@gat.ac.in">genesis.cml@gat.ac.in</a> about your details. Include your team name or partnership enquiry reference if available. Keep team codes and financial details private.</p>
+</main>
+</body>
+</html>

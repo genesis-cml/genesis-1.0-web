@@ -102,7 +102,7 @@ const Sakura=(()=>{
   frame=requestAnimationFrame(draw);
  }
  function sync(){
-  if(reduced.matches||document.hidden||root.matches('.paused,.opening')){
+  if(reduced.matches||document.hidden||root.matches('.paused,.opening:not(.journey-prompt)')){
    if(frame)cancelAnimationFrame(frame);
    frame=last=pushX=pushY=air.x=air.y=0;mouse=null;
    for(const p of flakes)p.vx=p.vy=0;

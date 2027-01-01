@@ -1,11 +1,11 @@
 /* The hosts sit between the platform and the train doors. */
 #hosts {
  --gold-line:#d7a476;--sun:#ac463b;--paper:#21131c;--rim:#e8bd8c40;
- position:relative;isolation:isolate;text-align:left;background:var(--paper);
+ position:relative;isolation:isolate;text-align:left;background:none;
  color:var(--strong);min-height:calc(100svh - var(--head));display:flex;flex-direction:column;scroll-margin-top:0
 }
 #hosts:before,#hosts:after{position:absolute;z-index:-1;content:'';inset:0;pointer-events:none}
-#hosts:before{background:radial-gradient(ellipse at 52% 87%,#e5715b19,transparent 57%),linear-gradient(154deg,#3c202d42,transparent 58%)}
+
 #hosts:after{
  background:currentColor;opacity:.052;
  mask:url(/waves.svg) center bottom / 205px auto repeat;
@@ -14,10 +14,6 @@
 html[data-theme=light] #hosts{--paper:#fcf3e6;--sun:#e68d71;--gold-line:#995032;--rim:#91491e40}
 #hosts:focus,#sponsors:focus{outline:none}
 #hosts .wrap{position:relative}
-#hosts .sponsor-ribbon:before{
- content:'';position:absolute;bottom:100%;width:100%;left:0;height:clamp(45px,9svh,112px);
- background:linear-gradient(transparent,var(--paper));pointer-events:none
-}
 #hosts .wrap:before{content:none}
 #hosts h2{font:400 clamp(2.25rem,3.1vw,3.8rem)/1.09 Title,Georgia,serif;text-transform:none;letter-spacing:-.04em;margin:0}
 #hosts h2 em{font-family:Title,Georgia,serif;color:var(--signal);font-weight:400}
@@ -154,24 +150,24 @@ html[data-theme] body main #guidelines .under{
  html[data-theme] body main #guidelines .rules>div h3{font-size:1.5rem}
  html[data-theme] body main #guidelines .rules>div p:not(.kicker){font-size:1rem}
 }
-/* Give the parasols time to fill the window before the carriage returns. */
+/* Give the parasols time to fill the window before the garden comes into view. */
 html[data-theme] body main #jury{
  min-height:96svh;align-items:center;padding:calc(var(--head) + 48px) 0 84px
 }
 html[data-theme] body main #jury .wrap{display:block;padding-left:min(42vw,730px)}
 html[data-theme] body main #jury .wrap h2{margin:0 0 .35em}
 html[data-theme] body main #jury .wrap p{line-height:1.65;max-width:39ch}
-html[data-theme][data-stop=jury] body .landscape .tint{
+html[data-theme]:is([data-stop=jury],[data-stop=crew][data-bank=jury]) body .landscape .tint{
  background:linear-gradient(90deg,transparent 13%,rgb(var(--veil) / .08) 37%,rgb(var(--veil) / .38) 60%,rgb(var(--veil) / .25))
 }
-html[data-theme=light][data-stop=jury] body .landscape .tint{
+html[data-theme=light]:is([data-stop=jury],[data-stop=crew][data-bank=jury]) body .landscape .tint{
  background:linear-gradient(92deg,transparent 28%,#fff3dc30 45%,#fff2d7b5 65%,#fff2db57)
 }
 @media(max-width:680px),(max-aspect-ratio:4/5){
  html[data-theme] body main #jury{min-height:95svh;align-items:flex-end;padding:45svh 0 max(14svh,80px)}
  html[data-theme] body main #jury .wrap{padding-left:0}
  html[data-theme] body #camera #festival .artwork{--pivot:13%}
- html[data-theme][data-stop=jury] body .landscape .tint{background:linear-gradient(180deg,transparent 29%,rgb(var(--veil) / .38) 47%,rgb(var(--veil) / .89) 68%,rgb(var(--veil) / .97))}
+ html[data-theme]:is([data-stop=jury],[data-stop=crew][data-bank=jury]) body .landscape .tint{background:linear-gradient(180deg,transparent 29%,rgb(var(--veil) / .38) 47%,rgb(var(--veil) / .89) 68%,rgb(var(--veil) / .97))}
 }
 /* Keep an uninterrupted band for the track below both form columns. */
 html[data-theme] body main #registration{
@@ -303,11 +299,11 @@ html[data-theme] body main #partners .wrap.split>div:first-child>p{
  margin-top:1.4em;line-height:1.66
 }
 html[data-theme] body main :is(#partners,#faq) h2{max-width:10ch;margin-bottom:.42em}
-html[data-theme=light][data-stop=partners] body .landscape .tint,
+html[data-theme=light]:is([data-stop=partners],[data-stop=crew][data-bank=partners]) body .landscape .tint,
 html[data-theme=light][data-stop=faq] body .landscape .tint{
  background:linear-gradient(90deg,#fff5e5af 1%,#fff4e43d 58%,#ffeed338),linear-gradient(0deg,#fff7ee62,transparent 45%)
 }
-html[data-theme=dark][data-stop=partners] body .landscape .tint,
+html[data-theme=dark]:is([data-stop=partners],[data-stop=crew][data-bank=partners]) body .landscape .tint,
 html[data-theme=dark][data-stop=faq] body .landscape .tint{
  background:linear-gradient(90deg,#180a149c,#1d0f1947 64%,#13091673)
 }
@@ -370,10 +366,41 @@ html[data-theme=light] .ignite .trace{box-shadow:0 0 9px 3px #fff7de,0 0 20px 7p
 @media(prefers-reduced-motion:reduce){#intro .ignite .circuit{animation:none}}
 /* A courtyard vista behind a cut-paper window. */
 #hosts{
- --campus:url(/campus.webp?v=12);
- background:linear-gradient(var(--paper),transparent 30%,transparent 72%,var(--paper)),linear-gradient(90deg,rgb(var(--veil)/.95),rgb(var(--veil)/.74) 49%,rgb(var(--veil)/.93)),var(--campus) center 68%/cover
+ --campus:url(/campus.webp?v=12);--sky-fade:clamp(68px,13svh,156px);
+ --rail-fade:clamp(104px,19svh,243px);--campus-ink:27 13 24;
 }
-html[data-theme=light] #hosts{--campus:url(/campus-day.webp?v=12)}
+html[data-theme=light] #hosts{--campus:url(/campus-day.webp?v=12);--campus-ink:255 246 231}
+/* Feather a single continuous layer into the platform and the train doors.
+   Keep all text, the portrait and the sponsor row outside the mask. */
+#hosts:before{
+ top:calc(-1 * var(--sky-fade));bottom:calc(-1 * var(--rail-fade));
+ background:
+  linear-gradient(180deg,rgb(var(--campus-ink)/.83),rgb(var(--campus-ink)/.26) 24%,transparent 48%,rgb(var(--campus-ink)/.09) 73%,rgb(var(--campus-ink)/.63)),
+  linear-gradient(90deg,rgb(var(--campus-ink)/.88) 4%,rgb(var(--campus-ink)/.72) 30%,rgb(var(--campus-ink)/.47) 50%,rgb(var(--campus-ink)/.74) 70%,rgb(var(--campus-ink)/.89) 97%),
+  var(--campus) center 60% / cover;
+ --fade:linear-gradient(to bottom,
+  transparent,rgba(0,0,0,.1) calc(.22 * var(--sky-fade)),rgba(0,0,0,.88) calc(.88 * var(--sky-fade)),
+  black calc(1.15 * var(--sky-fade)),black calc(100% - 1.48 * var(--rail-fade)),
+  rgba(0,0,0,.91) calc(100% - 1.17 * var(--rail-fade)),rgba(0,0,0,.5) calc(100% - .72 * var(--rail-fade)),
+  rgba(0,0,0,.08) calc(100% - .28 * var(--rail-fade)),transparent);
+ -webkit-mask-image:var(--fade);mask-image:var(--fade);
+}
+#hosts:after{
+ mask-image:linear-gradient(transparent 58%,#000 81%,transparent 100%),url(/waves.svg);
+ mask-size:auto,205px auto;mask-composite:intersect
+}
+#hosts .sponsor-ribbon{background:rgb(var(--campus-ink) / .45);border-top:0}
+#hosts .host-story article{position:relative;isolation:isolate}
+#hosts .host-story article:before{
+ content:'';position:absolute;z-index:-1;inset:-25% -16%;pointer-events:none;
+ background:radial-gradient(ellipse closest-side,rgb(var(--campus-ink)/.43) 39%,transparent)
+}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ #hosts{--sky-fade:9svh;--rail-fade:15svh}
+ #hosts:before{background-position:center,center,65% center}
+ #hosts .host-story article:before{inset:-30% -35%;background:radial-gradient(ellipse closest-side,rgb(var(--campus-ink)/.76) 41%,transparent)}
+}
+@media(prefers-reduced-motion:reduce){#hosts{--rail-fade:9svh}}
 #hosts .campus-print{width:100%;max-width:290px;place-self:center;margin:0;position:relative;text-align:center}
 .campus-portrait{
  aspect-ratio:4/5;border-radius:50% 50% 5px 5px / 40% 40% 5px 5px;

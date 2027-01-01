@@ -1,26 +1,44 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "genesis-1-0-web",
+  "name": "genesis-v1-api",
   "main": "src/worker.ts",
   "compatibility_date": "2026-05-15",
-  "compatibility_flags": ["nodejs_compat"],
-  "assets": {
-    "directory": "../frontend/dist",
-    "binding": "ASSETS",
-    "html_handling": "auto-trailing-slash"
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "GENESIS_ORIGIN": "https://your-event.vercel.app",
+    "GENESIS_MAIL_MODE": "preview"
   },
   "r2_buckets": [
     {
       "binding": "BUCKET",
-      "bucket_name": "genesis-1-0"
+      "bucket_name": "genesis-v1-private"
     }
   ],
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "genesis-db",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "database_name": "genesis-v1",
+      "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "drizzle"
     }
-  ]
+  ],
+  "ratelimits": [
+    {
+      "name": "INTAKE_LIMIT",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
+  }
 }

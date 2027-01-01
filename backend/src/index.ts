@@ -23,6 +23,12 @@ function loadDotEnv(filePath: string) {
 const backendRoot = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 loadDotEnv(path.join(backendRoot, '.env'));
 
+if(!process.env.AUTH_SECRET||process.env.AUTH_SECRET.length<32||!process.env.AUTH_GOOGLE_ID||
+ !process.env.AUTH_GOOGLE_SECRET||!process.env.GENESIS_OWNER||!process.env.GENESIS_APPLICATION_KEY?.match(/^[a-f0-9]{64}$/)||
+ process.env.GENESIS_APPLICATION_KEY===process.env.AUTH_SECRET) throw Error('Set backend/.env using .env.example and HOSTING.md first.');
+if(process.env.NODE_ENV==='production'&&(!process.env.TURSO_DATABASE_URL?.startsWith('libsql://')||!process.env.TURSO_AUTH_TOKEN||
+ !process.env.GENESIS_ORIGIN?.startsWith('https://')||!process.env.R2_ACCOUNT_ID||!process.env.R2_BUCKET||
+ !process.env.R2_ACCESS_KEY_ID||!process.env.R2_SECRET_ACCESS_KEY))throw Error('Production requires HTTPS, persistent storage and a remote database.');
 const dbUrl = process.env.TURSO_DATABASE_URL || `file:${path.join(backendRoot, 'local.db')}`;
 const { db, client } = createDatabase(dbUrl, process.env.TURSO_AUTH_TOKEN);
 
@@ -40,17 +46,15 @@ const app = createApp({
   db,
   bucket,
   storageMode,
-  partnerToEmail: process.env.PARTNER_TO_EMAIL,
+
   env: {
     DB: db,
     BUCKET: bucket,
-    GENESIS_OWNER: process.env.GENESIS_OWNER || 'owner@example.com',
-    GENESIS_APPLICATION_KEY:
-      process.env.GENESIS_APPLICATION_KEY ||
-      '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
-    GENESIS_FROM: process.env.GENESIS_FROM,
+    GENESIS_OWNER: process.env.GENESIS_OWNER,
+    GENESIS_MAIL_MODE: process.env.GENESIS_MAIL_MODE,
+    GENESIS_FROM: process.env.GENESIS_FROM,RESEND_API_KEY: process.env.RESEND_API_KEY,
+    GENESIS_APPLICATION_KEY: process.env.GENESIS_APPLICATION_KEY,
     GENESIS_ORIGIN: origin,
-    RESEND_API_KEY: process.env.RESEND_API_KEY,
   },
   authConfig: {
     secret: process.env.AUTH_SECRET,
@@ -62,6 +66,7 @@ const app = createApp({
 
 const frontendDist = path.resolve(backendRoot, '../frontend/dist');
 const mimeTypes: Record<string, string> = {
+  '.xml':'application/xml; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -71,12 +76,14 @@ const mimeTypes: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.woff': 'font/woff',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest':'application/manifest+json',
 };
 
 app.get('*', async (c) => {
   if (!existsSync(frontendDist)) return c.text('Not found.', 404);
+  const missing=async()=>c.html(await readFile(path.join(frontendDist,'404.html'),'utf8').catch(()=>'Page not found.'),404);
   const clean = new URL(c.req.url).pathname.replace(/\/$/, '') || '/index';
-  if (!/^\/(?:(?:styles|scripts|assets\/(?:images(?:\/sponsors)?|fonts)|sponsors)\/)?[a-z0-9_.-]+(\.[a-z0-9]+)?$/i.test(clean)) return c.text('Not found.', 404);
+  if (!/^\/(?:(?:styles|scripts|assets\/(?:images(?:\/sponsors)?|fonts)|sponsors)\/)?[a-z0-9_.-]+(\.[a-z0-9]+)?$/i.test(clean)) return missing();
   const rel = path.extname(clean) ? clean : `${clean}.html`;
   const target = path.resolve(frontendDist, '.' + rel);
   if (!target.startsWith(frontendDist + path.sep)) return c.text('Not found.', 404);
@@ -92,7 +99,7 @@ app.get('*', async (c) => {
       },
     });
   } catch {
-    return c.text('Page not found.', 404);
+    return missing();
   }
 });
 

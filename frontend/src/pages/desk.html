@@ -1,25 +1,29 @@
 <!doctype html>
 <html lang="en-IN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#16121e">
-<meta name="robots" content="noindex,nofollow">
+<title>Team dashboard · Coming soon · GENESIS 1.0</title>
 <script>
-try{const theme=new URLSearchParams(location.search).get('theme')||localStorage.getItem('genesis-theme');
- if(theme==='light')document.documentElement.dataset.theme='light'}catch{}
+{
+ let theme='dark';
+ try{if(localStorage.getItem('genesis-theme')==='light')theme='light'}catch{}
+ document.documentElement.dataset.theme=theme;
+}
 </script>
-<title>Team dashboard · GENESIS 1.0</title>
-<link rel="icon" href="/mark.webp"><link rel="stylesheet" href="/team.css?v=18">
-<script defer src="/event-time.js"></script><script defer src="/qr.js"></script><script defer src="/desk-common.js"></script><script defer src="/passes.js"></script><script defer src="/programme.js?v=18"></script><script defer src="/domains.js?v=13"></script><script defer src="/desk.js?v=18"></script>
-<script src="/daylight.js?v=13" defer></script><link rel="stylesheet" href="/pointer.css?v=13"><script defer src="/pointer.js?v=13"></script>
-<link rel="stylesheet" href="/intro-version.css?v=15"><link rel="stylesheet" href="/companion.css"></head>
-<body class="team-page">
-<span class="intro-version" aria-hidden="true">v1</span>
-<header><div class="mast"><a class="brand" href="/#home" aria-label="GENESIS home"><i><img data-genesis-mark alt="" width="768" height="512" src="/mark.webp"></i><i><img data-genesis-mark alt="" width="768" height="512" src="/mark.webp"></i></a>
-<nav aria-label="Team links"><a href="/#home">Event home</a><a href="/register">Register</a><a href="/#faq">Help</a><a id="auth-btn" href="/auth/google?callbackUrl=%2Fdesk">Sign in</a><button type="button" id="daylight" aria-label="Light theme" aria-pressed="false">
-<svg viewBox="0 0 24 24" aria-hidden="true" class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
-<svg viewBox="0 0 24 24" aria-hidden="true" class="moon"><path d="M20.7 14.2A9.2 9.2 0 0 1 9.8 3.3 9.2 9.2 0 1 0 20.7 14.2Z"/></svg></button></nav></div></header>
-<main id="desk" tabindex="-1"><p>Opening the dashboard…</p></main>
-<div id="notice" role="status" hidden></div>
-<dialog id="pass-window" aria-labelledby="pass-title"></dialog>
-<noscript>Enable JavaScript to open your dashboard.</noscript>
-<div id="pointer" aria-hidden="true"><i></i></div></body></html>
+<link rel="stylesheet" href="/desk.css"><link rel="stylesheet" href="/intro-version.css?v=23">
+<link rel="stylesheet" href="/companion.css?v=4"><link rel="stylesheet" href="/pointer.css?v=14">
+<script src="/pointer.js?v=14" defer></script><link rel="stylesheet" href="/breeze.css?v=1"><script defer src="/sakura.js?v=3"></script></head>
+<body class="waiting-platform"><span class="intro-version" aria-hidden="true">v1</span>
+<main><a href="/#home" aria-label="GENESIS home" class="station-mark"></a>
+<p class="platform-label">Team dashboard</p><h1>Coming <em>soon.</em></h1>
+<p>Team access will be available here. For now, you can register your team or explore the event.</p>
+<nav><a href="/register">Team registration</a><a href="/#home">Back to the event</a></nav></main>
+<div id="pointer" aria-hidden="true"><i></i></div><script>
+ // Retain this tab's courtyard backdrop for the short trip back to Home.
+ for(const link of document.querySelectorAll('a[href="/#home"]')){
+  link.addEventListener('click',event=>{
+   if(event.defaultPrevented||event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+   try{sessionStorage.setItem('genesis-from-desk',String(Date.now()))}catch{}
+  });
+ }
+</script>
+</body></html>

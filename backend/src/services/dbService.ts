@@ -62,12 +62,9 @@ export async function ensureMigrations(client: Client, drizzleDir: string) {
       .split('--> statement-breakpoint')
       .map((s) => s.trim())
       .filter(Boolean);
-    for (const sql of statements) {
-      await client.execute(sql);
-    }
-    await client.execute({
-      sql: 'INSERT INTO _genesis_migrations (name, applied_at) VALUES (?, ?)',
-      args: [file, Date.now()],
-    });
+    await client.batch([
+      ...statements.map(sql => ({sql, args: []})),
+      {sql: 'INSERT INTO _genesis_migrations (name, applied_at) VALUES (?, ?)',args:[file, Date.now()]},
+    ], 'write');
   }
 }

@@ -4,75 +4,7 @@ const root=document.documentElement, header=q('header'), menu=q('#menu'), nav=q(
 const low=matchMedia('(prefers-reduced-motion:reduce)'), mouse=matchMedia('(pointer:fine) and (hover:hover)');
 const mobile=matchMedia('(max-width:680px), (max-aspect-ratio:4/5)');
 const bound=(n,a,b)=>Math.max(a,Math.min(n,b));
-let still=low.matches,opening=false,resetIntro;
-const dawn=q('.dawn'), logo=q('header .brand');
-// Move the permanent header artwork. The two full-resolution crops stay
-// stacked until mid-flight, then ease into their natural positions in the bar.
-function positionMark(){
- if(!opening)return;
- const start=dawn.getBoundingClientRect(),dock=logo.getBoundingClientRect();
- if(!start.width||!dock.width)return;
- const firstX=start.left+start.width/2,firstY=start.top+start.height/2;
- const midX=firstX*.54+(dock.left+dock.width/2)*.46;
- const midY=firstY*.44+(dock.top+dock.height/2)*.56;
- const bounds=Array.from(logo.children,slot=>slot.getBoundingClientRect());
- for(const [index,end] of bounds.entries()){
-  const layer=logo.children[index].firstElementChild;
-  const width=end.width*(index===0?1.4:1.08);
-  const endX=end.left+end.width/2,endY=end.top+end.height/2;
-  const baseline=Number.parseFloat(getComputedStyle(layer).getPropertyValue('--plate-center'));
-  const offset=width*2/3*(.5-baseline/100);
-  const pose=(x,y,w)=>'translate3d('+(x-endX)+'px,'+(y-endY)+'px,0) scale('+w/start.width+')';
-  layer.style.setProperty('--land',pose(endX,endY+offset,width));
-  layer.style.setProperty('--takeoff',pose(firstX,firstY,start.width));
-  layer.style.setProperty('--halfway',pose(midX,midY,start.width*.62));
- }
-}
-// The station background is an empty platform until the first composed frame.
-const platformPainted=new Promise(resolve=>document.addEventListener('platformpainted',resolve,{once:true}));
-let travelling=false;
-async function travel(){
- if(!opening||travelling)return;
- travelling=true;
- clearTimeout(resetIntro);
- if(scrollY<innerHeight){
-  // A failed image must never block navigation.
-  await Promise.race([platformPainted,new Promise(resolve=>setTimeout(resolve,1800))]);
-  if(!opening)return;
- }
- positionMark();
- if(scrollY<innerHeight&&!low.matches){
-  root.classList.add('writing');
-  // Header docking ends at 1.6 s. The last stroke crosses the links at 2.18 s.
-  const release=()=>root.classList.remove('writing');
-  setTimeout(release,2240);
- }
- root.classList.add('docking');
- resetIntro=setTimeout(finishIntro,1950);
-}
-function startIntro(){
- if(low.matches||still){finishIntro();return}
- opening=true;
- q('#intro').addEventListener('click',()=>{root.classList.remove('writing');finishIntro()},{once:true});
- positionMark();
- addEventListener('resize',positionMark);
- [header,main,q('.journey-bar'),q('.skip')].forEach(el=>el.inert=true);
- clearTimeout(window.introFallback);
- // Wait for the original artwork to assemble before starting a fresh clock
- // for the trip. Delayed script execution must not shorten the journey.
- resetIntro=setTimeout(travel,1800);
- const gleam=q('.gloss');
- gleam.addEventListener('animationend',travel,{once:true});
- if(gleam.getAnimations?.().some(a=>a.playState==='finished'))travel();
-}
-function finishIntro(){
- removeEventListener('resize',positionMark);
- opening=false;clearTimeout(resetIntro);
- root.classList.remove('opening','docking');
- [header,main,q('.journey-bar'),q('.skip')].forEach(el=>el.inert=false);
- request();
-}
-logo.addEventListener('animationend',e=>{if(e.animationName==='arrive-at-header')finishIntro()});
+let still=low.matches;
 function menuState(on,focus=false){
  if(header.classList.contains('open')===on)return;
  header.classList.toggle('open',on);
@@ -84,11 +16,7 @@ function menuState(on,focus=false){
 matchMedia('(max-width:1060px)').addEventListener('change',()=>menuState(false));
 menu.onclick=()=>menuState(!header.classList.contains('open'),true);
 document.addEventListener('keydown',e=>{
- if(opening&&['ArrowDown','ArrowUp','PageDown','PageUp','Home','End'].includes(e.key))finishIntro();
- if(e.key==='Escape'){
-  if(opening)finishIntro();
-  else if(header.classList.contains('open'))menuState(false,true);
- }
+ if(e.key==='Escape'&&header.classList.contains('open'))menuState(false,true);
 });
 document.addEventListener('focusin',e=>{if(!header.contains(e.target))menuState(false)});
 document.addEventListener('click',e=>{
@@ -110,37 +38,40 @@ document.addEventListener('click',e=>{
  visitStop(scrollY+offset);
 });
 const form=q('#enquiry'), draft=q('#draft');
-form.addEventListener('input',e=>{e.target.setCustomValidity('');draft.style.color='';draft.textContent='We’ll send your enquiry directly to the GENESIS team.'});
+let enquiryId;
+const feedback=message=>{draft.textContent=message};
+form.addEventListener('input',e=>{
+ e.target.setCustomValidity('');enquiryId=null;
+ feedback('Your enquiry goes directly to the GENESIS organisers.');
+});
 form.onsubmit=async e=>{
  e.preventDefault();
- for(const inp of form.querySelectorAll('[required]')){
-  if(!inp.value.trim()){inp.setCustomValidity('Please fill in this field.');inp.reportValidity();return}
+ if(form.getAttribute('aria-busy')==='true')return;
+ for(const field of form.querySelectorAll('[required]')){
+  if(!field.value.trim()){field.setCustomValidity('Please fill in this field.');field.reportValidity();return}
  }
- const data=Object.fromEntries(new FormData(form));
- const btn=form.querySelector('button[type=submit]'),label=btn.querySelector('span'),old=label.innerHTML;
- btn.disabled=true;label.textContent='Sending…';
+ const fields=Object.fromEntries(new FormData(form));
+ enquiryId ||= crypto.randomUUID();
+ form.setAttribute('aria-busy','true');
+ for(const node of form.elements)node.disabled=true;
+ feedback('Sending your enquiry…');
  try{
-  const res=await fetch('/api/partner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-  const out=await res.json().catch(()=>({}));
-  if(!res.ok)throw Error(out.error||'Could not send enquiry.');
-  form.reset();
-  draft.style.color='#8be28b';
-  draft.innerHTML=out.emailed
-   ?'<strong>✓ Enquiry sent!</strong> Your message has been emailed directly to the GENESIS team.'
-   :'<strong>✓ Enquiry sent!</strong> Your enquiry has been received by the GENESIS team.';
-  label.textContent='✓ Sent';
-  setTimeout(()=>{if(!btn.disabled)label.innerHTML=old},3000);
+  const response=await fetch('/api/partner',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-Genesis':'partner'},
+    body:JSON.stringify({...fields,requestId:enquiryId}),signal:AbortSignal.timeout(20000)});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.saved)throw Error(data.error||'Unable to save your enquiry. Please retry.');
+  form.reset(); enquiryId=null;
+  feedback('Enquiry received. Your reference is '+data.id.slice(0,10).toUpperCase()+'.');
  }catch(err){
-  draft.style.color='#ff9b9b';
-  draft.textContent=err.message||'Could not send enquiry. You can also email genesis.cml@gat.ac.in.';
+  feedback(err.name==='Error'?err.message:'No confirmation received. Please retry with the same details.');
  }finally{
-  btn.disabled=false;if(label.textContent==='Sending…')label.innerHTML=old;
+  for(const node of form.elements)node.disabled=false;
+  form.removeAttribute('aria-busy');
  }
 };
-
 const cam=q('#camera'),sections=qa('main section'),links=qa('header a,.route a');
 const [platform,rider,table,world,midnight,arrival]=qa('.view');
-const carriage=q('#carriage'),entry=q('#entry'),transfer=q('#transfer'),pass=transfer.querySelector('svg');
+const carriage=q('#carriage'),entry=q('#entry'),transfer=q('#transfer'),pass=transfer.querySelector('.ticket-paper');
 const vista=q('#prize-vista'),tint=q('.tint');
 const about=q('#about'),domains=q('#domains'),boarding=q('#boarding'),crossing=q('#crossing'),route=q('.route');
 const tracks=qa('.tracks button'),panes=qa('[role=tabpanel]'),topics=['software','intelligence','security'];
@@ -259,9 +190,10 @@ function layout(){
    x=bound(w*(stacked?.68:.84)-width*.838,w-width,0);
   }
   if(view===rider)seat={x,top,width,height};
-  if(view===midnight&&phone){
-   cam.style.setProperty('--crew-offset',x+'px '+top+'px');
-   cam.style.setProperty('--crew-size',width+'px '+height+'px');
+  if(view===midnight){
+   // Frame the bridge in portrait, while keeping the center open for the crew.
+   height=Math.max(h,w*866/1816);width=height*1816/866;
+   x=(w-width)*(phone?.922:.5);top=(h-height)*.49;
   }
   Object.assign(view.style,{width:width+'px',height:height+'px',top:top+'px',left:x+'px'});
  }
@@ -335,7 +267,11 @@ function journey(y){
    'deg) rotateZ('+(-3+delta*18)+'deg) scale('+(.85+show*.15)+')';
  }
  TrainRide.position(doors,open);
- const panorama=range(.32,.64,open);
+ // Switch cabins inside the opaque part of the pass. No need to
+ // composite two full-size interiors, even on a reverse trackpad swipe.
+ const panorama=Number(open>=(phone?.40:.48));
+ const coveredByTicket=show===1;
+ alpha(cam,coveredByTicket?0:1);
  const prizes=still?Number(y+h*.5>=prizeTop&&y+h*.5<prizeBottom):
   range(prizeTop-h*.81,prizeTop-h*.04,y)*(1-range(prizeBottom-h*.88,prizeBottom-h*.12,y));
  const art=range(.63,.99,open)*(1-range(prizeTop-h*.96,prizeTop-h*.35,y));
@@ -346,7 +282,7 @@ function journey(y){
  alpha(vista,prizes);
  alpha(midnight,near);
  alpha(arrival,morning);
- window.Scenery?.seek(y,stops,h,still,board,prizes,y>=hostStart&&y+h<=hostEnd+1);
+ window.Scenery?.seek(y,stops,h,still,board,prizes,coveredByTicket||(y>=hostStart&&y+h<=hostEnd+1));
  platform.style.transform='scale('+(1+.15*arriving)+')';
  platform.style.transformOrigin='78% 54%';
  // The passenger view starts behind the two transparent panes and
@@ -364,7 +300,7 @@ function journey(y){
  const passage=range(.012,.17,board)*(1-range(.79,.98,board));
  const passage2=range(.025,.25,open)*(1-range(.695,.97,open));
  const fade=Math.max(passage,passage2);
- tint.style.opacity=1-fade;
+ tint.style.opacity=(1-fade)*(1-(window.Scenery?.garden||0));
  // About can enter the viewport before boarding starts on short displays.
  // Keep the whole page behind the doors until their leaves separate.
  // Let the painting linger just under the header as the first swipe ends.
@@ -435,6 +371,9 @@ function paint(t){
  const v=bound((y-scrollYNow)/Math.max(h,1),-.08,.08);
  velocity+=(v-velocity)*(1-Math.pow(.84,dt));
  scrollYNow=y;
+ // Keep scroll position current, but do not move a fully covered camera.
+ // The next scroll event always recomputes the transform before revealing it.
+ if(cam.style.opacity==='0'){velocity=0;return}
  depth=y/Math.max(h,1);
  // Damped spring in screen coordinates. Clamp camera travel within the bleed.
  vx=(vx+(tx-sx)*.032*dt)*Math.pow(.824,dt);
@@ -451,7 +390,7 @@ function paint(t){
 }
 function reset(){tx=ty=0;request()}
 addEventListener('pointermove',e=>{
- if(still||!mouse.matches||e.pointerType!=='mouse'||opening)return;
+ if(still||!mouse.matches||e.pointerType!=='mouse'||root.classList.contains('opening'))return;
  tx=bound(2*e.clientX/w-1,-1,1);ty=bound(2*e.clientY/h-1,-1,1);
  request();
 },{passive:true});
@@ -466,7 +405,7 @@ document.addEventListener('visibilitychange',()=>{
 function mode(){
  root.classList.toggle('paused',still);
  if(still){
-  finishIntro();reset();cam.style.transform='none';sx=sy=vx=vy=velocity=0;
+  reset();cam.style.transform='none';sx=sy=vx=vy=velocity=0;
  }
  dirty=true;request();
 }
@@ -474,4 +413,4 @@ low.addEventListener('change',()=>{still=low.matches;mode();layout()});
 document.fonts.ready.then(layout);
 new ResizeObserver(measureStops).observe(main);
 layout();mode();
-if(root.classList.contains('opening'))startIntro();
+startJourneyOpening(layout);

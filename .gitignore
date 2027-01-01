@@ -82,3 +82,13 @@ database.sql
 # OS metadata
 .DS_Store
 Thumbs.db
+**/.wrangler/
+.worker-build/
+backend/worker-secrets.json
+backend/.dev.vars*
+backend/.local-r2/
+test-results/
+backend/worker-secrets*.json
+**/.vercel/
+**/client_secret*.json
+*.xlsx

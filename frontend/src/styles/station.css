@@ -525,23 +525,45 @@ html[data-theme=light] body main #home .departure:before{
 @media(prefers-reduced-transparency:reduce){
  html[data-theme] body .landscape .tint,html[data-theme] body .landscape #prize-vista:after{background:var(--base)!important}
 }
+/* The static, soft-focus window stays independent of the printed pass.
+   Only the pass and the little train move. No full-screen live filters. */
 #transfer:not([hidden]){
  position:absolute;inset:0;display:grid;place-items:center;
- background:linear-gradient(170deg,#291c3b20,#160e235e);
- -webkit-backdrop-filter:blur(8px) saturate(.85);backdrop-filter:blur(8px) saturate(.85);
+ contain:layout paint;isolation:isolate;will-change:opacity;
+ background:radial-gradient(ellipse 57% 84% at 73% 49%,#f6d4a6,#976760 46%,#402637 82%,#271727);
  color:#ffdfb7;--cream:#382c45;--vellum:#211b2f;--stamp:#ffa386
 }
 [data-theme=light] #transfer:not([hidden]){
  color:#302735;--cream:#fff7e6;--vellum:#edd7ba;--stamp:#b43720;
- background:linear-gradient(153deg,#fff7dd38,#35213430)
+ background:radial-gradient(ellipse at 70% 47%,#fff9e6,#f3ddca 65%,#debfab)
 }
-#transfer>svg{
- display:block;width:min(87vw,640px,126svh);height:auto;
- stroke:none;fill:none;overflow:visible;
- filter:drop-shadow(0 3px 1px #0f0b1a35) drop-shadow(0 18px 27px #10091650)
+#transfer .ticket-mist{
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+ opacity:.49;pointer-events:none
 }
-#transfer .service{animation:paper-train 7.5s linear -2.2s infinite}
-@keyframes paper-train{from{translate:-269px}to{translate:565px}}
+#transfer:before{
+ content:"";position:absolute;inset:0;z-index:1;
+ background:linear-gradient(170deg,#301e401f,#160e2359)
+}
+[data-theme=light] #transfer:before{background:linear-gradient(153deg,#fff7dd38,#35213430)}
+#transfer .ticket-paper{
+ position:relative;z-index:2;width:min(87vw,640px,126svh);
+ will-change:transform
+}
+#transfer .ticket-paper:before{
+ content:"";position:absolute;inset:2% 1.5%;border-radius:10px;z-index:-1;
+ box-shadow:0 4px 6px #0f0b1a50,0 18px 30px #10091666
+}
+#transfer svg{display:block;width:100%;height:auto;stroke:none;fill:none}
+#transfer .ticket-track{
+ /* Window x=35..561, y=211..229 in the original 734 by 296 artwork. */
+ position:absolute;overflow:hidden;left:4.7684%;top:71.2838%;width:71.6621%;height:6.0811%
+}
+#transfer .service{
+ width:57.4144%;height:100%;will-change:transform;
+ animation:paper-train 7.5s linear -2.2s infinite
+}
+@keyframes paper-train{from{transform:translate3d(-100%,0,0)}to{transform:translate3d(174.17%,0,0)}}
 @media(prefers-reduced-motion:reduce){#transfer,#entry{display:none!important}}
 
 /* The navigation link picks up the ink and foil from the event pass. */
@@ -721,4 +743,30 @@ html:root body main #home .actions .partner-link:is(:hover,:focus-visible){
  html:root body main #home .actions .hero-buttons #register-button:before{mask:none}
  html:root body main #home .actions .hero-buttons #register-button:after,
  html:root body main #home .actions .hero-buttons #register-button span:after{content:none}
+}
+
+/* Enquiry status and secondary privacy link share a quiet baseline. */
+#enquiry .enquiry-note{
+ display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;
+ column-gap:.7rem;row-gap:.15rem;text-align:center;color:var(--mute)
+}
+html[data-theme] body main #enquiry .enquiry-note .privacy-link{
+ display:inline-block;font:400 .875rem/1.52 DM,sans-serif;
+ padding:2px 0;min-height:0;color:inherit;text-decoration:underline;
+ text-decoration-thickness:1px;text-underline-offset:3px;
+ text-decoration-color:color-mix(in srgb,currentColor 50%,transparent);
+ border-radius:3px
+}
+#enquiry .enquiry-note .privacy-link:focus:not(:focus-visible){outline:none}
+#enquiry .enquiry-note .privacy-link:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+html[data-theme] body main #enquiry .enquiry-note .privacy-link:hover{text-decoration-color:currentColor}
+
+/* Keep the footer shortcut accessible on compact registration layouts. */
+html[data-theme] body main #registration .wrap>div:first-child>.actions{
+ display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px
+}
+@media(max-width:680px){
+ html[data-theme] body main #registration .wrap>div:first-child>.actions .under{
+  font-size:14px;min-height:44px
+ }
 }

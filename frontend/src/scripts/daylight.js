@@ -1,7 +1,7 @@
 (()=>{
  const doc=document.documentElement, toggle=document.getElementById('daylight');
  const sceneURL=(asset,light)=>'/'+asset+(light?'-day':'')+'.webp'+(asset==='campus'?'?v=12':light?'?v=9':'');
- const focusArt={crew:'mid',partners:'wagasa',jury:'wagasa',faq:'wagasa',contact:'campus',registration:'viaduct',domains:'desk',timeline:'lane',guidelines:'lane'};
+ const focusArt={crew:'garden',partners:'wagasa',jury:'wagasa',faq:'wagasa',contact:'campus',registration:'viaduct',domains:'desk',timeline:'lane',guidelines:'lane'};
  function palette(light,save=false){
   doc.dataset.theme=light?'light':'dark';
   toggle.setAttribute('aria-pressed',String(light));
@@ -51,6 +51,7 @@
    if(ticket!==revision)return;
    palette(light,save);
    const plates=['shore','train-stock'].map(id=>document.getElementById(id));
+   if(doc.dataset.stop==='crew')plates.push(document.querySelector('#midnight img'));
    await Promise.allSettled(plates.map(img=>img.decode()));
    if(ticket!==revision)return;
    window.Lakeside?.refresh();

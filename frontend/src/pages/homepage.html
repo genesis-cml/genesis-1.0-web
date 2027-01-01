@@ -2,14 +2,13 @@
 <html lang="en-IN">
 <head>
 <meta charset="utf-8">
-
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1e1118">
+<link rel="manifest" href="/genesis.webmanifest">
 <link rel="preload" as="image" media="(max-width:680px), (max-aspect-ratio:4/5)" href="/journey.webp">
 <link rel="preload" as="image" href="/sweep.svg">
 <script>
-/* Hash navigation, including Back to the event, skips the opening.
-   Commit either theme before styles resolve, even if storage is blocked. */
+/* Set the theme before styles resolve, even if storage is blocked. */
 {
  let theme=new URLSearchParams(location.search).get('theme');
  if(!theme)try{theme=localStorage.getItem('genesis-theme')}catch{}
@@ -35,7 +34,9 @@
 <script>
 {
 
- const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload'||performance.navigation?.type === 1;
+ const navigation=performance.getEntriesByType('navigation')[0]?.type;
+ const reload=navigation==='reload'||(!navigation&&performance.navigation?.type===1);
+ const restoring=navigation==='back_forward'||(!navigation&&performance.navigation?.type===2);
  // Keep an explicit station refresh at the station. Preserve deep links
  // and normal back/forward restoration for the other sections.
  if (reload && location.hash==='#home' && 'scrollRestoration' in history) {
@@ -46,24 +47,58 @@
    history.scrollRestoration=saved;
   },{once:true});
  }
- if (!location.hash || reload) {
+ // A refresh replays the logo at any stop. Opening a section link or
+ // returning with Back/Forward should take the visitor straight there.
+ if (reload || (!location.hash && !restoring)) {
   const root=document.documentElement;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
-   root.classList.add('still-intro');
-   setTimeout(()=>root.classList.remove('still-intro'),700);
-  }else{
-   root.classList.add('opening');
-   window.introFallback=setTimeout(()=>root.classList.remove('opening','docking'),4900);
+  // Choose the entrance before the first paint, including on a reload.
+  const key='genesis-journey-seen';
+  let seen=false;
+  for (const name of ['localStorage','sessionStorage']) {
+   try {
+    const storage=window[name];
+    seen=storage.getItem(key)==='1';
+    if (!seen) storage.setItem(key,'1');
+    break;
+   } catch {} // Private browsing may block one or both stores.
   }
+  // The replay link can show the welcome screen on a new visit. Once
+  // there, Refresh always runs the automatic loader, even without storage.
+  if (!reload && (!seen || new URLSearchParams(location.search).get('intro')==='1')) root.classList.add('journey-prompt');
+  root.classList.add('opening');
+  // A missing script must leave the homepage accessible.
+  window.introFallback=setTimeout(()=>root.classList.remove('opening','journey-prompt'),8000);
  }
 }
 </script>
-<link rel="stylesheet" href="design.css?v=14"><link rel="stylesheet" href="/notices.css?v=14"><link rel="stylesheet" href="/experience.css?v=15"><link rel="stylesheet" href="/layout.css?v=14"><script src="/daylight.js?v=23" defer></script><script src="/event-time.js" defer></script><script src="/home-clock.js" defer></script>
-<link rel="stylesheet" href="/station.css?v=22"><script src="/domains.js?v=16" defer></script><script src="/journey.js?v=19" defer></script><script src="motion.js?v=51" defer></script>
+<script>
+{
+ // Set the cover before the first paint, even if the scene scripts are slow.
+ const root=document.documentElement;
+ let fromDesk=false;
+ try{
+  const age=Date.now()-Number(sessionStorage.getItem('genesis-from-desk'));
+  fromDesk=age>=0&&age<30000;
+  sessionStorage.removeItem('genesis-from-desk');
+ }catch{}
+ const returning=!location.hash&&performance.getEntriesByType('navigation')[0]?.type==='back_forward';
+ if((location.hash==='#home'||returning)&&!root.classList.contains('opening')){
+  root.dataset.homeArrival=fromDesk?'desk':'direct';
+  // Never leave the site covered if a script fails or the page is cached.
+  const uncover=()=>{delete root.dataset.homeArrival};
+  window.homeRevealFallback=setTimeout(uncover,6000);
+  addEventListener('pagehide',uncover,{once:true});
+ }
+}
+</script>
+<link rel="preload" as="font" type="font/woff" href="/Title-700Bold.woff" crossorigin>
+<link rel="stylesheet" href="design.css?v=14"><link rel="stylesheet" href="/notices.css?v=14"><link rel="stylesheet" href="/experience.css?v=15"><link rel="stylesheet" href="/layout.css?v=14"><script src="/daylight.js?v=24" defer></script><script src="/event-time.js" defer></script><script src="/home-clock.js" defer></script>
+<link rel="stylesheet" href="/station.css?v=24"><script src="/domains.js?v=16" defer></script><script src="/journey.js?v=20" defer></script><script src="/opening.js?v=8" defer></script><script src="motion.js?v=55" defer></script>
 <link rel="stylesheet" href="/pointer.css?v=14"><script defer src="/pointer.js?v=14"></script>
-<link rel="stylesheet" href="/intro-version.css?v=15"><link rel="stylesheet" href="/band.css?v=18">
-<link rel="stylesheet" href="/platform.css?v=25"><link rel="stylesheet" href="/identity.css?v=19"><link rel="stylesheet" href="/cinema.css?v=21"><link rel="stylesheet" href="/matsuri.css?v=14"><script src="/matsuri.js?v=16" defer></script><link rel="stylesheet" href="/shrine.css?v=4"><script src="/shrine.js?v=3" defer></script><link rel="stylesheet" href="/directory.css?v=23"><link rel="stylesheet" href="/courtyard.css?v=5"><script defer src="/sponsors.js?v=1"></script><link rel="stylesheet" href="/breeze.css?v=1"><script defer src="/sakura.js?v=2"></script></head>
+<link rel="stylesheet" href="/intro-version.css?v=23"><link rel="stylesheet" href="/band.css?v=18">
+<link rel="stylesheet" href="/platform.css?v=25"><link rel="stylesheet" href="/identity.css?v=19"><link rel="stylesheet" href="/cinema.css?v=22"><link rel="stylesheet" href="/matsuri.css?v=15"><script src="/matsuri.js?v=16" defer></script><link rel="stylesheet" href="/shrine.css?v=4"><script src="/shrine.js?v=3" defer></script><link rel="stylesheet" href="/directory.css?v=24"><link rel="stylesheet" href="/courtyard.css?v=6"><script defer src="/sponsors.js?v=1"></script><link rel="stylesheet" href="/breeze.css?v=1"><script defer src="/sakura.js?v=3"></script></head>
 <body>
+<div id="event-handoff" aria-hidden="true"></div>
 <span class="intro-version" aria-hidden="true">v1</span>
 <svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
 <!-- Shared artwork. Keep the wire terminals registered to each original logo. -->
@@ -104,14 +139,29 @@
 <symbol id="envelope" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></symbol>
 <symbol id="instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.2"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.55" cy="6.55" r="1" fill="currentColor" stroke="none"/></symbol>
 </svg>
-<div id="intro" role="status" aria-live="polite" aria-label="GENESIS 1.0 opening animation">
- <div class="dawn">
+<div id="intro" role="dialog" aria-modal="true" aria-label="GENESIS 1.0">
+ <div id="first-light" aria-hidden="true"><div class="panorama"><img alt="" decoding="async" fetchpriority="high"></div></div>
+ <div class="intro-stage">
+ <div class="dawn" aria-hidden="true">
  <div class="ignite">
  <div class="fragment west"></div><div class="fragment east"></div><div class="fragment slash"></div>
  <div class="fragment lettering"></div><div class="seal"></div>
  <svg class="circuit" aria-hidden="true" viewBox="0 0 768 512" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#violet-traces"/><use href="#bronze-traces"/></svg>
  <div class="trace"></div><div class="gloss"></div>
  </div>
+ </div>
+ <button type="button" id="scene-fullscreen" aria-label="Enter fullscreen" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+  <span><span class="tap">Tap</span><span class="click">Click</span> anywhere for fullscreen</span>
+ </button>
+ <div class="intro-clock"></div>
+ <div class="intro-options">
+  <button type="button" id="enter-journey" aria-label="Enter the journey in fullscreen">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>Enter the journey
+  </button>
+  <button type="button" id="skip-journey">Skip<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 7 7-7 7M17 5v14"/></svg></button>
+ </div>
+ <div class="intro-register"></div>
  </div>
 </div>
 <a class="skip" href="#home">Skip to content</a>
@@ -121,8 +171,7 @@
  <div class="view" id="rider"></div>
  <div class="view" id="table"><img data-scene="desk" alt=""></div>
  <div class="view" id="world"></div>
- <div class="view" id="midnight"><img data-scene="mid" alt="">
-  <div class="crew-glass"><div class="crew-shore"></div></div>
+ <div class="view" id="midnight"><img data-scene="garden" alt="">
  </div>
  <div class="view" id="arrival"><img data-scene="viaduct" fetchpriority="low" alt=""></div>
  <div class="location" id="street"><div class="artwork"><img src="/kyoto.webp" alt="" fetchpriority="low"></div></div>
@@ -132,6 +181,8 @@
   <div id="door-vista"><canvas class="horizon" width="1" height="1"></canvas></div>
   <canvas id="carriage" width="1672" height="941"></canvas></div>
  <div id="transfer" hidden>
+  <canvas class="ticket-mist" width="192" height="108"></canvas>
+  <div class="ticket-paper">
   <svg viewBox="0 0 734 296" focusable="false" aria-hidden="true">
    <defs>
     <pattern id="microprint" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(33)">
@@ -141,13 +192,6 @@
      <stop stop-color="var(--vellum)"/><stop offset=".5" stop-color="var(--cream)"/><stop offset="1" stop-color="var(--vellum)"/>
     </linearGradient>
     <path id="cut-ticket" d="M14 1H586a13 13 0 0 0 26 0H720q13 0 13 13V132a16 16 0 0 0 0 32v118q0 13-13 13H612a13 13 0 0 0-26 0H14q-13 0-13-13V164a16 16 0 0 0 0-32V14Q1 1 14 1Z"/>
-    <clipPath id="train-cut"><rect x="35" y="197" width="526" height="35"/></clipPath>
-    <g id="rail-car" stroke-linecap="butt">
-     <path d="M0 0h74q6 0 6 5v11H0Z" fill="currentColor"/>
-     <path d="M4 4H76" stroke="var(--cream)" stroke-width="5.6" stroke-dasharray="7 3"/>
-     <path d="M0 12h80" stroke="var(--stamp)" stroke-width="2"/>
-     <path d="M0 16h82" stroke="currentColor" stroke-width="2"/>
-    </g>
    </defs>
    <use href="#cut-ticket" fill="url(#vellum)" stroke="var(--cream)" stroke-width="2"/>
    <use href="#cut-ticket" fill="url(#microprint)" opacity=".08"/>
@@ -174,18 +218,27 @@
     <path d="M377 191L411 188L441 199L478 183L497 187L538 168L558 163M379 198L409 192L443 203L481 187L502 192L540 171L557 169M386 201L410 197L448 208L480 192L511 196L554 171" opacity=".78"/>
     <path d="M386 121q7-5 13 1q4-7 11-7M409 97q5-3 10 2q1-6 7-8"/>
    </g>
-   <g clip-path="url(#train-cut)">
-    <g class="service">
-     <use href="#rail-car" x="0" y="211"/><use href="#rail-car" x="82" y="211"/><use href="#rail-car" x="164" y="211"/>
-     <path d="M246 211h23q8 0 17 7l15 10h-55Z" fill="currentColor"/>
-     <path d="M251 215h18l9 5h-27Z" fill="var(--cream)"/>
-    </g>
-   </g>
    <path d="M657 34V262" stroke="currentColor" stroke-width="40" stroke-linecap="butt" stroke-dasharray="2 3 7 4 1 3 4 3 1 2 3 4 6 3 3 3 1 4 2 2 5 3 1 1 7 4 2 5"/>
    <text transform="translate(699,148) rotate(90)" text-anchor="middle" fill="currentColor" font-family="DM" font-weight="700" letter-spacing="5.5" font-size="14">GENESIS 1.0</text>
   </svg>
+  <div class="ticket-track">
+   <svg class="service" viewBox="0 211 302 18" aria-hidden="true" focusable="false">
+    <defs>
+    <g id="rail-car" stroke-linecap="butt">
+     <path d="M0 0h74q6 0 6 5v11H0Z" fill="currentColor"/>
+     <path d="M4 4H76" stroke="var(--cream)" stroke-width="5.6" stroke-dasharray="7 3"/>
+     <path d="M0 12h80" stroke="var(--stamp)" stroke-width="2"/>
+     <path d="M0 16h82" stroke="currentColor" stroke-width="2"/>
+    </g>
+    </defs>
+     <use href="#rail-car" x="0" y="211"/><use href="#rail-car" x="82" y="211"/><use href="#rail-car" x="164" y="211"/>
+     <path d="M246 211h23q8 0 17 7l15 10h-55Z" fill="currentColor"/>
+     <path d="M251 215h18l9 5h-27Z" fill="var(--cream)"/>
+   </svg>
+  </div>
+  </div>
  </div>
- <div class="tint"></div>
+ <div class="tint"></div><div class="garden-light"></div>
  <div id="prize-vista" class="location"><div class="artwork"><img src="/torii.webp" alt="" fetchpriority="low"></div></div>
 </div>
 <div class="eaves">
@@ -216,10 +269,13 @@
 <a href="#about">About</a><a href="#domains">Domains</a><a href="#prizes">Prizes</a><a href="#timeline">Timeline</a><a href="#guidelines">Guidelines</a><a href="#crew">Crew</a><a href="#partners">Partners</a><a href="#faq">FAQ</a><!-- live --><a href="/register" class="more">Registration</a><!-- /live --><!-- launch <a href="#registration" class="more">Registration</a> --><a href="#jury" class="more">Jury</a><a href="#contact" class="more">Contact</a>
 </nav>
 
-<!-- live --><a class="compact" aria-label="Team dashboard" href="/desk"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Team dashboard</span><span class="short">Dashboard</span></a><!-- /live -->
+<!-- live --><a class="compact" aria-label="Team dashboard coming soon" href="/desk"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Team dashboard</span><span class="short">Dashboard</span><small class="soon-dot">Soon</small></a><!-- /live -->
 <button type="button" id="daylight" aria-label="Light theme" aria-pressed="false">
 <svg viewBox="0 0 24 24" aria-hidden="true" class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
 <svg viewBox="0 0 24 24" aria-hidden="true" class="moon"><path d="M20.7 14.2A9.2 9.2 0 0 1 9.8 3.3 9.2 9.2 0 1 0 20.7 14.2Z"/></svg></button>
+<button type="button" id="journey-fullscreen" aria-label="Enter fullscreen" title="Enter fullscreen" hidden>
+ <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/></svg>
+</button>
 <button id="menu" aria-expanded="false" aria-controls="nav" aria-label="Open menu"><i></i><i></i></button>
 </div><div class="progress"></div></header>
 <main>
@@ -385,7 +441,7 @@
  <p><span data-time>Start time to be announced</span>. All times are in IST.</p><button class="calendar-add" type="button"><svg aria-hidden="true"><use href="#date"/></svg>Add to calendar</button></div>
  <ol class="list steps">
  <li><h3>Registration</h3><p>Submit one request per team. The organisers review each entry.</p></li>
- <li><h3>Arrival</h3><p>Check in with your individual QR pass.</p></li>
+ <li><h3>Arrival</h3><p>Check in with the team at the venue.</p></li>
  <li><h3>Opening ceremony</h3><p>Meet the organisers and get your challenge.</p></li>
  <li><h3>Build and review</h3><p>Work on your prototype and complete Round 1.</p></li>
  <li><h3>PPT upload</h3><p>Submit your presentation after Round 1.</p></li>
@@ -397,9 +453,9 @@
  <div class="wrap"><div class="kicker"><span lang="ja" class="jp" aria-hidden="true">参加規則</span>Guidelines</div>
  <h2>How it <em>works.</em></h2>
  <div class="rules">
- <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M18 10a4 4 0 1 1-8 0 4 4 0 1 1 8 0M5 25v-1a9 8 0 0 1 14-6M25 15l1.6 3.7 4 .4-3 2.6.9 4-3.5-2-3.5 2 .9-4-3-2.6 4-.4Z"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">一</b></span><h3>Team lead</h3><p>Choose one person to register your team and receive your private access code.</p></div>
- <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M19.5 11a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M9 25v-1a7 7 0 0 1 14 0v1M7 8a3.5 3.5 0 0 0 0 7m-5 8v-1q0-4 5-4M25 8a3.5 3.5 0 0 1 0 7m5 8v-1q0-4-5-4"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">二</b></span><h3>Teams</h3><p>Register 2–4 members in one domain. Have a college ID PDF ready for each participant.</p></div>
- <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M4 10V5h5M23 5h5v5M28 22v5h-5M9 27H4v-5M9 10h5v5H9zM18 10h5v5h-5zM9 19h5v4H9zM18 19h2v2h3v2m-5 0h.5"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">三</b></span><h3>On site</h3><p>Each team member will scan their QR pass at check-in and again for each meal.</p></div>
+ <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M18 10a4 4 0 1 1-8 0 4 4 0 1 1 8 0M5 25v-1a9 8 0 0 1 14-6M25 15l1.6 3.7 4 .4-3 2.6.9 4-3.5-2-3.5 2 .9-4-3-2.6 4-.4Z"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">一</b></span><h3>Team lead</h3><p>Choose one person to register your team and receive your submission reference.</p></div>
+ <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M19.5 11a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M9 25v-1a7 7 0 0 1 14 0v1M7 8a3.5 3.5 0 0 0 0 7m-5 8v-1q0-4 5-4M25 8a3.5 3.5 0 0 1 0 7m5 8v-1q0-4-5-4"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">二</b></span><h3>Teams</h3><p>Register 2–4 members in one domain. Have each member’s email, phone and college name ready.</p></div>
+ <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M4 10V5h5M23 5h5v5M28 22v5h-5M9 27H4v-5M9 10h5v5H9zM18 10h5v5h-5zM9 19h5v4H9zM18 19h2v2h3v2m-5 0h.5"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">三</b></span><h3>On site</h3><p>Check in together. The organisers will share event-day instructions before arrival.</p></div>
  <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M23 5H8a4 4 0 0 0-4 4v14a3 3 0 0 0 3 3h17a4 4 0 0 0 4-4v-2H11v2q0 4-4 4M23 20V9a4 4 0 1 1 8 0h-8M10 10h7M10 15h8"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">四</b></span><h3>Round 1</h3><p>Get the brief on campus. The PPT upload opens after Round 1.</p></div>
  <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M4 6h24v3H4zM6 9v13h20V9M16 22v6m-5 0h10M10 17l4-4 4 3 4-5"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">五</b></span><h3>Presentation</h3><p>Show your working prototype and explain the choices behind it.</p></div>
  <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M16 5v22M10 27h12M5 9l11-2 11 2M7 9l-5 10h10L7 9M2 19q5 6 10 0M25 9l-5 10h10L25 9M20 19q5 6 10 0"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">六</b></span><h3>Judging</h3><p>We’ll publish the assessment criteria in the official rulebook.</p></div>
@@ -424,7 +480,7 @@
  <h2>Partner <em>with us.</em></h2>
  <p>Meet student developers at GAT. Help teams build with funding, learning opportunities or resources they can use on the day.</p>
  <a class="brush" href="#enquiry"><span>Partner with us <i class="spark"></i></span></a></div>
- <form id="enquiry" method="post" tabindex="-1">
+ <form id="enquiry" method="post" action="/api/partner" tabindex="-1">
  <label>Your name<input name="name" required autocomplete="name" maxlength="80"></label>
  <label>Organisation<input name="org" required autocomplete="organization" maxlength="100"></label>
  <label>Work email<input type="email" name="email" autocomplete="email" required maxlength="128"></label>
@@ -433,7 +489,7 @@
  <label class="full">Proposed contribution <small>(optional)</small><input name="offer" maxlength="150"></label>
  <label class="full">Message<textarea name="message" required rows="2" maxlength="600"></textarea></label>
  <div class="full"><button type="submit" class="brush"><span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#envelope"/></svg>Send enquiry</span><svg class="foil-star" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z" fill="currentColor" stroke="none"/></svg></button></div>
- <div id="draft" role="status" class="full">We’ll send your enquiry directly to the GENESIS team.</div>
+ <div class="full enquiry-note"><span id="draft" role="status">Your enquiry goes directly to the GENESIS organisers.</span> <a class="privacy-link" href="/privacy" target="_blank" rel="noopener">Privacy</a></div>
  </form>
  </div>
 </section>
@@ -442,11 +498,11 @@
  <div><div class="kicker"><span lang="ja" class="jp" aria-hidden="true">質問</span>FAQ</div><h2>Your <em>questions.</em></h2>
  <p>Still curious? <a class="under" href="#support">Ask the organisers</a></p></div>
  <div class="questions">
- <!-- live --><details><summary>How do I access the team dashboard?</summary><p>Your team lead submits a single <a href="/register">registration request</a>. Once approved, any member can sign in on the <a href="/desk">team dashboard</a> with Google or their email and password.</p></details><!-- /live --><!-- launch <details><summary>When can we register?</summary><p><a href="#registration">Registration opens soon.</a> One team lead will register all 2–4 members.</p></details> -->
+ <!-- live --><details><summary>How do I check my registration?</summary><p>Sign in to <a href="/register">registration</a> with the lead’s Google account to resume the payment step or check your registration status. The team dashboard is coming soon.</p></details><!-- /live --><!-- launch <details><summary>When can we register?</summary><p><a href="#registration">Registration opens soon.</a> One team lead will register all 2–4 members.</p></details> -->
  <details><summary>When and where is GENESIS?</summary><p><span data-date>13–14 March 2027</span> at <a href="https://maps.app.goo.gl/ZxiKZDX2ZfqTRvaz6" target="_blank" rel="noopener">Global Academy of Technology, Bengaluru</a>. <span data-time>Start time to be announced</span>.</p></details>
  <details><summary>Which domains can we choose?</summary><p>Software Development, AI &amp; ML or Cybersecurity. <a href="#domains">Explore the domains</a>.</p></details>
  <details><summary>When will we get our problem statement?</summary><p>The organisers will share your assigned challenge on campus when the hackathon starts.</p></details>
- <details><summary>What do we need for check-in and meals?</summary><p>Each team member needs their own QR pass from the registration page. Show it at check-in and again for lunch, snacks, dinner and breakfast.</p></details>
+ <details><summary>What do we need for check-in and meals?</summary><p>The organising team will share the arrangements with registered leads before the event.</p></details>
  <details><summary>How do we submit our presentation?</summary><p>After Round 1, the organisers will share submission instructions. Prepare a PPT or PPTX of 15 MB or less.</p></details>
  </div></div>
 </section>
@@ -454,16 +510,16 @@
  <!-- live --><div class="wrap split">
   <div><div class="kicker"><span lang="ja" class="jp" aria-hidden="true">登録</span>Team registration</div><h2>Register your<br><em>team.</em></h2>
    <p class="registration-count" data-cap>LIMITED spots</p>
-   <p>Register 2–4 students together. The entry fee is ₹1,000 per team.</p>
-   <div class="actions"><a class="under" href="https://www.instagram.com/genesis.cml/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#instagram"/></svg>genesis.cml</a><a class="under" href="#contact">Contact us</a></div>
+   <p>Register 2–4 students together. The fee is ₹1,000 per team. Payment is simulated for now. Do not send money.</p>
+   <div class="actions"><a class="under" href="https://www.instagram.com/genesis.cml/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#instagram"/></svg>genesis.cml</a><a class="under" href="#support">Contact us</a></div>
   </div>
   <div class="signup">
    <form id="application" action="/register" method="get">
-    <h3 class="full">Before you begin</h3>
-    <p class="full">Gather everyone’s name (as on College ID), email, phone number and college name. You’ll see the bank details after filling in your team.</p>
+    <input type="hidden" name="new" value="1"><h3 class="full">Before you begin</h3>
+    <p class="full">Choose a domain and sign in with the lead’s Google account. Have a sample image ready for the demo payment step.</p>
     <label class="full">Domain<select name="domain"><option value="">Choose a domain</option><option>Software Development</option><option>AI &amp; ML</option><option>Cybersecurity</option></select></label>
     <div class="full"><button id="apply" class="brush" type="submit"><span><svg aria-hidden="true"><use href="#ticket"/></svg>Open registration</span><svg class="foil-star" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z" fill="currentColor" stroke="none"/></svg></button></div>
-    <a href="/desk" class="under full">Open team dashboard</a>
+    <a href="/desk" class="under full">Team dashboard · Coming soon</a>
    </form>
   </div>
  </div>
@@ -485,7 +541,7 @@
   <button type="button" class="sky-launch" aria-label="Launch a firework over the campus"></button>
   <div class="arrival-message"><div class="arrival-mark" aria-hidden="true"><svg><use href="#train"/></svg></div>
   <h2 id="arrival-title">Arriving soon</h2>
-  <p><span data-date>13–14 March 2027</span><span>GAT, Bengaluru</span></p></div>
+  <p>GAT, Bengaluru</p></div>
  </div>
  <footer class="harbour">
  <div class="foot-cols">
@@ -515,7 +571,7 @@
    </div>
   </div>
  </div>
- <div class="foot-end"><span>© 2027 GENESIS</span><a href="#home">Back to the station <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+ <div class="foot-end"><span>© 2027 GENESIS &nbsp; · &nbsp; <a href="/privacy">Privacy</a></span><a href="#home">Back to the station <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
  </footer>
  </div>
 </section>
@@ -524,4 +580,4 @@
 </div>
 
 <div id="pointer" aria-hidden="true"><i></i></div>
-<script src="/traveller.js?v=15" defer></script><script src="/glazing.js?v=15" defer></script><script src="/railway.js?v=23" defer></script><script src="/weather.js?v=22" defer></script><script src="/lake-air.js?v=2" defer></script><script src="/cinema.js?v=17" defer></script><script src="/scenes.js?v=22" defer></script><script src="/coast.js?v=34" defer></script><!-- live --><script src="/directory.js?v=14" defer></script><script src="/crew.js?v=36" defer></script><!-- /live --><script src="/station.js?v=19" defer></script></body></html>
+<script src="/traveller.js?v=15" defer></script><script src="/glazing.js?v=15" defer></script><script src="/railway.js?v=23" defer></script><script src="/weather.js?v=22" defer></script><script src="/lake-air.js?v=3" defer></script><script src="/waterside.js?v=2" defer></script><script src="/cinema.js?v=17" defer></script><script src="/scenes.js?v=23" defer></script><script src="/coast.js?v=35" defer></script><!-- live --><script src="/directory.js?v=14" defer></script><script src="/crew.js?v=37" defer></script><!-- /live --><script src="/station.js?v=20" defer></script></body></html>

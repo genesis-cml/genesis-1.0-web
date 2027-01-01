@@ -378,7 +378,7 @@ html[data-theme] body main #home #rail-clock span+span:before{
 /* On phones the ticket is a separate beat between the ink and the noren.
    No cloth is visible, focusable, or touchable through the ticket. */
 @media(max-width:680px),(max-aspect-ratio:4/5){
- #transfer:not([hidden]){z-index:1;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+ #transfer:not([hidden]){z-index:1}
  #domains[data-await-ticket]{visibility:hidden}
  #domains #noren{
   opacity:var(--curtain-entry,1);

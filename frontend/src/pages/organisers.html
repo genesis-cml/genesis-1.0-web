@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Organiser inbox · GENESIS 1.0</title>
+<link rel="icon" href="/mark.webp">
+<link rel="stylesheet" href="/organisers.css">
+<script src="/organisers.js" defer></script>
+</head>
+<body>
+<header><div class="wrap"><img src="/mark.webp" width="112" height="74" alt="GENESIS 1.0">
+ <div class="account"><span id="actor"></span><a id="logout" href="/auth/logout?return_to=/organisers" hidden>Sign out</a></div></div>
+</header>
+<main class="wrap">
+ <p class="kicker">GENESIS 1.0 &nbsp; / &nbsp; Organisers</p>
+ <h1>Event <em>inbox.</em></h1>
+ <div id="access" class="panel">
+  <p id="access-status" role="status">Checking your access…</p>
+  <a class="cta" id="signin" href="/auth/google?callbackUrl=/organisers" hidden>Continue with Google</a>
+  <button id="retry" hidden>Try again</button>
+ </div>
+ <section id="inbox" hidden>
+  <div class="stats">
+   <button id="registrations" aria-pressed="true"><span>Registrations</span><strong id="team-total"></strong></button>
+   <button id="partners" aria-pressed="false"><span>Partner enquiries</span><strong id="partner-total"></strong></button>
+   <button id="staff" aria-pressed="false"><span>Manage access</span><strong aria-hidden="true">+</strong></button>
+  </div>
+  <div class="tools"><div><h2 id="heading">Team registrations</h2><p id="summary"></p></div><div class="commands"><button id="export">Export to Excel</button><button id="refresh">↻ &nbsp; Refresh</button></div></div>
+  <form id="grant" class="panel" hidden>
+   <label>Google account email<input type="email" name="email" placeholder="name@gmail.com" maxlength="254" required></label>
+   <label>Access<select name="role"><option value="registration">Registration only</option><option value="partners">Partners only</option><option value="technical">Technical · Full access</option></select></label>
+   <button>Save access</button>
+  </form>
+  <p id="feedback" role="status"></p>
+  <div id="rows"></div>
+  <div class="tools" id="pager"><button id="prev">← Previous</button><span id="page"></span><button id="next">Next →</button></div>
+  <p class="foot">Private event records · Bengaluru time (IST). Download sample screenshots only on a trusted device.</p>
+ </section>
+</main>
+</body></html>

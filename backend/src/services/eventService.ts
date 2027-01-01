@@ -190,7 +190,7 @@ async function validateUpload(file:File,ppt:boolean) {
   if(sig(head,[255,216,255]))return 'image/jpeg';
   if(sig(head,[137,80,78,71,13,10,26,10]))return 'image/png';
   if(sig(head,[82,73,70,70])&&sig(head,[87,69,66,80],8))return 'image/webp';
-  fail('Use a JPEG, PNG or WebP portrait.');
+  fail('Choose a valid image. Only sample JPG or PNG files are accepted for demo payments.');
  }
  if(/\.ppt$/i.test(file.name)&&sig(head,[208,207,17,224,161,177,26,225]))return 'application/vnd.ms-powerpoint';
  if(/\.pptx$/i.test(file.name)&&sig(head,[80,75,3,4])){
@@ -243,6 +243,9 @@ export async function accessFor(db:Database,user:User,owner?:string) {
  const admin=isOwner||assigned?.permission==='organiser';
  return {admin,isOwner,scanner:admin||assigned?.permission==='scanner',authenticated:!!user};
 }
+// Historical event operations remain in source for later releases. The v1 router
+// deliberately imports only the validation, encryption and identity helpers below.
+export { applicationVault, valid, fail, teamFields, token, hash, cap, json, validateUpload };
 export async function serve(req:Request,env:EventEnv,user:User,owner?:string) {
  try{
   const db=env.DB!,store=env.BUCKET!;

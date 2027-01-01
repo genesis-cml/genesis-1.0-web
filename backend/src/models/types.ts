@@ -32,6 +32,7 @@ export interface EventEnv {
   DB?: Database;
   BUCKET?: Bucket;
   GENESIS_OWNER?: string;
+  GENESIS_MAIL_MODE?: string;
   RESEND_API_KEY?: string;
   GENESIS_FROM?: string;
   GENESIS_ORIGIN?: string;
@@ -39,6 +40,7 @@ export interface EventEnv {
 }
 
 export type AuthUser = {
+  displayName?: string;
   email: string;
   userId: string;
 } | null;

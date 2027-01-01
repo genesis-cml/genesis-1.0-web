@@ -69,6 +69,29 @@ const TrainRide=(()=>{
   }
   return dark?nightGrass:grass;
  }
+ // A soft miniature from the existing window art, independent of screen
+ // resolution. The two resampling passes happen on image load, never on
+ // scroll. The opaque paper gradient alone also works if the art fails.
+ const mist=document.querySelector('#transfer .ticket-mist');
+ function prepareWindow(){
+  if(!ready(valley))return;
+  const out=mist?.getContext('2d'),small=surface(48,27);
+  if(out&&small){
+   out.imageSmoothingQuality='high';
+   out.drawImage(valley,0,0,mist.width,mist.height);
+   small.imageSmoothingQuality='high';
+   small.drawImage(mist,0,0,48,27);
+   out.drawImage(small.canvas,0,0,mist.width,mist.height);
+  }
+  // Prepare the stitched window and reeds before the cabin is revealed.
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
+   const warm=()=>{if(prepare())rushes(night())};
+   if(window.requestIdleCallback)window.requestIdleCallback(warm,{timeout:1800});
+   else setTimeout(warm,450);
+  }
+ }
+ valley.addEventListener('load',prepareWindow);
+ if(ready(valley))prepareWindow();
  function flock(c,t,dark){
   const centre=1150-loop(160+t*54,1460);
   if(centre< -155||centre>1100)return;
@@ -352,5 +375,9 @@ const TrainRide=(()=>{
   elapsed+=dt;travel=loop(travel+dt*(onBoard?19:9),1080);
   if(onBoard)board(elapsed);
  }
- return {position,paint,windowView};
+ // Only the rider's lake is a still. Its crop changes on a breakpoint.
+ function stillKey(){
+  return ready(lake)?lake.currentSrc+(mobile.matches?':compact':':wide'):'';
+ }
+ return {position,paint,windowView,stillKey};
 })();

@@ -1,12 +1,12 @@
-import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { AuthUser, Database } from '../models/types.js';
 
 const SESSION_COOKIE = 'genesis_session';
 const STATE_COOKIE = 'genesis_oauth_state';
-const PENDING_COOKIE = 'genesis_pending_signup';
-const SESSION_TTL_SEC = 60 * 60 * 24 * 7; // 7 days
+
+const SESSION_TTL_SEC = 60 * 60 * 8; // 8 hours
 
 export interface GoogleAuthConfig {
   secret?: string;
@@ -33,7 +33,7 @@ function decodeToken<T>(token: string | undefined, secret: string): T | null {
   const body = token.slice(0, dot);
   const sig = token.slice(dot + 1);
   const expected = sign(body, secret);
-  if (sig.length !== expected.length) return null;
+  if (!/^[a-zA-Z0-9_-]+$/.test(sig) || sig.length !== expected.length) return null;
   if (!timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
   try {
     return JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as T;
@@ -48,7 +48,7 @@ export function isGoogleAuthConfigured(cfg: GoogleAuthConfig): boolean {
 
 function cookieSecret(cfg: GoogleAuthConfig): string | null {
   if (cfg.secret) return cfg.secret;
-  if (process.env.NODE_ENV !== 'production') return 'genesis-local-dev-secret';
+
   return null;
 }
 
@@ -56,57 +56,19 @@ export function resolveUser(c: Context, cfg: GoogleAuthConfig): AuthUser {
   const secret = cookieSecret(cfg);
   if (secret) {
     const raw = getCookie(c, SESSION_COOKIE);
-    const session = decodeToken<{ userId: string; email: string; exp: number }>(raw, secret);
+    const session = decodeToken<{ userId: string; email: string; displayName?: string; exp: number }>(raw, secret);
     if (session && session.exp > Date.now() && session.userId && session.email) {
-      return { userId: session.userId, email: session.email };
+      return { userId: session.userId, email: session.email, displayName: session.displayName };
     }
   }
   return null;
 }
 
-export function hashPassword(password: string): string {
-  const salt = randomBytes(16).toString('hex');
-  const hash = scryptSync(password, salt, 64).toString('hex');
-  return `${salt}:${hash}`;
-}
-
-export function verifyPassword(password: string, stored: string): boolean {
-  const [salt, hash] = stored.split(':');
-  if (!salt || !hash) return false;
-  const derived = scryptSync(password, salt, 64);
-  const expected = Buffer.from(hash, 'hex');
-  return derived.length === expected.length && timingSafeEqual(derived, expected);
-}
-
-export function setPendingSignupCookie(
-  c: Context,
-  cfg: GoogleAuthConfig,
-  email: string,
-  passwordHash: string,
-  mode: 'signup' | 'reset',
-  returnTo: string
-) {
-  const secret = cookieSecret(cfg);
-  if (!secret) throw new Error('AUTH_SECRET is required');
-  setCookie(
-    c,
-    PENDING_COOKIE,
-    encodeToken({ email: email.trim().toLowerCase(), passwordHash, mode, returnTo, exp: Date.now() + 600_000 }, secret),
-    {
-      httpOnly: true,
-      sameSite: 'Lax',
-      secure: cfg.origin.startsWith('https://'),
-      path: '/',
-      maxAge: 600,
-    }
-  );
-}
-
-export function setSessionCookie(c: Context, cfg: GoogleAuthConfig, userId: string, email: string) {
+export function setSessionCookie(c: Context, cfg: GoogleAuthConfig, userId: string, email: string, displayName?: string) {
   const secret = cookieSecret(cfg);
   if (!secret) throw new Error('AUTH_SECRET is required');
   const sessionToken = encodeToken(
-    { userId, email: email.trim().toLowerCase(), exp: Date.now() + SESSION_TTL_SEC * 1000 },
+    { userId, displayName, email: email.trim().toLowerCase(), exp: Date.now() + SESSION_TTL_SEC * 1000 },
     secret
   );
   setCookie(c, SESSION_COOKIE, sessionToken, {
@@ -119,8 +81,7 @@ export function setSessionCookie(c: Context, cfg: GoogleAuthConfig, userId: stri
 }
 
 export function safeReturnPath(value: string | undefined): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/register';
-  return value;
+  return value === '/organisers' || value === '/' ? value : '/register';
 }
 
 export async function handleGoogleSignIn(c: Context, cfg: GoogleAuthConfig) {
@@ -187,52 +148,23 @@ export async function handleGoogleCallback(c: Context, cfg: GoogleAuthConfig, db
     headers: { Authorization: `Bearer ${tokens.access_token}` },
   });
   if (!userRes.ok) return c.text('Failed to load Google profile.', 502);
-  const profile = (await userRes.json()) as { sub?: string; email?: string; email_verified?: boolean };
+  const profile = (await userRes.json()) as { sub?: string; name?: string; given_name?: string; family_name?: string; email?: string; email_verified?: boolean };
   if (!profile.sub || !profile.email || profile.email_verified !== true) {
     return c.text('Verified Google email required.', 403);
   }
 
   const email = profile.email.trim().toLowerCase();
   const userId = `google:${profile.sub}`;
-  const secret = cookieSecret(cfg);
-  const pending = secret
-    ? decodeToken<{ email: string; passwordHash: string; mode: 'signup' | 'reset'; returnTo: string; exp: number }>(
-        getCookie(c, PENDING_COOKIE),
-        secret
-      )
-    : null;
-  deleteCookie(c, PENDING_COOKIE, { path: '/' });
-
-  if (pending && pending.exp > Date.now()) {
-    if (pending.email !== email) {
-      const target = new URL(safeReturnPath(pending.returnTo), cfg.origin);
-      target.searchParams.set('auth_error', `You entered ${pending.email}, but verified with ${email}. Use the same Google account.`);
-      return c.redirect(target.pathname + target.search);
-    }
-    if (db) {
-      const now = Date.now();
-      await db
-        .prepare(
-          'INSERT INTO user_accounts(email,user_id,password_hash,google_verified,created,updated) VALUES(?,?,?,1,?,?) ON CONFLICT(email) DO UPDATE SET user_id=excluded.user_id,password_hash=excluded.password_hash,google_verified=1,updated=excluded.updated'
-        )
-        .bind(email, userId, pending.passwordHash, now, now)
-        .run();
-    }
-    setSessionCookie(c, cfg, userId, email);
-    return c.redirect(safeReturnPath(pending.returnTo));
-  }
-
   if (db) {
     const now = Date.now();
     await db
-      .prepare(
-        'INSERT INTO user_accounts(email,user_id,google_verified,created,updated) VALUES(?,?,1,?,?) ON CONFLICT(email) DO UPDATE SET user_id=excluded.user_id,google_verified=1,updated=excluded.updated'
-      )
+      .prepare('INSERT INTO user_accounts(email,user_id,google_verified,created,updated) VALUES(?,?,1,?,?) ON CONFLICT(email) DO UPDATE SET user_id=excluded.user_id,google_verified=1,updated=excluded.updated')
       .bind(email, userId, now, now)
       .run();
   }
-  setSessionCookie(c, cfg, userId, email);
-
+  const cleanName = (value: unknown) => typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
+  const name = cleanName(profile.name) || [cleanName(profile.given_name), cleanName(profile.family_name)].filter(Boolean).join(' ');
+  setSessionCookie(c, cfg, userId, email, name.length <= 80 ? name : undefined);
   return c.redirect(safeReturnPath(statePayload.returnTo));
 }
 

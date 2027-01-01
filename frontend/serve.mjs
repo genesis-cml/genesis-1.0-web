@@ -6,8 +6,9 @@ import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 
 const types = {
+  '.xml':'application/xml; charset=utf-8',
   '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.txt': 'text/plain',
-  '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff': 'font/woff',
+  '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff': 'font/woff', '.webmanifest': 'application/manifest+json',
 };
 const port = Number(process.env.PORT || 4173);
 const backend = process.env.BACKEND_URL || 'http://127.0.0.1:8787';
@@ -51,6 +52,7 @@ createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': types[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
     res.end(req.method === 'HEAD' ? undefined : data);
   } catch {
-    res.writeHead(404).end('Page not found');
+    const page=await readFile(new URL('./dist/404.html',import.meta.url)).catch(()=>null);
+    res.writeHead(404,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}).end(req.method==='HEAD'?undefined:page||'Page not found');
   }
 }).listen(port, '127.0.0.1', () => console.log('Frontend at http://127.0.0.1:' + port + ' (API proxy -> ' + backend + ')'));

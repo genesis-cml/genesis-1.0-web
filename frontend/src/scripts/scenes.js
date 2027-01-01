@@ -63,6 +63,8 @@
  loadLane();
  new MutationObserver(loadLane).observe(root,{attributeFilter:['data-theme']});
  let scene=null,foot=0,stride=0;
+ const softEdge=CSS.supports('mask-image','linear-gradient(black,transparent)');
+ const gardenLight=document.querySelector('.garden-light');
  const ease=t=>clamp(t)**2*(3-2*clamp(t));
  function place(spot,amount,progress,still){
   spot.amount=amount;spot.travel=clamp(progress);
@@ -81,12 +83,25 @@
    const progress=(start,end)=>(y-stops[start]+h*.66)/(stops[end]-stops[start]+h*.35);
    place(spots[0],prizes,progress(3,4),still);
    place(spots[1],festival===1?0:street,progress(4,6),still);
-   const cabin=dissolve(7,.66,.29)*(1-dissolve(8,.72,.2));
-   place(spots[2],festival*(1-rail)*(1-cabin),progress(6,10),still);
-   // Only flatten a fully open window. The rest of the journey keeps
-   // the real layers so either direction can blend out of the cabin.
-   const seated=compact.matches&&cabin===1&&root.dataset.stop==='crew';
-   if(root.hasAttribute('data-cabin')!==seated)root.toggleAttribute('data-cabin',seated);
+   // The same stretch of water stays under both parasol scenes. One
+   // scroll fraction drives the art and the reading light in both directions.
+   const garden=dissolve(7,.81,.13)*(1-dissolve(8,.89,.14));
+   if(this.garden!==garden){
+    this.garden=garden;
+    gardenLight.style.opacity=garden;
+    // Keep a single focal point as the parasol opens onto the far bank.
+    // The feather follows scroll position exactly, including in reverse.
+    if(softEdge){
+     const edge=(100-164*garden).toFixed(3)+'%';
+     spots[2].element.style.maskImage=garden>0&&garden<1?
+       'linear-gradient(108deg,black '+edge+',transparent calc('+edge+' + 64%))':'';
+    }
+    root.toggleAttribute('data-garden',garden>0);
+   }
+   const shore=y<stops[7]?'jury':'partners';
+   if(root.dataset.bank!==shore)root.dataset.bank=shore;
+   const parasol=softEdge?Number(garden<1):1-garden;
+   place(spots[2],festival*(1-rail)*parasol,progress(6,10),still);
    // The two skies meet at a moving, feathered edge. As the clock tower
    // reaches the header the mask clears, leaving a fully opaque campus.
    const distance=stops[11]-y;
@@ -100,7 +115,7 @@
    if(uncovered)document.dispatchEvent(new Event('viewuncovered'));
    // On phones a swipe can settle partway between scenes. Keep the
    // crossfade, but retire the festival canvas while browsing the crew.
-   const readingCrew=compact.matches&&root.dataset.stop==='crew';
+   const readingCrew=compact.matches&&garden>.88;
    // Do not take the live walker off its layer until the parasol
    // completely covers it. Swapping canvases mid-dissolve causes a jump.
    const walking=spots[1].amount>.1&&festival<1;

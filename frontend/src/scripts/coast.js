@@ -4,7 +4,7 @@
  const prizeScene=document.querySelector('#prize-vista');
  const compact=matchMedia('(max-width:680px), (max-aspect-ratio:4/5)');
  const cabin=new Set(['rider','table']);
- let canvasView,paintLayer;
+ let canvasView,paintLayer,lastStill='';
  const tau=Math.PI*2,sin=Math.sin,cos=Math.cos;
  let seed=785,random=()=>((seed=(seed*16807)%2147483647)/2147483647);
  const points=Array.from({length:160},()=>[random(),random(),random(),random()]);
@@ -124,8 +124,8 @@
    const dt=Math.min((ms-prev)/1000,.07);t+=dt;prev=ms;
    const view=views.findLast(v=>v.id!=='world'&&Number(v.style.opacity||0)>.47)||views[0];
    
-   // The crew window uses compositor layers. Sleep until a different
-   // view crosses the same opacity threshold used to select the painting.
+   // The host panel or the opaque pass can fully cover this canvas.
+   // Scenery.seek emits viewuncovered on either exit, including reverse scroll.
    if(window.Scenery?.parked&&!preparing){raf=0;return}
    if(view.id==='midnight'||window.Scenery?.opaque){
     if(paintLayer&&!paintLayer.canvas.hidden)paintLayer.canvas.hidden=true;
@@ -144,6 +144,7 @@
    // pixels on phones while leaving the static base art at full resolution.
    const width=compact.matches?1254:1672;
    if(el.width!==width){
+    lastStill='';
     el.width=width;el.height=compact.matches?706:941;
     paintLayer.imageSmoothingQuality=compact.matches?'low':'high';
     paintLayer.setTransform(el.width/490,0,0,el.height/276,0,0);
@@ -153,6 +154,11 @@
    const hidden=Number(prizeScene.style.opacity)===1;
    if(c.canvas.hidden!==hidden)c.canvas.hidden=hidden;
    if(c.canvas.hidden){weather.hide();raf=requestAnimationFrame(frame);return}
+   // The paper under the About painting is a still once the lake loads.
+   // Retain its pixels while the ink, doors and camera move independently.
+   const still=view.id==='rider'?TrainRide.stillKey():'';
+   if(still&&still===lastStill){raf=requestAnimationFrame(frame);return}
+   lastStill=still;
    c.clearRect(0,0,490,276);c.save();
    if(view.id==='arrival')bridge(c,t,view.querySelector('img'),document.documentElement.dataset.theme==='light',dt);
    else if(cabin.has(view.id))TrainRide.windowView(c,view.id);

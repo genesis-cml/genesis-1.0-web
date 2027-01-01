@@ -73,3 +73,48 @@
  document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});
  addEventListener('pagehide',release);fine.addEventListener('change',release);
 })();
+
+// A direct return skips the intro, but still needs the first complete frame.
+// Run after the clock, theme and scene scripts have initialized.
+(()=>{
+ const root=document.documentElement;
+ if(!root.dataset.homeArrival)return;
+ const cover=document.getElementById('event-handoff');
+ const platform=document.getElementById('platform');
+ const still=root.classList.contains('paused')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const decode=src=>{
+  const img=new Image();
+  img.src=src;
+  return img.decode?.();
+ };
+ let timer,release;
+ const train=still?document.getElementById('train-stock').decode?.():new Promise(resolve=>{
+  release=resolve;
+  if(platform.classList.contains('arriving'))resolve();
+  else document.addEventListener('platformpainted',release,{once:true});
+ });
+ function finish(){
+  clearTimeout(timer);
+  clearTimeout(window.homeRevealFallback);
+  if(release)document.removeEventListener('platformpainted',release);
+  removeEventListener('pagehide',finish);
+  delete root.dataset.homeArrival;
+ }
+ function show(){
+  if(!root.dataset.homeArrival||cover.classList.contains('leaving'))return;
+  if(still){finish();return}
+  clearTimeout(timer);
+  cover.addEventListener('transitionend',finish,{once:true});
+  cover.classList.add('leaving');
+  timer=setTimeout(finish,270);
+ }
+ addEventListener('pagehide',finish,{once:true});
+ // A missing image or an offscreen canvas must not block navigation.
+ timer=setTimeout(show,1350);
+ Promise.allSettled([
+  train,decode('/sweep.svg'),decode('/passenger.webp'),decode('/fude.svg'),
+  decode(root.dataset.theme==='light'?'/mark-day.webp':'/mark.webp'),
+  decode(root.dataset.theme==='light'?'/ink-day.svg':'/ink.svg'),
+  ...['700 1em DM','1em DM','700 1em Title'].map(font=>document.fonts.load(font))
+ ]).then(()=>requestAnimationFrame(show));
+})();

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256">
+ <defs>
+  <linearGradient id="metal" x2="0" y2="1">
+   <stop stop-color="#fff"/><stop offset=".48" stop-color="#b8b4c7"/>
+   <stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#ded9e8"/>
+  </linearGradient>
+  <linearGradient id="slash" x2="0" y2="1">
+   <stop stop-color="#cc93ff"/><stop offset="1" stop-color="#6824ee"/>
+  </linearGradient>
+  <g id="bracket">
+   <path fill="url(#metal)" d="M31 128 88 68h24l-55 60 38 40H69Z"/>
+   <path fill="#9c6adf" d="M103 68h9l-55 60 38 40h-9l-38-40Z"/>
+  </g>
+ </defs>
+ <rect width="256" height="256" rx="54" fill="#17101f"/>
+ <use href="#bracket"/>
+ <use href="#bracket" transform="rotate(180 128 128)"/>
+ <path fill="url(#slash)" d="M150 55h27l-71 146H79Z"/>
+</svg>

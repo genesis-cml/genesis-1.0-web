@@ -59,7 +59,7 @@ h1{margin:7px 0;font-size:clamp(26px,2.2vw,32px)}
  h1{margin:0;font-size:24px}
  .charge{order:1;padding:4px 0 16px;border:0;justify-content:start;gap:18px;font-size:13px}
  .charge b{font-size:14px}
- #steps{order:2;margin:0;grid-template-columns:repeat(3,1fr);gap:4px}
+ #steps{order:2;margin:0;grid-template-columns:repeat(4,1fr);gap:4px}
  #steps li{font-size:12px;gap:4px;display:block;text-align:center;border-top:3px solid var(--line);padding-top:7px}
  #steps li[aria-current],#steps li.past{border-color:var(--lilac)}
  #steps li span,#steps li:after{display:none}
@@ -94,16 +94,66 @@ h1{margin:7px 0;font-size:clamp(26px,2.2vw,32px)}
 #desk .person{border-top:0;padding:0}
 #desk .pair+label:has(+.same){margin-bottom:0}
 #desk .same{min-height:28px;margin-top:-10px;font-size:13px}
-#desk [hidden]{display:none !important}
-#desk .auth-box{display:grid;gap:16px}
-#desk .auth-divider{display:flex;align-items:center;gap:12px;color:var(--soft);font-size:13px;margin:4px 0}
-#desk .auth-divider:before,#desk .auth-divider:after{content:"";flex:1;height:1px;background:var(--line)}
-#desk #pw-login{display:grid;gap:14px}
-#desk .pw-field{position:relative;display:flex;align-items:center}
-#desk .pw-field input{width:100%;padding-right:46px}
-#desk .pw-toggle{position:absolute;right:6px;background:transparent;border:0;color:var(--soft);min-width:34px;min-height:34px;display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:none}
-#desk .pw-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#desk .pw-toggle:hover{color:var(--light)}
-#desk #pw-login .auth-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-#desk #pw-login [type=submit]{justify-self:start}
-@media(max-width:540px){#desk form+p{text-align:center;font-size:13px}#desk form+p a{display:block}#desk #pw-login .auth-actions{flex-direction:column;align-items:stretch}#desk #pw-login [type=submit],#desk .auth-box .button{width:100%;justify-content:center}}
+@media(max-width:540px){#desk form+p{text-align:center;font-size:13px}#desk form+p a{display:block}}
+
+#desk .history{margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
+#desk .actions{flex-wrap:wrap}
+#desk .actions [type=submit]{margin-left:auto}
+#desk :is(label,input,select,form,.stack,.pair,.file){min-width:0;max-width:100%}
+@media(max-width:460px){
+ header.entry-bar .wordmark{width:90px}
+ header.entry-bar nav{gap:8px}
+ header.entry-bar nav a{font-size:13px}
+}
+@media(max-width:370px){
+ header.entry-bar .wordmark{width:74px}
+ header.entry-bar nav{gap:6px}
+ header.entry-bar nav a{font-size:12px}
+}
+#booking #desk .bank-heading{font:700 15px DM,sans-serif;color:var(--light);margin:22px 0 10px}
+#desk .file input::file-selector-button{padding:10px 15px;border:0;border-radius:8px;color:var(--on-accent);background:var(--accent);font:bold 14px DM;cursor:pointer;margin-right:12px}
+#booking #desk .file small,#booking #desk label small{font-size:13px;line-height:1.55;color:var(--soft)}
+#booking #desk .callout{line-height:1.6;overflow-wrap:anywhere}
+#booking #desk .intro p,#booking #desk dd{overflow-wrap:anywhere}
+#booking #desk .button{display:inline-flex;align-items:center;justify-content:center}
+#steps{grid-template-columns:1fr}
+header a[hidden]{display:none!important}
+@media(max-width:820px){
+ #booking #steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #booking #steps li{width:auto;min-width:0}
+ .entry-bar nav{flex-wrap:wrap;justify-content:end;gap:10px}
+}
+
+/* Center the signed-out view only. */
+#booking #desk:has(> .google-signin){
+ display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+ padding-block:clamp(34px,5vh,58px)
+}
+#desk:has(> .google-signin) .intro{margin:0 0 26px;max-width:36ch;text-wrap:balance}
+#desk:has(> .google-signin) .intro h2{margin:10px 0}
+#booking #desk .google-signin{
+ display:inline-flex;align-items:center;justify-content:center;gap:12px;
+ width:min(100%,288px);min-height:50px;padding:10px 12px;box-sizing:border-box;
+ background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:28px;
+ font:600 15px/1.4 DM,Arial,sans-serif;text-decoration:none;
+ box-shadow:0 3px 10px #100b211a;transition:background-color .18s,box-shadow .18s
+}
+#desk .google-signin svg{flex:none;width:20px;height:20px}
+#booking #desk .google-signin:hover{background:#f2f6fe;box-shadow:0 4px 16px #100b2133}
+#booking #desk .google-signin:focus-visible{outline:3px solid var(--lilac);outline-offset:4px}
+#booking #desk .signin-note{max-width:38ch;margin:30px 0 10px;color:var(--soft);font-size:14px;line-height:1.65;text-wrap:balance}
+#desk .signin-note strong{color:var(--lilac)}
+#booking #desk .signin-privacy{color:var(--soft);text-decoration:underline;text-underline-offset:4px;font-size:13px;padding:6px}
+
+#booking #desk:has(> .registration-success){display:grid;place-items:center}
+#desk .registration-success{text-align:center;padding-block:24px;max-width:100%}
+#desk .registration-success .success-tick{
+ display:block;width:66px;height:66px;color:#168254;margin:0 auto 30px;
+ border-radius:50%;box-shadow:0 0 0 9px #32ba811a,0 0 0 17px #32ba810a
+}
+#booking #desk .registration-success h2{font-size:clamp(30px,3vw,42px);line-height:1.1;text-wrap:balance}
+#booking #desk .registration-success p{font-size:16px;line-height:1.65;color:var(--soft);max-width:39ch;margin:16px auto 28px;text-wrap:balance}
+@media(prefers-reduced-motion:no-preference){
+ .success-tick path{stroke-dasharray:48;animation:draw-success .46s ease-out both}
+ @keyframes draw-success{from{stroke-dashoffset:48}to{stroke-dashoffset:0}}
+}

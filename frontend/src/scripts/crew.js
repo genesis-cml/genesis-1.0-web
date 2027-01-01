@@ -12,7 +12,7 @@
  ticker.parentElement.onclick=toggle.onclick;
  function bulletins(notices){
   const messages=notices.map(n=>n.message);
-  const key=JSON.stringify(messages);if(key===story)return;story=key;
+  const key=JSON.stringify(messages);if(key===story)return;story=key;ticker.replaceChildren();
   band.hidden=!messages.length;if(!messages.length)return;
   const row=document.createElement('div');row.append(...messages.map(m=>items('span',m)));
   ticker.replaceChildren(row);
@@ -23,37 +23,16 @@
  }
  function capacity(open){el('#register-button').hidden=!open}
  const roll=el('#roll'),state=el('#roll-state'),groups=el('#groups'),roster=el('#roster'),grid=el('#all-profiles');
- let selected=new URLSearchParams(location.search).get('crew'),people='',story='',busy=false,seen=false;
+ let selected=new URLSearchParams(location.search).get('crew'),people='',story='',version=0;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const smallScreen=matchMedia('(max-width:680px), (max-aspect-ratio:4/5)');
  const picker=items('select','');picker.id='crew-picker';picker.hidden=true;picker.setAttribute('aria-label','Filter organisers');
  groups.after(picker);
  const filters=['All Crew','Faculty Committee','Technical and Dev','Media & Creative','Operations'];
- const faculty=[
-  {id:'faculty-hod',name:'Dr. Chandramma R',role:'Head of Department'},
-  {id:'faculty-convener',name:'Jagadeesh B N',role:'Faculty Convener'},
-  {id:'faculty-co-convener',name:'Jayashri Badiger',role:'Faculty Co-Convener'}
- ];
- // Preserve original IDs for printed QR links. Published staff portraits take precedence.
- const normal=name=>name.toLowerCase().replace(/^(?:dr|prof|mr|ms|mrs)\.?\s+/,'').replace(/[^a-z0-9]/g,'');
- function profiles(crew){
-  if(!crew.length)return [];
-  const directory=crew.map(person=>{
-   const member=faculty.find(p=>normal(p.name)===normal(person.name));
-   if(member)return {...person,role:member.role,category:filters[1]};
-   const category=({Faculty:filters[1],Technical:filters[2],'Media & creative':filters[3]})[person.category]||person.category;
-   const role=normal(person.name)==='ajaygowdah'&&/^president$/i.test(person.role)?'Convener':person.role;
-   return {...person,category:category==='No group'?'':category,role};
-  });
-  const missing=faculty.filter(p=>!directory.some(q=>normal(p.name)===normal(q.name))).map(p=>({...p,category:filters[1]}));
-  // Use the same order in the strip, the grid and filtered lists.
-  const priority=p=>{
-   if(p.category!==filters[1])return /^convener$/i.test(p.role)?faculty.length+1:faculty.length+2;
-   const index=faculty.findIndex(member=>normal(member.name)===normal(p.name));
-   return index<0?faculty.length:index;
-  };
-  return [...directory,...missing].sort((a,b)=>priority(a)-priority(b));
- }
+ const profiles=crew=>crew.map(person=>{
+  const category=({Faculty:filters[1],Technical:filters[2],'Media & creative':filters[3],'No group':''})[person.category]??person.category;
+  return {...person,category};
+ }).sort((a,b)=>Number(b.category===filters[1])-Number(a.category===filters[1]));
  // Faculty have a dedicated tab. Ungrouped and core student organisers
  // stay in All Crew even when they don't have a separate team filter.
  function membersFor(group,people){
@@ -87,7 +66,7 @@
   if(!p.category)type.classList.add('plain-stub');
   const face=items('div',initials(p.name));face.className='face';face.setAttribute('aria-hidden','true');
   if(p.photo){
-   const img=document.createElement('img');img.alt='';img.src='/api/portrait?id='+encodeURIComponent(p.photo);
+   const img=document.createElement('img');img.alt='';img.src=p.photo;
    img.loading='lazy';img.onerror=()=>img.remove();face.append(img);
   }
   const info=items('div','');info.className='identity';info.append(items('h3',p.name),items('p',p.role));
@@ -205,7 +184,7 @@
    roster.classList.remove('moving-strip','as-grid');roster.hidden=false;roster.scrollLeft=0;
    grid.hidden=false;grid.textContent=compact?'View list':'View as grid';grid.setAttribute('aria-pressed','false');
    state.textContent=cards.length+(cards.length===1?' organiser':' organisers');
-   window.CrewCircle(roll,cards,initials,id=>'/api/portrait?id='+encodeURIComponent(id));return;
+   window.CrewCircle(roll,cards,initials,src=>src);return;
   }
   const row=items('div','');row.className='crew-row';row.append(...cards.map(card));roll.replaceChildren(row);
   const canGlide=!reduce.matches&&typeof Animation==='function'&&typeof KeyframeEffect==='function';
@@ -272,6 +251,7 @@
  function renderCrew(crew){
   const key=JSON.stringify(crew);if(key===people)return;
   const first=!people;people=key;current=profiles(crew);
+  
   const target=current.find(p=>p.id===selected);
   if(!target)selected='';
   else category=target.category===filters[1]?filters[1]:filters[0];
@@ -299,28 +279,34 @@
  }
 
 
- async function load(){
-  if(busy||document.hidden)return;busy=true;
-  const start=Date.now();
-  try{
-   const response=await fetch('/api/desk',{method:'POST',cache:'no-store',headers:{'content-type':'application/json','x-genesis':'desk'},body:JSON.stringify({op:'home'}),signal:AbortSignal.timeout(12000)});
-   if(!response.ok)throw Error();
-   const payload=await response.json(),{crew,cap,left,notices,serverTime,schedule}=payload;
-   HomeClock.sync(schedule,serverTime-(start+Date.now())/2);
-   label('[data-cap]',left===0?'All '+cap+' spots filled':'LIMITED spots');
-   label('#rail-left',left>0?'LIMITED':'FULL');
-   label('#capacity-label',left>0?'spots':'spots filled');
-   capacity(left>0);
-   el('.rail-spots').classList.toggle('full',left<=0);
-   bulletins(notices);renderCrew(crew);seen=true;
-  }catch{
-   if(!seen){
-    label('[data-cap]','Event data unavailable');label('#rail-left','—');label('#capacity-label','Check again');
-    bulletins([{message:'Event updates are unavailable. Retrying…'}]);
-    state.textContent='Crew details unavailable. Retrying…';
-   }
-  }finally{busy=false}
- }
- load();setInterval(load,30000+Math.random()*6000);
- addEventListener('pageshow',e=>{if(e.persisted)load()});document.addEventListener('visibilitychange',load);
+ const faculty=[
+  {id:'faculty-hod',name:'Dr. Chandramma R',role:'Head of Department'},
+  {id:'faculty-convener',name:'Jagadeesh B N',role:'Faculty Convener'},
+  {id:'faculty-co-convener',name:'Jayashri Badiger',role:'Faculty Co-Convener'}
+ ];
+ const crew=[
+  ...faculty.map(person=>({...person,category:'Faculty'})),
+  {id:'president',name:'Ajay Gowda H',role:'Convener',category:'No group'},
+  {id:'tech-head',name:'Varshith C',role:'Technical Head',category:'Technical'},
+  {id:'tech-development',name:'Nitin J',role:'Technical Co-Head',category:'Technical'},
+  {id:'tech-operations',name:'Vinnavan Newton',role:'Technical Co-Head',category:'Technical'},
+  {id:'marketing-food',name:'Shashank B',role:'Marketing & Food Head',category:'Operations'},
+  {id:'hospitality',name:'Prajna L Tantry',role:'Hospitality Head',category:'Operations'},
+  {id:'discipline',name:'Vishwas J',role:'Discipline Head',category:'Operations'},
+  {id:'media-head',name:'Vinay G',role:'Media Head',category:'Media & creative'},
+  {id:'photo-video',name:'Pavan K',role:'Media Co-Head',speciality:'Photography & Videography',category:'Media & creative'},
+  {id:'social-content',name:'Hemanth Kumar',role:'Media Co-Head',speciality:'Social Media & Content',category:'Media & creative'},
+  {id:'creative',name:'Anish P',role:'Creative Head',category:'Media & creative'},
+  {id:'culturals',name:'Sinchana B Talwar',role:'Culturals Head',category:'Media & creative'},
+  {id:'registration',name:'Vikas G',role:'Registration Head',category:'Operations'},
+  {id:'logistics',name:'Harsha B P',role:'Logistics Head',category:'Operations'},
+  {id:'sponsorship',name:'Jayanth D',role:'Sponsorship Head',category:'Operations'}
+ ];
+
+
+ // This public programme ships with the website. Only intake uses the API.
+ bulletins([{message:'Team registration · 80 teams in total'},
+  {message:'Problem statements will be revealed on campus'},
+  {message:'Three domains · 24 hours · ₹60,000 in prizes'}]);
+ renderCrew(crew);
 })();
