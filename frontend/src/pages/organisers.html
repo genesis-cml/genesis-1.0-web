@@ -1,43 +1,172 @@
 <!doctype html>
-<html lang="en-IN">
+<html lang="en-IN" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<title>Organiser inbox · GENESIS 1.0</title>
+<title>Organiser desk · GENESIS 1.0</title>
 <link rel="icon" href="/mark.webp">
 <link rel="stylesheet" href="/organisers.css">
 <script src="/organisers.js" defer></script>
 </head>
 <body>
-<header><div class="wrap"><img src="/mark.webp" width="112" height="74" alt="GENESIS 1.0">
- <div class="account"><span id="actor"></span><a id="logout" href="/auth/logout?return_to=/organisers" hidden>Sign out</a></div></div>
-</header>
-<main class="wrap">
- <p class="kicker">GENESIS 1.0 &nbsp; / &nbsp; Organisers</p>
- <h1>Event <em>inbox.</em></h1>
- <div id="access" class="panel">
-  <p id="access-status" role="status">Checking your access…</p>
-  <a class="cta" id="signin" href="/auth/google?callbackUrl=/organisers" hidden>Continue with Google</a>
-  <button id="retry" hidden>Try again</button>
- </div>
- <section id="inbox" hidden>
-  <div class="stats">
-   <button id="registrations" aria-pressed="true"><span>Registrations</span><strong id="team-total"></strong></button>
-   <button id="partners" aria-pressed="false"><span>Partner enquiries</span><strong id="partner-total"></strong></button>
-   <button id="staff" aria-pressed="false"><span>Manage access</span><strong aria-hidden="true">+</strong></button>
+<div id="gate" class="gate">
+ <div class="gate-card panel">
+  <img class="gate-mark" src="/mark.webp" width="120" height="78" alt="GENESIS 1.0">
+  <p class="kicker">GENESIS 1.0 · Staff Portal</p>
+  <h1>Organiser desk</h1>
+  <p id="access-status" role="status">Checking your organiser session…</p>
+  <div class="gate-actions">
+   <a class="button" id="signin" href="/auth/google?callbackUrl=/organisers" hidden>Continue with Google</a>
+   <button class="secondary" id="retry" type="button" hidden>Try again</button>
+   <a class="secondary button" id="gate-logout" href="/auth/logout?return_to=/organisers" hidden>Sign out</a>
   </div>
-  <div class="tools"><div><h2 id="heading">Team registrations</h2><p id="summary"></p></div><div class="commands"><button id="export">Export to Excel</button><button id="refresh">↻ &nbsp; Refresh</button></div></div>
-  <form id="grant" class="panel" hidden>
-   <label>Google account email<input type="email" name="email" placeholder="name@gmail.com" maxlength="254" required></label>
-   <label>Access<select name="role"><option value="registration">Registration only</option><option value="partners">Partners only</option><option value="technical">Technical · Full access</option></select></label>
-   <button>Save access</button>
-  </form>
-  <p id="feedback" role="status"></p>
-  <div id="rows"></div>
-  <div class="tools" id="pager"><button id="prev">← Previous</button><span id="page"></span><button id="next">Next →</button></div>
-  <p class="foot">Private event records · Bengaluru time (IST). Download sample screenshots only on a trusted device.</p>
- </section>
-</main>
-</body></html>
+  <p class="gate-note">Protected by Google sign-in and role-based access. Technical domain admins manage staff IDs.</p>
+ </div>
+</div>
+
+<div id="station" class="station-shell" hidden>
+ <div id="veil" class="veil" aria-hidden="true"></div>
+ <aside class="side" id="side-menu" aria-label="Organiser navigation">
+  <div class="brand-row">
+   <a class="brand-link" href="/organisers" aria-label="GENESIS 1.0 Organiser desk">
+    <img class="brand-img" src="/mark.webp" width="96" height="62" alt="GENESIS 1.0">
+    <span class="brand-badge">DESK</span>
+   </a>
+   <button class="icon-btn" id="close-side" type="button" aria-label="Close navigation">
+    <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+   </button>
+  </div>
+
+  <nav id="side-nav" aria-label="Desk sections">
+   <div class="side-heading">Event</div>
+   <button type="button" data-section="overview" aria-pressed="true">
+    <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    <span>Overview</span>
+   </button>
+
+   <div class="side-heading" id="heading-intake">Intake</div>
+   <button type="button" data-section="registrations" aria-pressed="false" hidden>
+    <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0m0-15a3.5 3.5 0 0 1 0 6.5m2 3a6 6 0 0 1 4 5.5"/></svg>
+    <span>Registrations</span>
+    <b id="badge-registrations" hidden></b>
+   </button>
+   <button type="button" data-section="transactions" aria-pressed="false" hidden>
+    <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>
+    <span>Transactions</span>
+    <b id="badge-transactions" hidden></b>
+   </button>
+   <button type="button" data-section="partners" aria-pressed="false" hidden>
+    <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>
+    <span>Partner enquiries</span>
+    <b id="badge-partners" hidden></b>
+   </button>
+
+   <div class="side-heading" id="heading-manage" hidden>Management</div>
+   <button type="button" data-section="access" aria-pressed="false" hidden>
+    <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 1 1 10 0v3m-5 5v2"/></svg>
+    <span>Staff access</span>
+   </button>
+  </nav>
+
+  <div class="side-end">
+   <button type="button" id="theme-toggle" class="viewsite">
+    <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2m10-10h-2M4 12H2m17.07-7.07-1.41 1.41M6.34 17.66l-1.41 1.41m12.73 0 1.41-1.41M6.34 6.34 4.93 4.93"/></svg>
+    <span id="theme-label">Light theme</span>
+   </button>
+   <a href="/#home" class="viewsite" target="_blank" rel="noopener">
+    <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+    <span>Event website</span>
+    <svg class="symbol out-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+   </a>
+   <div class="role-line">
+    <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+    <div class="role-meta">
+     <strong id="actor-role">Organiser</strong>
+     <small id="actor-email"></small>
+    </div>
+    <a id="logout" class="exit-link" href="/auth/logout?return_to=/organisers">
+     <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m5-13 5 5-5 5m5-5H9"/></svg>
+     <span>Sign out</span>
+    </a>
+   </div>
+  </div>
+ </aside>
+
+ <div class="workspace">
+  <header class="worktop">
+   <div class="crumb">
+    <button class="icon-btn" id="open-side" type="button" aria-label="Open navigation" aria-controls="side-menu" aria-expanded="false">
+     <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <span>Organiser desk</span>
+    <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    <strong id="section-name">Overview</strong>
+   </div>
+   <div class="tools">
+    <span id="updated"></span>
+    <button type="button" id="export" class="button" hidden>
+     <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>
+     <span>Export to Excel</span>
+    </button>
+    <button type="button" id="refresh" class="icon-btn" aria-label="Refresh records" title="Refresh records">
+     <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M4 20v-6h6M5 9a7.9 7.9 0 0 1 15 1m-1 5a7.9 7.9 0 0 1-15-1"/></svg>
+    </button>
+   </div>
+  </header>
+
+  <main id="work" tabindex="-1">
+   <div class="subheading">
+    <div>
+     <h1 id="heading">Overview</h1>
+     <p id="summary"></p>
+    </div>
+    <div id="filters" class="filters" hidden>
+     <input type="search" id="search-input" placeholder="Search team, email, UTR, org…" autocomplete="off">
+     <select id="stage-filter" hidden aria-label="Filter by status">
+      <option value="all">All statuses</option>
+      <option value="submitted">Submitted for review</option>
+      <option value="confirmed">Confirmed</option>
+      <option value="payment">Awaiting proof</option>
+     </select>
+     <select id="domain-filter" hidden aria-label="Filter by domain">
+      <option value="all">All domains</option>
+      <option value="Software Development">Software Development</option>
+      <option value="AI & ML">AI &amp; ML</option>
+      <option value="Cybersecurity">Cybersecurity</option>
+     </select>
+    </div>
+   </div>
+
+   <form id="grant" class="panel grant-form" hidden>
+    <div class="grant-grid">
+     <label>Google account email
+      <input type="email" name="email" placeholder="organiser@gmail.com" maxlength="254" required>
+     </label>
+     <label>Domain access role
+      <select name="role">
+       <option value="technical">Technical · Full access (Admin)</option>
+       <option value="registration">Registration · Teams &amp; payments</option>
+       <option value="transactions">Transactions · Payments only</option>
+       <option value="partners">Partners · Enquiries only</option>
+      </select>
+     </label>
+     <button type="submit" class="button">Save access</button>
+    </div>
+   </form>
+
+   <p id="feedback" class="feedback" role="status"></p>
+   <div id="content"></div>
+
+   <div class="pager" id="pager" hidden>
+    <button type="button" id="prev" class="secondary">← Previous</button>
+    <span id="page"></span>
+    <button type="button" id="next" class="secondary">Next →</button>
+   </div>
+   <p class="foot">Private event records · Bengaluru time (IST) · Connected to shared GENESIS 1.0 database.</p>
+  </main>
+ </div>
+</div>
+</body>
+</html>

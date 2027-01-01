@@ -105,13 +105,31 @@ async function exercise(handler,env){
  f.set('file',new Blob([png],{type:'image/png'}),'test.png');await ok(await call('/api/desk',f,sponsor));
  await ok(await staff(owner,'confirm',{id:second.id}));
  assert.equal(sendLog.length,5);
- for(const [cookie,section] of [[sponsor,'partners'],[reg,'registrations']]){
+ for(const [cookie,section] of [[sponsor,'partners'],[reg,'registrations'],[reg,'transactions'],[owner,'transactions']]){
   const response=await staff(cookie,'export',{section});
   assert.equal(response.status,200);const bytes=new Uint8Array(await response.arrayBuffer());
   const sheet=strFromU8(unzipSync(bytes)['xl/worksheets/sheet1.xml']);
   assert.ok(sheet.includes(section==='partners'?'=1+1':'DEMO111111'));assert.ok(!sheet.includes('<f>'));
+  if(section==='transactions')assert.ok(sheet.includes('Payment status'));
   if(process.env.SAVE_TEST_XLSX)await writeFile(join(process.env.SAVE_TEST_XLSX,section+'.xlsx'),bytes);
  }
+ // Verify dedicated transactions role + overview RBAC isolation
+ const finance=await login('finance@example.test');
+ await ok(await staff(owner,'grant',{section:'access',role:'transactions',email:'finance@example.test'}));
+ const txList=await ok(await staff(finance,'list',{section:'transactions'}));
+ assert.equal(txList.items.length,2);
+ assert.equal((await staff(finance,'list',{section:'registrations'})).status,403);
+ assert.equal((await staff(finance,'list',{section:'partners'})).status,403);
+ assert.equal((await staff(sponsor,'list',{section:'transactions'})).status,403);
+ const sponsorOv=await ok(await staff(sponsor,'list',{section:'overview'}));
+ assert.equal(sponsorOv.totals.partners,1);
+ assert.ok(!('registrations' in sponsorOv.totals));
+ const ownerOv=await ok(await staff(owner,'list',{section:'overview'}));
+ assert.equal(ownerOv.totals.registrations,2);
+ assert.equal(ownerOv.totals.partners,1);
+ assert.ok(ownerOv.totals.staff>=4);
+ await ok(await staff(owner,'revoke',{section:'access',email:'finance@example.test'}));
+ assert.equal((await staff(finance,'list',{section:'transactions'})).status,403);
  await ok(await staff(owner,'revoke',{section:'access',email:'registration@example.test'}));
  assert.equal((await staff(reg)).status,403);
 }
