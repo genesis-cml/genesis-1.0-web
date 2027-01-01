@@ -1,7 +1,7 @@
 {
  "id":"/organisers",
- "name":"GENESIS Organiser Desk",
- "short_name":"GENESIS Desk",
+ "name":"Genesis 1.0",
+ "short_name":"Genesis 1.0",
  "start_url":"/organisers",
  "scope":"/organisers",
  "display":"standalone",
