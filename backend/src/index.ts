@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './routes/index.js';
 import { createDatabase, ensureMigrations } from './services/dbService.js';
-import { createR2Storage } from './services/storageService.js';
+import { localStorage } from './services/storageService.js';
 
 function loadDotEnv(filePath: string) {
   if (!existsSync(filePath)) return;
@@ -26,30 +26,20 @@ loadDotEnv(path.join(backendRoot, '.env'));
 if(!process.env.AUTH_SECRET||process.env.AUTH_SECRET.length<32||!process.env.AUTH_GOOGLE_ID||
  !process.env.AUTH_GOOGLE_SECRET||!process.env.GENESIS_OWNER||!process.env.GENESIS_APPLICATION_KEY?.match(/^[a-f0-9]{64}$/)||
  process.env.GENESIS_APPLICATION_KEY===process.env.AUTH_SECRET) throw Error('Set backend/.env using .env.example and HOSTING.md first.');
-if(process.env.NODE_ENV==='production'&&(!process.env.TURSO_DATABASE_URL?.startsWith('libsql://')||!process.env.TURSO_AUTH_TOKEN||
- !process.env.GENESIS_ORIGIN?.startsWith('https://')||!process.env.R2_ACCOUNT_ID||!process.env.R2_BUCKET||
- !process.env.R2_ACCESS_KEY_ID||!process.env.R2_SECRET_ACCESS_KEY))throw Error('Production requires HTTPS, persistent storage and a remote database.');
+if(process.env.NODE_ENV==='production')throw Error('Use the Worker entry point for production.');
 const dbUrl = process.env.TURSO_DATABASE_URL || `file:${path.join(backendRoot, 'local.db')}`;
 const { db, client } = createDatabase(dbUrl, process.env.TURSO_AUTH_TOKEN);
-
-const { bucket, mode: storageMode } = createR2Storage({
-  accountId: process.env.R2_ACCOUNT_ID,
-  bucket: process.env.R2_BUCKET,
-  accessKeyId: process.env.R2_ACCESS_KEY_ID,
-  secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
-  localDir: path.join(backendRoot, '.local-r2'),
-});
+const storage=localStorage(db,path.join(backendRoot,'.local-r2'));
 
 const origin = process.env.GENESIS_ORIGIN || 'http://127.0.0.1:4173';
 
 const app = createApp({
   db,
-  bucket,
-  storageMode,
+  storage,
+  storageMode:'local',
 
   env: {
     DB: db,
-    BUCKET: bucket,
     GENESIS_OWNER: process.env.GENESIS_OWNER,
     GENESIS_MAIL_MODE: process.env.GENESIS_MAIL_MODE,
     GENESIS_FROM: process.env.GENESIS_FROM,RESEND_API_KEY: process.env.RESEND_API_KEY,
@@ -106,10 +96,11 @@ app.get('*', async (c) => {
 const port = Number(process.env.PORT || 8787);
 const hostname = process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
 
-ensureMigrations(client, path.join(backendRoot, 'drizzle'))
+ensureMigrations(client,path.join(backendRoot,'drizzle'))
   .then(() => {
+    setInterval(()=>storage.recover().catch(()=>console.error('Screenshot cleanup deferred')),300000).unref();
     serveNode({ fetch: app.fetch, port, hostname }, () => {
-      console.log(`GENESIS Hono server listening at http://${hostname}:${port} (storage: ${storageMode})`);
+      console.log(`GENESIS Hono server listening at http://${hostname}:${port} (storage: local)`);
     });
   })
   .catch((err) => {

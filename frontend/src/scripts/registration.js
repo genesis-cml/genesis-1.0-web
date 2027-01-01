@@ -93,6 +93,39 @@ function membersStep(index=0){
 function facts(pairs){
  return '<dl>'+pairs.map(([k,v])=>'<div><dt>'+E(k)+'</dt><dd>'+E(v)+'</dd></div>').join('')+'</dl>';
 }
+async function prepareScreenshot(file){
+ if(!['image/jpeg','image/png'].includes(file.type)||!file.size||file.size>1900000)
+  throw Error('Choose a JPG or PNG up to 1.9 MB.');
+ if(file.size<=500000)return file;
+ const canvas=document.createElement('canvas');
+ let image;
+ try{
+  image=await createImageBitmap(file);
+  const ctx=canvas.getContext('2d',{alpha:false});
+  // Avoid upscaling small images. Prefer legible text over forcing a tiny JPEG.
+  const longest=Math.max(image.width,image.height);
+  let best=file;
+  for(const side of new Set([2560,2048,1600].map(n=>Math.min(n,longest)))){
+   const scale=side/longest;
+   const width=Math.max(1,Math.round(image.width*scale));
+   const height=Math.max(1,Math.round(image.height*scale));
+   canvas.width=width;canvas.height=height;
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);
+   ctx.imageSmoothingQuality='high';
+   ctx.drawImage(image,0,0,width,height);
+   for(const quality of [.92,.82,.74]){
+    const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+    if(jpeg?.size&&jpeg.size<best.size)best=jpeg;
+    if(best.size<=500000)return best;
+   }
+  }
+  return best;
+ }catch{
+  throw Error('Unable to prepare this image. Try a smaller JPG or PNG.');
+ }finally{
+  image?.close();canvas.width=canvas.height=0;
+ }
+}
 function paymentStep(){
  const b=reg.bank;
  render(2,'Payment','Your team details are saved. You can sign in again to finish this step.',
@@ -100,10 +133,11 @@ function paymentStep(){
   facts([['Team',reg.name],['Domain',reg.domain],['Fee','₹1,000']])+
   '<h3 class="bank-heading">Bank transfer details</h3>'+
   facts([['Account holder',b.holder],['Bank',b.bank],['Account number',b.account],['IFSC code',b.ifsc],['Branch',b.branch]]));
- form(`<label class="file">Payment screenshot<input type="file" required name="file" accept="image/jpeg,image/png"><small>Sample JPG or PNG only, up to 4 MB. No real bank information.</small></label>`,
+ form(`<label class="file">Payment screenshot<input type="file" required name="file" accept="image/jpeg,image/png"><small>Sample JPG or PNG only, up to 1.9 MB. Larger images are compressed on this device. No real bank information.</small></label>`,
  'Submit registration',null,async f=>{
   const data=new FormData(f);data.set('id',reg.id);
-  if(data.get('file').size>4194304)throw Error('Choose an image up to 4 MB.');
+  const image=await prepareScreenshot(data.get('file'));
+  data.set('file',image,image.type==='image/png'?'sample.png':'sample.jpg');
   const result=await request('pay',data);
   if(!result.saved)throw Error('No confirmation received. Refresh to check the status.');
   reg.stage='submitted';complete();

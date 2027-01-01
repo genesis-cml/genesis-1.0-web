@@ -1,4 +1,4 @@
-import type { Bucket, Database, EventEnv } from '../models/types.js';
+import type { Database, EventEnv } from '../models/types.js';
 const organisers=[
  {
   "id": "president",
@@ -701,8 +701,6 @@ export async function serve(req:Request,env:EventEnv,user:User,owner?:string) {
    }
    if(op==='download'){
     if(!t.file)fail('There is no presentation for this team yet.',404);
-    const files=store as Bucket & {downloadUrl?:(key:string)=>Promise<string>};
-    if(files.downloadUrl)return json({downloadUrl:await files.downloadUrl(t.file)});
     const obj=await store.get(t.file);
     if(!obj)fail('Presentation unavailable. Contact the event organisers.',404);
     return new Response(obj.body,{headers:{...noCache,'Content-Type':'application/octet-stream','Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(t.filename)}});

@@ -1,4 +1,4 @@
-// V1 uses the production vault, application schema, team checks and R2 adapter.
+import {limits,type GuardedStorage} from './storageQuota.js';
 // The event's later pass and presentation operations stay offline.
 import {applicationVault, valid, fail, teamFields, token, hash, cap, json, validateUpload} from './eventService.js';
 import type {EventEnv, AuthUser, Row} from '../models/types.js';
@@ -8,7 +8,7 @@ const demoBank={
  account:'DEMO ONLY · 0000 0000 0000',ifsc:'DEMO0000000',branch:'Demo branch · no real account'
 };
 type Person={name:string;email:string;phone:string;college:string};
-export async function registration(env:EventEnv,user:AuthUser,b:Row) {
+export async function registration(env:EventEnv & {BUCKET:GuardedStorage},user:AuthUser,b:Row) {
  const {op}=b;
  if(!user){
   if(op==='registration')return json({authenticated:false});
@@ -69,8 +69,9 @@ export async function registration(env:EventEnv,user:AuthUser,b:Row) {
  if(utr&&(!/^[A-Z0-9]{8,35}$/.test(utr)||!/[0-9]/.test(utr)))fail('Enter an 8–35 character test reference with at least one digit and no spaces.');
  const file=b.file;
  if(!(file instanceof File))fail('Attach a sample JPG or PNG screenshot.');
+ if(file.size>limits.image)fail('Choose an image up to 1.9 MB.',413);
  const type=await validateUpload(file,false);
- if(!['image/jpeg','image/png'].includes(type)||file.type!==type)fail('Use a JPG or PNG image up to 4 MB.');
+ if(!['image/jpeg','image/png'].includes(type)||file.type!==type)fail('Use a JPG or PNG image up to 1.9 MB.');
  // Reject truncated images as well as renamed non-images. Never serve as inline HTML.
  const tail=new Uint8Array(await file.slice(-12).arrayBuffer());
  if(type==='image/jpeg'?tail.at(-2)!==255||tail.at(-1)!==217:new TextDecoder().decode(tail.slice(4,8))!=='IEND')
@@ -80,14 +81,15 @@ export async function registration(env:EventEnv,user:AuthUser,b:Row) {
  const payload=await vault.seal(row.id,a);
  await store.put(key,await vault.lock(key,file),{httpMetadata:{contentType:'application/octet-stream'}});
  try{
-  const saved=await db.prepare("UPDATE applications SET stage='submitted',payload=?,utrKey=?,updated=? WHERE id=? AND applicant=? AND stage='payment' AND demo=1 AND updated=?")
-   .bind(payload,utrKey,now,row.id,applicant,row.updated).run();
-  if(!saved.meta.changes)fail('The application changed. Refresh to see the saved status.',409);
+  const saved=await db.prepare("UPDATE applications SET stage='submitted',payload=?,utrKey=?,updated=? WHERE id=? AND applicant=? AND stage='payment' AND demo=1 AND updated=? AND EXISTS(SELECT 1 FROM r2_objects WHERE application=applications.id AND object_key=? AND state='staged')")
+   .bind(payload,utrKey,now,row.id,applicant,row.updated,key).run();
+  if(saved.success===false)throw Error('Registration update failed');
+  if(saved.meta.changes!==1)fail('The application changed. Refresh to see the saved status.',409);
  }catch(error){
-  // Do not delete the winning receipt if the database committed but the reply was lost.
-  const latest=await db.prepare('SELECT payload FROM applications WHERE id=?').bind(row.id).first();
-  if(latest?.payload!==payload)await store.delete(key);
+  await store.reconcile(key).catch(()=>console.error('Screenshot reconciliation deferred'));
   throw error;
  }
+ // The submission is durable. Cron can finish bookkeeping after a lost reply.
+ await store.settle(key).catch(()=>console.error('Screenshot reconciliation deferred'));
  return json({saved:true,id:row.id,stage:'submitted',demo:true});
 }

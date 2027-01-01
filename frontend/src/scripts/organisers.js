@@ -419,6 +419,33 @@ function listError(err,root){
  root.innerHTML=empty('Unable to load records',err.message,'<button class="link">Try again</button>');
  root.querySelector('button').onclick=()=>show(currentTab,{},false);
 }
+async function downloadScreenshots(button){
+ const label=button.innerHTML;
+ let saved=0;
+ try{
+  const parent=await window.showDirectoryPicker({mode:'readwrite'});
+  const {items,totals}=await request({op:'list',section:'registrations',directory:true});
+  const receipts=items.filter(x=>x.hasReceipt);
+  if(items.length!==totals.registrations||receipts.length!==totals.submitted+totals.confirmed)
+   throw Error('The registration list changed or a screenshot is missing. Refresh and retry.');
+  if(!receipts.length)return status('No screenshots to download.');
+  const folder=await parent.getDirectoryHandle('GENESIS-'+crypto.randomUUID(),{create:true});
+  for(const row of receipts){
+   if(!button.isConnected)throw Error('Download interrupted.');
+   button.textContent='Saving '+(saved+1)+' of '+receipts.length;
+   const blob=await request({op:'receipt',section:'registrations',id:row.id});
+   const ext=new Uint8Array(await blob.slice(0,1).arrayBuffer())[0]===137?'png':'jpg';
+   const file=await folder.getFileHandle('GENESIS-'+row.id+'.'+ext,{create:true});
+   const writer=await file.createWritable();
+   try{await writer.write(blob);await writer.close()}
+   catch(error){await writer.abort().catch(()=>{});throw error}
+   saved++;
+  }
+  status('Saved '+saved+' screenshots. Verify the images before deleting any records.');
+ }catch(error){
+  if(error.name!=='AbortError'||saved)throw Error('Saved '+saved+' screenshots. '+error.message);
+ }finally{button.innerHTML=label}
+}
 function directory(section){
  const partner=section==='partners',r=data.summary.registrations,b=data.summary.partners;
  const noun=partner?'enquiry':'registration';
@@ -429,7 +456,7 @@ function directory(section){
  const placeholder=partner?'Search enquiries':'Team, email or member';
  const choices=partner?[['','All interests'],...b.interests.map(row=>[row.interest,row.interest])]:[['','All statuses'],...Object.entries(stages)];
  const style=partner?'partners':'requests';
- $('#work').innerHTML=toolbar(title,caption,`<button id="export" title="Download all ${title.toLowerCase()}">${ico('download')}Export to Excel</button>`)+
+ $('#work').innerHTML=toolbar(title,caption,`${!partner&&window.showDirectoryPicker?'<button class="secondary" id="screenshots">Save screenshots</button>':''}<button id="export" title="Download all ${title.toLowerCase()}">${ico('download')}Export to Excel</button>`)+
  `<section id="directory" class="panel list-panel">
    <div class="filters">
     <label>${ico('search')}<input id="filter" type="search" maxlength="160" placeholder="${placeholder}" aria-label="${placeholder}" value="${E(filters.q)}"></label>
@@ -443,6 +470,8 @@ function directory(section){
   </section>`;
  const root=$('#matches'),stamp=revision;
  let serial=0,teams;
+ const save=$('#screenshots');
+ if(save)save.onclick=()=>busy(save,()=>downloadScreenshots(save));
  $('#export').onclick=e=>busy(e.currentTarget,async()=>{
   const blob=await request({op:'export',section});
   if(stamp===revision)download(blob,'GENESIS-'+section+'-'+new Date().toISOString().slice(0,10)+'.xlsx');

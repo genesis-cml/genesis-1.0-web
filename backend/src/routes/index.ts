@@ -2,7 +2,8 @@ import {Hono} from 'hono';
 import {bodyLimit} from 'hono/body-limit';
 import {HTTPException} from 'hono/http-exception';
 import type {GoogleAuthConfig} from '../services/authService.js';
-import type {Bucket,Database,EventEnv} from '../models/types.js';
+import {limits,StorageUnavailable,type GuardedStorage} from '../services/storageQuota.js';
+import type {Database,EventEnv,UploadLimit} from '../models/types.js';
 import {securityHeaders,checkAuthOrigin} from '../middleware/security.js';
 import {createPublicController} from '../controllers/publicController.js';
 import {createDeskController} from '../controllers/deskController.js';
@@ -11,17 +12,19 @@ import {createOrganiserController} from '../controllers/organiserController.js';
 
 export interface AppRuntime {
  db:Database;
- bucket:Bucket;
- env:EventEnv;
+ storage:GuardedStorage;
+ env:Omit<EventEnv,'BUCKET'>;
+ uploadLimit?:UploadLimit|null;
  authConfig:GoogleAuthConfig;
  storageMode:string;
 }
 
-export function createApp({db,bucket,env,authConfig,storageMode}:AppRuntime){
+export function createApp({db,storage,env:settings,authConfig,storageMode,uploadLimit}:AppRuntime){
+ const env={...settings,DB:db,BUCKET:storage};
  const app=new Hono();
  const auth=createAuthController(db,authConfig);
- const desk=createDeskController(env,authConfig);
- const pub=createPublicController(db,bucket,env,authConfig,storageMode);
+ const desk=createDeskController(env,authConfig,uploadLimit);
+ const pub=createPublicController(db,env,authConfig,storageMode);
  app.use('*',securityHeaders);
  app.use('*',async(c,next)=>{
   await next();
@@ -40,9 +43,11 @@ export function createApp({db,bucket,env,authConfig,storageMode}:AppRuntime){
   }
   return next();
  });
- app.use('/api/desk',bodyLimit({maxSize:4*1024*1024+16384}));
+ app.use('/api/desk',desk.checkUpload);
+ app.use('/api/desk',bodyLimit({maxSize:limits.image+16384}));
  app.onError((error,c)=>{
-  if(error instanceof HTTPException&&error.status===413)return c.json({error:'Request too large. Images must be 4 MB or smaller.'},413);
+  if(error instanceof StorageUnavailable)return c.json({error:error.message},503);
+  if(error instanceof HTTPException&&error.status===413)return c.json({error:'Request too large. Images must be 1.9 MB or smaller.'},413);
   console.error('Request failed',c.req.path,error.name);
   return c.json({error:'Unable to save or load this request. Retry shortly.'},503);
  });

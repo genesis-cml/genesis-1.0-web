@@ -10,7 +10,9 @@ check(usableHost(origin)&&site.origin===origin,'Configure the same real public H
 const database=worker.d1_databases?.find(x=>x.binding==='DB');
 check(database?.database_name==='genesis-v1'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(database?.database_id)&&
  database.database_id.replace(/[-0]/g,'').length>0,'Configure the D1 database UUID for genesis-v1.');
-check(worker.r2_buckets?.some(x=>x.binding==='BUCKET'&&/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(x.bucket_name)),'Check the private R2 bucket name and binding.');
+check(worker.r2_buckets?.length===1&&worker.r2_buckets[0].binding==='PRIVATE_FILES'&&
+ /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(worker.r2_buckets[0].bucket_name)&&
+ !worker.r2_buckets[0].remote,'Check the private R2 binding and disable remote development.');
 const apis=new Set();
 for(const path of ['/api/:path*','/auth/:path*']){
  const dest=frontend.rewrites?.find(r=>r.source===path)?.destination||'';
@@ -21,8 +23,10 @@ for(const path of ['/api/:path*','/auth/:path*']){
 check(apis.size===1,'Point both rewrites to the same API.');
 check(frontend.cleanUrls&&frontend.outputDirectory==='dist','Restore the frontend clean URLs and build directory.');
 check(worker.triggers?.crons?.length>0,'Configure the mail retry schedule.');
+const upload=worker.ratelimits?.find(x=>x.name==='UPLOAD_LIMIT');
+check(upload?.simple?.limit===5&&upload.simple.period===60&&upload.namespace_id!==worker.ratelimits.find(x=>x.name==='INTAKE_LIMIT')?.namespace_id,'Restore the dedicated payment upload limiter.');
 const migrations=await readdir(new URL('./drizzle/',import.meta.url));
-check(['0011_v1_access_mail.sql','0012_member_names.sql'].every(file=>migrations.includes(file)),'Restore the D1 migrations.');
+check(['0011_v1_access_mail.sql','0012_member_names.sql','0013_payment_attempts.sql','0014_storage_quota.sql'].every(file=>migrations.includes(file)),'Restore the D1 migrations.');
 const mode=worker.vars?.GENESIS_MAIL_MODE;
 check(['preview','live'].includes(mode),'Set GENESIS_MAIL_MODE to preview or live.');
 let secrets;

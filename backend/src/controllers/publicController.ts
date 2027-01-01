@@ -1,10 +1,10 @@
 import type {Context} from 'hono';
 import {isGoogleAuthConfigured,type GoogleAuthConfig} from '../services/authService.js';
-import type {Bucket,Database,EventEnv,Row} from '../models/types.js';
+import type {Database,EventEnv,Row} from '../models/types.js';
 import {eventUpdates,hash,valid} from '../services/eventService.js';
 const interests=['Title sponsor','Platinum sponsor','Gold sponsor','Education partner','In-kind support','Other'];
 
-export function createPublicController(db:Database,bucket:Bucket,env:EventEnv,auth:GoogleAuthConfig,storageMode:string){
+export function createPublicController(db:Database,env:EventEnv,auth:GoogleAuthConfig,storageMode:string){
  return {
   async updates(c:Context){
    const notices=await eventUpdates(db);
@@ -13,13 +13,12 @@ export function createPublicController(db:Database,bucket:Bucket,env:EventEnv,au
   async health(c:Context){
    let ready=false;
    try{
-    await db.prepare('SELECT a.stage,p.org,u.email,m.state,s.role,n.name FROM applications a,partner_enquiries p,user_accounts u,v1_mail m,v1_staff s,v1_member_names n LIMIT 0').all();
-    ready=true;
+    await db.prepare('SELECT a.stage,p.org,u.email,m.state,s.role,n.name FROM applications a,partner_enquiries p,user_accounts u,v1_mail m,v1_staff s,v1_member_names n,payment_attempts t,r2_objects o LIMIT 0').all();
+    ready=!!await db.prepare('SELECT month,writes,reads,recovery_reads FROM r2_quota WHERE id=1').first();
    }catch{}
-   const storageReady=!!(await bucket.ping?.());
    const configured=isGoogleAuthConfigured(auth)&&!!env.GENESIS_OWNER&&/^[0-9a-f]{64}$/.test(env.GENESIS_APPLICATION_KEY||'');
-   const ok=ready&&storageReady&&configured;
-   return c.json({ok,storage:storageMode,storageReady,db:ready?'ready':'error',configured},ok?200:503);
+   const ok=ready&&configured;
+   return c.json({ok,storage:storageMode,storageReady:null,db:ready?'ready':'error',configured},ok?200:503);
   },
   async partner(c:Context){
    const b:Row=await c.req.json().catch(()=>null);

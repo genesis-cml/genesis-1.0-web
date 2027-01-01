@@ -14,8 +14,6 @@
     "db:remote": "wrangler d1 migrations apply genesis-v1 --remote"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1197.0",
-    "@aws-sdk/s3-request-presigner": "^3.1197.0",
     "@hono/node-server": "^1.14.1",
     "@libsql/client": "^0.18.0",
     "drizzle-orm": "0.45.2",

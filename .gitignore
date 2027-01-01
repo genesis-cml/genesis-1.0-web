@@ -67,6 +67,7 @@ database.sql
 /.sites-runtime/
 
 # Workspace scaffolding and publication archives
+HOSTING.md
 /.agents/
 /.codex/
 /outputs/
@@ -75,7 +76,6 @@ database.sql
 *.tgz
 *.tar.gz
 /AI-HANDOFF.md
-/HOSTING.md
 /START-HERE.md
 /QA.md
 /SHA256SUMS.txt

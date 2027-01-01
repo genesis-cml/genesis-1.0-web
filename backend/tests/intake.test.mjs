@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {crc32} from 'node:zlib';
 import {randomBytes} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {mkdtemp,readFile,readdir,rm,writeFile} from 'node:fs/promises';
@@ -8,14 +9,42 @@ import {join} from 'node:path';
 import {unzipSync,strFromU8} from 'fflate';
 import {createApp} from '../dist/routes/index.js';
 import {createDatabase,ensureMigrations} from '../dist/services/dbService.js';
-import {createR2Storage} from '../dist/services/storageService.js';
+import {localStorage} from '../dist/services/storageService.js';
+import {workerStorage} from '../dist/services/storageQuota.js';
 import worker from '../dist/worker.js';
 import {deliver} from '../dist/services/confirmationService.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR7sAAAAASUVORK5CYII=','base64');
+function paddedPng(size){
+ const extra=Buffer.alloc(size-png.length);
+ extra.writeUInt32BE(extra.length-12);
+ extra.write('tEXtDemo',4);
+ extra.writeUInt32BE(crc32(extra.subarray(4,-4)),extra.length-4);
+ return Buffer.concat([png.subarray(0,-12),extra,png.subarray(-12)]);
+}
 const origin='https://event.example.test';
 const sendLog=[];
+// Use all() for single rows in this probe because D1 first() omits metadata.
+function monitor(db,m){
+ return {async batch(stmts){
+  const results=await db.batch(stmts.map(s=>s.statement()));
+  for(const {meta} of results){
+   m.queries++;m.reads+=meta.rows_read??0;m.writes+=meta.rows_written??0;
+  }
+  return results;
+ },prepare(sql){
+  let stmt=db.prepare(sql);
+  async function run(method){
+   const response=await stmt[method]();
+   m.queries++;m.reads+=response.meta?.rows_read??0;m.writes+=response.meta?.rows_written??0;
+   return response;
+  }
+  return {statement:()=>stmt,bind(...args){stmt=stmt.bind(...args);return this},run:()=>run('run'),all:()=>run('all'),
+   first:async()=> (await run('all')).results[0]??null};
+ }};
+}
 async function exercise(handler,env){
+ const isWorker=!!env.UPLOAD_LIMIT;
  const call=async(path,b,cookie='',headers={})=>{
   const multi=b instanceof FormData;
   const request=new Request(origin+path,{method:b?'POST':'GET',headers:{cookie,origin,'X-Genesis':path==='/api/partner'?'partner':'desk',
@@ -39,7 +68,23 @@ async function exercise(handler,env){
  const staff=(cookie,op='list',other={})=>call('/api/organisers',{op,...other},cookie);
  const desk=(cookie,op,other={})=>call('/api/desk',{op,...other},cookie);
  const entry={name:'Team One',domain:'AI & ML',people:JSON.stringify(members),consent:'yes'};
- assert.ok((await ok(await call('/api/health'))).ok);
+ async function track(label,fn){
+  const metrics={queries:0,reads:0,writes:0};
+  const original=env.DB;
+  env.DB=monitor(original,metrics);
+  try{
+   const response=await fn();
+   if(isWorker)console.log(label,'D1 usage',metrics);
+   assert.ok(metrics.queries<=50);
+   return response;
+  }finally{env.DB=original}
+ }
+ const files=env.PRIVATE_FILES;
+ let calls=0;
+ if(files)env.PRIVATE_FILES=new Proxy(files,{get(){calls++;throw Error('unexpected storage probe')}});
+ const health=await ok(await track('Health',()=>call('/api/health')));
+ assert.ok(health.ok);assert.equal(health.storageReady,null);assert.equal(calls,0);
+ if(files)env.PRIVATE_FILES=files;
  assert.equal((await staff('')).status,401);
  const owner=await login(env.GENESIS_OWNER),user=await login(lead),reg=await login('registration@example.test'),sponsor=await login('partner@example.test');
  const signIn=await ok(await desk(user,'registration'));
@@ -58,7 +103,7 @@ async function exercise(handler,env){
  assert.equal((await staff(sponsor,'export',{section:'registrations'})).status,403);
  assert.equal((await staff(reg,'grant',{section:'access',email:lead,role:'technical'})).status,403);
  assert.equal((await staff(owner,'revoke',{section:'access',email:env.GENESIS_OWNER})).status,400);
- const app=await ok(await desk(user,'apply',entry));
+ const app=await ok(await track('Apply',()=>desk(user,'apply',entry)));
  const id=app.id;
  assert.equal(app.stage,'payment');assert.equal(app.bank.demo,true);
  assert.equal((await desk(user,'apply',entry)).status,409);
@@ -71,12 +116,44 @@ async function exercise(handler,env){
  };
  assert.equal((await upload('not an image')).status,400);
  assert.equal((await upload(png,sponsor)).status,409);
- assert.equal((await ok(await upload(png))).stage,'submitted');
+ const sql=q=>env.DB.prepare(q).run();
+ assert.equal((await upload(png,'')).status,401);
+ assert.equal((await upload(Buffer.alloc(1_900_001))).status,413);
+ await sql('UPDATE r2_quota SET writes=10000');
+ const unavailable=await upload(png);
+ assert.equal(unavailable.status,503);assert.match((await unavailable.json()).error,/retry/i);
+ await sql('UPDATE r2_quota SET writes=0');
+ assert.equal((await ok(await desk(user,'registration'))).stage,'payment');
+ assert.equal((await ok(await track('Payment',()=>upload(png)))).stage,'submitted');
  assert.equal((await upload(png)).status,409);
+ const limited=await upload(png);
+ assert.equal(limited.status,429);assert.equal(limited.headers.get('Retry-After'),'60');
+ assert.equal((await upload(png,sponsor)).status,409);
+ const stored=await env.DB.prepare('SELECT count(*) AS n,bytes,state FROM r2_objects').first();
+ assert.equal(stored.n,1);assert.equal(stored.bytes,png.length+28);assert.equal(stored.state,'stored');
+ await sql('UPDATE r2_quota SET reads=100000');
+ assert.equal((await staff(reg,'receipt',{id})).status,503);
+ await sql('UPDATE r2_quota SET reads=0');
+ // Simulate an edge that always allows. The shared database must still
+ // admit only five attempts, even from multiple concurrent requests.
+ const edge=env.UPLOAD_LIMIT;
+ const keys=[];
+ env.UPLOAD_LIMIT={limit:async({key})=>{keys.push(key);return {success:true}}};
+ const burst=await Promise.all(Array.from({length:6},()=>upload(png,reg)));
+ assert.deepEqual(burst.map(r=>r.status).sort(),[409,409,409,409,409,429]);
+ if(edge){
+  assert.equal(keys.length,6);assert.equal(new Set(keys).size,1);
+  env.UPLOAD_LIMIT={limit:async({key})=>{assert.notEqual(key,keys[0]);return {success:false}}};
+  const denied=await upload(png,owner);
+  assert.equal(denied.status,429);assert.equal(denied.headers.get('Retry-After'),'60');
+ }
+ env.UPLOAD_LIMIT=edge;
+ await sql('UPDATE payment_attempts SET oldest=oldest-61');
+ assert.equal((await upload(png,reg)).status,409);
  assert.equal((await staff(sponsor,'receipt',{id})).status,403);
- const saved=await ok(await staff(reg));assert.equal(saved.items[0].people.length,2);assert.equal(saved.items[0].reference,undefined);
+ const saved=await ok(await track('Directory',()=>staff(reg,'list',{directory:true})));assert.equal(saved.items[0].people.length,2);assert.equal(saved.items[0].reference,undefined);
  assert.ok(!('partners' in saved.totals));
- assert.deepEqual(Buffer.from(await (await staff(reg,'receipt',{id})).arrayBuffer()),png);
+ assert.deepEqual(Buffer.from(await (await track('Receipt',()=>staff(reg,'receipt',{id}))).arrayBuffer()),png);
  const row=await env.DB.prepare('SELECT payload FROM applications WHERE id=?').bind(id).first();
  assert.ok(!row.payload.includes(lead));
  const b={name:'Sponsor One',phone:'',email:'s@example.test',org:'=1+1',message:'<script>hello</script> & more',interest:'Title sponsor',requestId:crypto.randomUUID()};
@@ -102,7 +179,10 @@ async function exercise(handler,env){
  const entry2={...entry,name:'Team Two',people:JSON.stringify([{...members[0],email:'partner@example.test'},members[1]])};
  const second=await ok(await desk(sponsor,'apply',entry2));
  const f=new FormData();for(const [k,v] of Object.entries({op:'pay',id:second.id,utr:'DEMO111111'}))f.set(k,v);
- f.set('file',new Blob([png],{type:'image/png'}),'test.png');await ok(await call('/api/desk',f,sponsor));
+ const large=paddedPng(1900000);
+ f.set('file',new Blob([large],{type:'image/png'}),'test.png');
+ await ok(await track('Maximum payment',()=>call('/api/desk',f,sponsor)));
+ assert.deepEqual(Buffer.from(await (await staff(owner,'receipt',{id:second.id})).arrayBuffer()),large);
  await ok(await staff(owner,'confirm',{id:second.id}));
  assert.equal(sendLog.length,5);
  for(const [cookie,section] of [[sponsor,'partners'],[reg,'registrations']]){
@@ -124,19 +204,19 @@ for(const kind of ['node','worker']){
   let handler;
   if(kind==='node'){
    const tmp=await mkdtemp(join(tmpdir(),'genesis-v1-'));
-   const {db,client}=createDatabase('file:'+join(tmp,'fixture.db'));t.after(async()=>{client.close();await rm(tmp,{recursive:true,force:true})});
+   const {db,client}=createDatabase('file:'+join(tmp,'fixture.db'));
    await ensureMigrations(client,join(root,'drizzle'));await ensureMigrations(client,join(root,'drizzle'));
-   const {bucket}=createR2Storage({localDir:join(tmp,'objects')});
-   env.DB=db;env.BUCKET=bucket;
-   const api=createApp({db,bucket,env,storageMode:'local',authConfig:{origin,secret:env.AUTH_SECRET,clientId:'test',clientSecret:'test'}});
-   handler=req=>api.fetch(req);
+   t.after(async()=>{client.close();await rm(tmp,{recursive:true,force:true})});
+   env.DB=db;
+   handler=req=>createApp({db:env.DB,storage:localStorage(env.DB,join(tmp,'objects')),env,storageMode:'local',authConfig:{origin,secret:env.AUTH_SECRET,clientId:'test',clientSecret:'test'}}).fetch(req);
   }else{
    const {getPlatformProxy}=await import('wrangler');
-   const proxy=await getPlatformProxy({configPath:join(root,'wrangler.jsonc'),persist:false});
-   t.after(()=>proxy.dispose());env.DB=proxy.env.DB;env.BUCKET=proxy.env.BUCKET;
-   for(const f of (await readdir(join(root,'drizzle'))).filter(f=>f.endsWith('.sql')).sort()){
-    const sql=await readFile(join(root,'drizzle',f),'utf8');
-    await env.DB.batch(sql.split('--> statement-breakpoint').map(x=>env.DB.prepare(x.trim())));
+   const proxy=await getPlatformProxy({configPath:join(root,'wrangler.jsonc'),persist:false,envFiles:[]});
+   t.after(()=>proxy.dispose());env.DB=proxy.env.DB;env.PRIVATE_FILES=proxy.env.PRIVATE_FILES;env.UPLOAD_LIMIT=proxy.env.UPLOAD_LIMIT;
+   const db=env.DB,folder='drizzle';
+   for(const f of (await readdir(join(root,folder))).filter(f=>f.endsWith('.sql')).sort()){
+    const sql=await readFile(join(root,folder,f),'utf8');
+    await db.batch(sql.split('--> statement-breakpoint').map(x=>db.prepare(x.trim())));
    }
    handler=req=>worker.fetch(req,env);
   }
@@ -153,5 +233,17 @@ for(const kind of ['node','worker']){
    throw Error('External network access disabled in tests');
   };
   await exercise(handler,env);
+  if(kind==='worker'){
+   const store=workerStorage(env);
+   const db=env.DB;
+   await db.prepare('UPDATE r2_quota SET writes=9999').run();
+   const race=await Promise.allSettled(['first','second'].map(k=>store.put(k,Buffer.alloc(100))));
+   assert.equal(race.filter(x=>x.status==='fulfilled').length,1);
+   const usage=()=>db.prepare('SELECT reads,writes,recovery_reads FROM r2_quota').first();
+   const before=await usage();
+   await worker.scheduled({},env);
+   assert.deepEqual(await usage(),before);
+   assert.equal(before.writes,10000);
+  }
  });
 }

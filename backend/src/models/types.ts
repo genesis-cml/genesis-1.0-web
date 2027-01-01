@@ -1,15 +1,17 @@
 export type Row = Record<string, any>;
 
+export type WriteResult = { success?: boolean; meta: { changes: number } };
+
 export interface Statement {
   bind(...values: unknown[]): Statement;
   first<T = Row>(): Promise<T | null>;
   all<T = Row>(): Promise<{ results: T[] }>;
-  run(): Promise<{ meta: { changes: number } }>;
+  run(): Promise<WriteResult>;
 }
 
 export interface Database {
   prepare(sql: string): Statement;
-  batch(statements: Statement[]): Promise<Array<{ meta: { changes: number } }>>;
+  batch(statements: Statement[]): Promise<WriteResult[]>;
 }
 
 export interface StoredObject {
@@ -23,9 +25,10 @@ export interface Bucket {
   put(key: string, data: ArrayBuffer | Uint8Array, options?: { httpMetadata?: { contentType?: string } }): Promise<void>;
   get(key: string): Promise<StoredObject | null>;
   delete(key: string): Promise<void>;
-  downloadUrl?(key: string): Promise<string>;
-  uploadUrl?(key: string, contentType?: string): Promise<string>;
-  ping?(): Promise<boolean>;
+}
+
+export interface UploadLimit {
+  limit(input:{key:string}): Promise<{success:boolean}>;
 }
 
 export interface EventEnv {
