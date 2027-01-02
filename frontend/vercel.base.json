@@ -8,11 +8,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://unconfigured.invalid/api/:path*"
+      "destination": "https://genesis-v1-api.genesis-hack-gat.workers.dev/api/:path*"
     },
     {
       "source": "/auth/:path*",
-      "destination": "https://unconfigured.invalid/auth/:path*"
+      "destination": "https://genesis-v1-api.genesis-hack-gat.workers.dev/auth/:path*"
     }
   ],
   "headers": [
