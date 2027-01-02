@@ -67,12 +67,9 @@ database.sql
 *.backup.sql
 /.sites-runtime/
 
-# Local hosting, Cloudflare and security guides
-HOSTING.md
-/LOCAL-HOSTING.md
-/CLOUDFLARE.md
-/LOCAL-CLOUDFLARE.md
-/STAGE-1.md
+# Keep only the root README in Git. Already tracked files remain tracked.
+*.md
+!/README.md
 
 # Workspace scaffolding and publication archives
 /.agents/
@@ -82,9 +79,6 @@ HOSTING.md
 *.zip
 *.tgz
 *.tar.gz
-/AI-HANDOFF.md
-/START-HERE.md
-/QA.md
 /SHA256SUMS.txt
 
 # OS metadata

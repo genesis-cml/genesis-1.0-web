@@ -102,7 +102,7 @@ tracks.forEach((b,i)=>{
 });
 choose(0);
 let ticket=0,cut=null;
-// Keep the train ride between adjacent stops. For a long jump, dissolve
+// Keep the train ride between adjacent stops. For a long jump, wipe
 // directly into the destination without flashing the intervening artwork.
 function visitStop(address){
  const far=Math.abs(address-scrollY)>innerHeight*1.8;
@@ -110,6 +110,7 @@ function visitStop(address){
   window.scrollTo({top:address,behavior:still||far?'instant':'smooth'});return;
  }
  root.classList.add('changing-stop');
+ if(address<scrollY)root.classList.add('returning-stop');
  const trip=document.startViewTransition(()=>{
   if(cut!==trip)return;
   window.scrollTo({top:address,behavior:'instant'});
@@ -119,12 +120,12 @@ function visitStop(address){
  });
  cut=trip;
  trip.finished.finally(()=>{
-  if(cut===trip){cut=null;root.classList.remove('changing-stop')}
+  if(cut===trip){cut=null;root.classList.remove('changing-stop','returning-stop')}
  });
 }
 function cancelTrip(){
  cancelAnimationFrame(ticket);ticket=0;
- if(cut){cut.skipTransition();cut=null;root.classList.remove('changing-stop')}
+ if(cut){cut.skipTransition();cut=null;root.classList.remove('changing-stop','returning-stop')}
 }
 function rideTo(el,duration){
  const initial=scrollY,destination=el.offsetTop;let start;

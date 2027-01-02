@@ -100,6 +100,7 @@ test('homepage and guide share a Google Calendar draft for full days or a timed 
  const document={querySelector:()=>clock,querySelectorAll:s=>s==='[data-calendar]'?links:[]};
  const code=await source('scripts/event-time.js')+'\n'+await source('scripts/home-clock.js');
  const home=runInNewContext(code+'\nHomeClock',{document,URL,URLSearchParams,setInterval(){},location:{origin:'https://example.test'}});
+ for(const link of links){assert.equal(link.hidden,true);assert.equal(link.href,undefined)}
  function check(dates){
   for(const link of links){
    const url=new URL(link.href);
@@ -110,8 +111,19 @@ test('homepage and guide share a Google Calendar draft for full days or a timed 
    assert.match(url.searchParams.get('details'),/https:\/\/example.test\//);
   }
  }
- home.sync({startDate:'2027-12-31',endDate:'2028-01-01',startTime:null},0);
+ home.sync({datesPublished:true,startDate:'2027-12-31',endDate:'2028-01-01',startTime:null},0);
  check('20271231/20280102');
- home.sync({startDate:'2027-03-13',endDate:'2027-03-14',startTime:'09:30'},0);
+ home.sync({datesPublished:true,startDate:'2027-03-13',endDate:'2027-03-14',startTime:'09:30'},0);
  check('20270313T040000Z/20270314T040000Z');
+});
+
+test('public month stays broad while the countdown follows both event days in IST',async()=>{
+ const source=await readFile(new URL('../../frontend/src/scripts/event-time.js',import.meta.url),'utf8');
+ const time=runInNewContext(source+'\nEventTime');
+ const count=local=>time.count(time.initial,Date.parse(local+'+05:30'));
+ assert.equal(time.dates(time.initial),'March 2027');
+ assert.equal(count('2027-03-12T23:59:59').units.join(':'),'00:00:00:01');
+ assert.equal(count('2027-03-13T00:00:00').label,'Hackathon underway');
+ assert.equal(count('2027-03-14T23:59:59').label,'Hackathon underway');
+ assert.equal(count('2027-03-15T00:00:00').label,'Event concluded');
 });

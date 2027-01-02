@@ -59,7 +59,7 @@ test('Search metadata, public links, privacy and static files',async t=>{
  root.dataset.theme='dark';change();
  assert.deepEqual(icons.map(i=>i.href),[16,32,48,64,192].map(n=>"/genesis-tab-"+n+".png?v=4"));
  const event=JSON.parse(home.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
- assert.equal(event.startDate,'2027-03-13');assert.equal(event.endDate,'2027-03-14');
+ assert.equal(event.startDate,'2027-03');assert.equal(event.endDate,undefined);
  assert.match(home,/LIMITED/);
  assert.match(home,/action="\/api\/partner"/);assert.match(await get('motion.js'),/fetch\('\/api\/partner'/);
  assert.match(await get('registration.js'),/\['Team','Members','Payment'\]/);

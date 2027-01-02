@@ -1,4 +1,4 @@
-// Both releases use the announced dates until a live schedule becomes available.
+// Display only the month. Keep the exact schedule for the countdown.
 const HomeClock=(()=>{
  const el=s=>document.querySelector(s);
  const label=(selector,value)=>document.querySelectorAll(selector).forEach(n=>{if(n.textContent!==value)n.textContent=value});
@@ -99,7 +99,7 @@ const HomeClock=(()=>{
   }
   // The guide is added after the clock has initialized.
   document.addEventListener('click',e=>{
-   if(!e.target.closest('[data-calendar]')||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+   if(!dates.datesPublished||!e.target.closest('[data-calendar]')||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
    choices();
    e.preventDefault();
    if(picker.showModal)picker.showModal();
@@ -121,10 +121,14 @@ const HomeClock=(()=>{
   };
  }
  function setDates(){
-  label('[data-date]',EventTime.dates(dates));label('[data-days]',EventTime.dates(dates,'short'));
-  const href=google(eventRange());
-  if(picker?.open)choices();
-  document.querySelectorAll('[data-calendar]').forEach(link=>{link.href=href});
+  label('[data-date]',EventTime.dates(dates));label('[data-days]',EventTime.dates(dates));
+  const href=dates.datesPublished?google(eventRange()):null;
+  if(picker?.open){if(href)choices();else picker.close()}
+  document.querySelectorAll('[data-calendar]').forEach(link=>{
+   link.hidden=!href;
+   if(href)link.href=href;
+   else link.removeAttribute?.('href');
+  });
   label('[data-time]',EventTime.time(dates));tick();
  }
  setDates();

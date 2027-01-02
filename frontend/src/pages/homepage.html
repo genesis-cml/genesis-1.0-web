@@ -92,11 +92,12 @@
 }
 </script>
 <link rel="preload" as="font" type="font/woff" href="/Title-700Bold.woff" crossorigin>
-<link rel="stylesheet" href="design.css?v=14"><link rel="stylesheet" href="/notices.css?v=14"><link rel="stylesheet" href="/experience.css?v=15"><link rel="stylesheet" href="/layout.css?v=14"><script src="/daylight.js?v=24" defer></script><script src="/event-time.js" defer></script><script src="/home-clock.js?v=3" defer></script>
-<link rel="stylesheet" href="/station.css?v=26"><script src="/domains.js?v=16" defer></script><script src="/journey.js?v=21" defer></script><script src="/opening.js?v=8" defer></script><script src="motion.js?v=57" defer></script>
+<link rel="stylesheet" href="design.css?v=14"><link rel="stylesheet" href="/notices.css?v=14"><link rel="stylesheet" href="/experience.css?v=15"><link rel="stylesheet" href="/layout.css?v=14"><script src="/daylight.js?v=24" defer></script><script src="/event-time.js" defer></script><script src="/home-clock.js?v=4" defer></script>
+<link rel="stylesheet" href="/station.css?v=26"><script src="/domains.js?v=16" defer></script><script src="/journey.js?v=21" defer></script><script src="/opening.js?v=8" defer></script><script src="motion.js?v=58" defer></script>
 <link rel="stylesheet" href="/pointer.css?v=14"><script defer src="/pointer.js?v=14"></script>
-<link rel="stylesheet" href="/intro-version.css?v=23"><link rel="stylesheet" href="/band.css?v=18">
-<link rel="stylesheet" href="/platform.css?v=25"><link rel="stylesheet" href="/identity.css?v=19"><link rel="stylesheet" href="/cinema.css?v=23"><link rel="stylesheet" href="/matsuri.css?v=17"><script src="/matsuri.js?v=18" defer></script><link rel="stylesheet" href="/shrine.css?v=4"><script src="/shrine.js?v=3" defer></script><link rel="stylesheet" href="/directory.css?v=25"><link rel="stylesheet" href="/courtyard.css?v=6"><script defer src="/sponsors.js?v=1"></script><link rel="stylesheet" href="/breeze.css?v=1"><script defer src="/sakura.js?v=5"></script><script defer src="/security.js"></script>
+<link rel="stylesheet" href="/intro-version.css?v=23"><link rel="stylesheet" href="/band.css?v=19">
+<link rel="stylesheet" href="/platform.css?v=25"><link rel="stylesheet" href="/identity.css?v=19"><link rel="stylesheet" href="/cinema.css?v=23"><link rel="stylesheet" href="/matsuri.css?v=17"><script src="/matsuri.js?v=19" defer></script><link rel="stylesheet" href="/shrine.css?v=4"><script src="/shrine.js?v=3" defer></script><link rel="stylesheet" href="/directory.css?v=25"><link rel="stylesheet" href="/courtyard.css?v=10"><script defer src="/sponsors.js?v=1"></script><link rel="stylesheet" href="/breeze.css?v=1"><script defer src="/sakura.js?v=5"></script><script defer src="/security.js"></script>
+<link rel="stylesheet" href="/transitions.css?v=1">
 </head>
 <body>
 <div id="event-handoff" aria-hidden="true"></div>
@@ -209,7 +210,7 @@
     <text x="48" y="109" letter-spacing="4.4" fill="var(--stamp)" font-size="20">NEXT STOP</text>
     <text x="42" y="190" font-family="Title,serif" font-size="104" font-weight="400" letter-spacing="-5">Domains</text>
     <text x="47" y="265" letter-spacing="2.3" font-size="17">BENGALURU</text>
-    <text x="554" y="265" text-anchor="end" letter-spacing="1.5" font-size="17" data-days>13–14 Mar 2027</text>
+    <text x="554" y="265" text-anchor="end" letter-spacing="1.5" font-size="17" data-days>March 2027</text>
    </g>
    <g fill="none" stroke="currentColor" stroke-width="1.3">
     <circle cx="505" cy="130" r="41" fill="var(--stamp)" stroke="none"/>
@@ -293,7 +294,7 @@
 <div class="wrap">
  <div class="presented">
   <div class="host-marks"><span class="gat-art" role="img" aria-label="Global Academy of Technology"></span><span class="club-art" role="img" aria-label="Anveshan, CSE (AI &amp; ML)"></span></div>
-  <div class="credit">Department of CSE (AI &amp; ML)<span>presents</span></div>
+  <div class="credit"><strong>Department of CSE (AI &amp; ML)</strong><small>Global Academy of Technology, Bengaluru</small><span>presents</span></div>
  </div>
  <h1 class="station-title">
   <span class="title-copy">GENESIS 1.0</span>
@@ -333,12 +334,12 @@
  </h1>
  <p class="subtitle"><span>24-Hour</span> National Hackathon</p>
  <div class="facts">
- <a class="hero-day" href="#timeline"><svg><use href="#date"/></svg><span data-days>13–14 Mar 2027</span></a>
+ <a class="hero-day" href="#timeline"><svg><use href="#date"/></svg><span data-days>March 2027</span></a>
  <a href="#contact" aria-label="GAT, Bengaluru"><svg><use href="#pin"/></svg><span class="desktop-place">GAT<span class="fact-extra">, Bengaluru</span></span><span class="phone-place">Bengaluru</span></a>
  <a href="#prizes" aria-label="₹60,000 prize pool"><svg><use href="#cup"/></svg><span>₹60,000<span class="fact-extra"> prize pool</span></span></a>
  </div>
  <div class="departure">
-  <a href="#timeline" class="rail-countdown"><span id="rail-when" class="clock-title">Until 13 Mar</span>
+  <a href="#timeline" class="rail-countdown"><span id="rail-when" class="clock-title">Starts in</span>
    <time id="rail-clock" role="timer" aria-live="off">
     <span><b>––</b><small>Days</small></span><span><b>––</b><small>Hrs</small></span><span><b>––</b><small>Min</small></span><span><b>––</b><small>Sec</small></span>
    </time></a>
@@ -374,7 +375,7 @@
    <a class="under" href="https://gat.ac.in/about-us.html" target="_blank" rel="noopener">Explore GAT</a>
   </article>
   <figure class="campus-print">
-   <div class="campus-portrait" role="img" aria-label="The clock tower and courtyard at Global Academy of Technology"></div>
+   <img class="campus-portrait" src="/gat.webp?v=2" width="1414" height="2000" alt="Global Academy of Technology logo and Next 25 Years anniversary emblem">
    <figcaption><span lang="ja" aria-hidden="true">大学</span> GAT · Bengaluru</figcaption>
   </figure>
   <article>
@@ -396,7 +397,7 @@
  <div class="kicker"><span lang="ja" class="jp" aria-hidden="true">概要</span>About the hackathon</div>
  <h2>From brief<br><em>to build.</em></h2>
  <p>GENESIS brings student teams from across India to Global Academy of Technology in Bengaluru for 24 hours of building together.</p>
- <p>Choose a domain when you register. On campus, you’ll get a problem statement, build a working prototype and present it to the jury.</p>
+ <p>Choose a domain when you register. On campus, you’ll get a problem statement and build a prototype over two rounds. The top three teams will present in the auditorium.</p>
  <div class="actions"><a class="brush" href="#domains" data-travel="yes"><span>Explore domains</span></a><a href="#timeline" class="under">See the timeline</a></div>
  </div>
 </section>
@@ -438,15 +439,16 @@
 <section id="timeline" data-dim=".76" tabindex="-1">
  <div class="wrap split">
  <div><div class="kicker"><span lang="ja" class="jp" aria-hidden="true">日程</span>Timeline</div>
- <h2>Event <em>schedule.</em></h2><h3 data-date>13–14 March 2027</h3>
- <p><span data-time>Start time to be announced</span>. All times are in IST.</p><a class="calendar-add" data-calendar aria-haspopup="dialog" aria-controls="calendar-picker"><svg aria-hidden="true"><use href="#date"/></svg>Add to calendar</a></div>
+ <h2>Event <em>schedule.</em></h2><h3 data-date>March 2027</h3>
+ <p><span data-time>Start time to be announced</span>. All times are in IST.</p><a class="calendar-add" hidden data-calendar aria-haspopup="dialog" aria-controls="calendar-picker"><svg aria-hidden="true"><use href="#date"/></svg>Add to calendar</a></div>
  <ol class="list steps">
- <li><h3>Registration</h3><p>Submit one request per team. The organisers review each entry.</p></li>
- <li><h3>Arrival</h3><p>Check in with the team at the venue.</p></li>
- <li><h3>Opening ceremony</h3><p>Meet the organisers and get your challenge.</p></li>
- <li><h3>Build and review</h3><p>Work on your prototype and complete Round 1.</p></li>
- <li><h3>PPT upload</h3><p>Submit your presentation after Round 1.</p></li>
- <li><h3>Final presentations and awards</h3><p>Present your project and meet the winning teams.</p></li>
+ <li><h3>Registration</h3><p>The lead registers the team and chooses one domain.</p></li>
+ <li><h3>Check-in and opening ceremony</h3><p>Check in together and collect your problem statement.</p></li>
+ <li><h3>Round 1</h3><p>Build the first version of your prototype and show your progress to the reviewers.</p></li>
+ <li><h3>Presentation upload</h3><p>Upload your slides as a PPT or PPTX file of up to 15 MB.</p></li>
+ <li><h3>Round 2</h3><p>Demonstrate your working prototype. The jury selects three teams for the final review.</p></li>
+ <li><h3>Final review</h3><p>The top three teams present their projects to the jury in the auditorium.</p></li>
+ <li><h3>Awards</h3><p>The organisers announce the winners and present the prizes.</p></li>
  </ol>
  </div>
 </section>
@@ -454,18 +456,18 @@
  <div class="wrap"><div class="kicker"><span lang="ja" class="jp" aria-hidden="true">参加規則</span>Guidelines</div>
  <h2>How it <em>works.</em></h2>
  <div class="rules">
- <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M18 10a4 4 0 1 1-8 0 4 4 0 1 1 8 0M5 25v-1a9 8 0 0 1 14-6M25 15l1.6 3.7 4 .4-3 2.6.9 4-3.5-2-3.5 2 .9-4-3-2.6 4-.4Z"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">一</b></span><h3>Team lead</h3><p>Choose one person to register your team and receive your submission reference.</p></div>
- <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M19.5 11a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M9 25v-1a7 7 0 0 1 14 0v1M7 8a3.5 3.5 0 0 0 0 7m-5 8v-1q0-4 5-4M25 8a3.5 3.5 0 0 1 0 7m5 8v-1q0-4-5-4"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">二</b></span><h3>Teams</h3><p>Register 2–4 members in one domain. Have each member’s email, phone and college name ready.</p></div>
- <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M4 10V5h5M23 5h5v5M28 22v5h-5M9 27H4v-5M9 10h5v5H9zM18 10h5v5h-5zM9 19h5v4H9zM18 19h2v2h3v2m-5 0h.5"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">三</b></span><h3>On site</h3><p>Check in together. The organisers will share event-day instructions before arrival.</p></div>
- <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M23 5H8a4 4 0 0 0-4 4v14a3 3 0 0 0 3 3h17a4 4 0 0 0 4-4v-2H11v2q0 4-4 4M23 20V9a4 4 0 1 1 8 0h-8M10 10h7M10 15h8"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">四</b></span><h3>Round 1</h3><p>Get the brief on campus. The PPT upload opens after Round 1.</p></div>
- <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M4 6h24v3H4zM6 9v13h20V9M16 22v6m-5 0h10M10 17l4-4 4 3 4-5"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">五</b></span><h3>Presentation</h3><p>Show your working prototype and explain the choices behind it.</p></div>
- <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M16 5v22M10 27h12M5 9l11-2 11 2M7 9l-5 10h10L7 9M2 19q5 6 10 0M25 9l-5 10h10L25 9M20 19q5 6 10 0"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">六</b></span><h3>Judging</h3><p>We’ll publish the assessment criteria in the official rulebook.</p></div>
+ <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M18 10a4 4 0 1 1-8 0 4 4 0 1 1 8 0M5 25v-1a9 8 0 0 1 14-6M25 15l1.6 3.7 4 .4-3 2.6.9 4-3.5-2-3.5 2 .9-4-3-2.6 4-.4Z"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">一</b></span><h3>Team lead</h3><p>Choose one lead to register the team and track its application.</p></div>
+ <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M19.5 11a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M9 25v-1a7 7 0 0 1 14 0v1M7 8a3.5 3.5 0 0 0 0 7m-5 8v-1q0-4 5-4M25 8a3.5 3.5 0 0 1 0 7m5 8v-1q0-4-5-4"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">二</b></span><h3>Teams</h3><p>Register 2–4 students in one domain. Have each member’s email, phone number and college name ready.</p></div>
+ <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M4 10V5h5M23 5h5v5M28 22v5h-5M9 27H4v-5M9 10h5v5H9zM18 10h5v5h-5zM9 19h5v4H9zM18 19h2v2h3v2m-5 0h.5"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">三</b></span><h3>On campus</h3><p>Check in together and get your problem statement at the opening ceremony.</p></div>
+ <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M23 5H8a4 4 0 0 0-4 4v14a3 3 0 0 0 3 3h17a4 4 0 0 0 4-4v-2H11v2q0 4-4 4M23 20V9a4 4 0 1 1 8 0h-8M10 10h7M10 15h8"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">四</b></span><h3>Round 1</h3><p>Build a first version and show your progress. Upload your slides after this round.</p></div>
+ <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M4 6h24v3H4zM6 9v13h20V9M16 22v6m-5 0h10M10 17l4-4 4 3 4-5"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">五</b></span><h3>Round 2</h3><p>Demo your working prototype to the jury. Three teams advance to the final review.</p></div>
+ <div><span class="rule-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="M16 5v22M10 27h12M5 9l11-2 11 2M7 9l-5 10h10L7 9M2 19q5 6 10 0M25 9l-5 10h10L25 9M20 19q5 6 10 0"/></svg></span><span class="rule-tag" aria-hidden="true"><svg viewBox="0 0 122 62"><use href="#kasumi"/></svg><b lang="ja">六</b></span><h3>Final review</h3><p>The top three teams present in the auditorium. The awards ceremony follows.</p></div>
  </div><a class="under" href="#jury">Jury details</a></div>
 </section>
 <section id="jury" data-dim=".24" tabindex="-1">
  <div class="wrap"><div class="kicker"><span lang="ja" class="jp" aria-hidden="true">審査員</span>Jury</div>
  <h2>Meet the <em>jury.</em></h2>
- <p>We’ll introduce the judges and share the assessment criteria here before the event.</p></div>
+ <p>We’ll introduce the jury here before the hackathon.</p></div>
 </section>
 <section id="crew" data-dim=".64" tabindex="-1">
  <div class="wrap crew-wrap">
@@ -500,11 +502,11 @@
  <p>Still curious? <a class="under" href="#support">Ask the organisers</a></p></div>
  <div class="questions">
  <!-- live --><details><summary>How do I check my registration?</summary><p>Sign in to <a href="/register">registration</a> with the lead’s Google account to resume the payment step or check your registration status. The team dashboard is coming soon.</p></details><!-- /live --><!-- launch <details><summary>When can we register?</summary><p><a href="#registration">Registration opens soon.</a> One team lead will register all 2–4 members.</p></details> -->
- <details><summary>When and where is GENESIS?</summary><p><span data-date>13–14 March 2027</span> at <a href="https://maps.app.goo.gl/ZxiKZDX2ZfqTRvaz6" target="_blank" rel="noopener">Global Academy of Technology, Bengaluru</a>. <span data-time>Start time to be announced</span>.</p></details>
+ <details><summary>When and where is GENESIS?</summary><p><span data-date>March 2027</span> at <a href="https://maps.app.goo.gl/ZxiKZDX2ZfqTRvaz6" target="_blank" rel="noopener">Global Academy of Technology, Bengaluru</a>. <span data-time>Start time to be announced</span>.</p></details>
  <details><summary>Which domains can we choose?</summary><p>Software Development, AI &amp; ML or Cybersecurity. <a href="#domains">Explore the domains</a>.</p></details>
  <details><summary>When will we get our problem statement?</summary><p>The organisers will share your assigned challenge on campus when the hackathon starts.</p></details>
  <details><summary>What do we need for check-in and meals?</summary><p>The organising team will share the arrangements with registered leads before the event.</p></details>
- <details><summary>How do we submit our presentation?</summary><p>After Round 1, the organisers will share submission instructions. Prepare a PPT or PPTX of 15 MB or less.</p></details>
+ <details><summary>How do we submit our presentation?</summary><p>After Round 1, upload a PPT or PPTX file of up to 15 MB using the organisers’ instructions. After Round 2, the top three teams will present in the auditorium for the final review.</p></details>
  </div></div>
 </section>
 <section id="registration" data-dim=".58" tabindex="-1">
@@ -562,12 +564,13 @@
    <a href="#partners"><svg aria-hidden="true"><use href="#handshake"/></svg>Partner with us</a>
   </div>
   <div class="support" id="support" tabindex="-1"><h3>Help &amp; support</h3>
+   <p id="contact-hint">Tap to chat on WhatsApp · Hold to copy</p>
    <div class="help-groups">
     <div><h4>Registration</h4><span>Vikas G</span><small>Registration Head</small>
-     <a href="tel:+917899731966" aria-label="Call Vikas G for registration at +91 78997 31966"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 3H4a1.5 1.5 0 0 0-1.5 1.7A19 19 0 0 0 19.3 21.5 1.5 1.5 0 0 0 21 20v-3.5l-5-2.1-2.3 2a16 16 0 0 1-6.1-6.1l2-2.3Z"/></svg>+91 78997 31966</a>
+     <a href="https://wa.me/917899731966?text=Hi%20Vikas%2C%20I%20have%20a%20question%20about%20GENESIS%201.0%20registration." class="whatsapp" target="_blank" rel="noopener noreferrer" draggable="false" aria-label="Message Vikas G on WhatsApp at +91 78997 31966" aria-describedby="contact-hint" title="Open WhatsApp · Hold to copy number"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 17.1a9.8 9.8 0 1 1 3.7 3.6L2 22z"/><path stroke="none" fill="currentColor" d="M8.7 6.6c-.4 0-.7.2-1 .5-.6.6-1 1.4-1 2.2 0 1.3.9 2.7 2.3 4.3 1.8 2.1 4.4 3.5 6.3 3.5 1 0 2.3-.9 2.5-1.8l.1-.9c0-.3-.2-.4-.5-.5l-2.3-1.1c-.4-.2-.6-.1-.8.2l-1 1.2c-.2.2-.4.2-.7.1a7.4 7.4 0 0 1-3.4-3c-.1-.2-.1-.4.1-.6l.8-1c.2-.2.2-.4.1-.7l-.9-2.1c-.1-.3-.3-.3-.6-.3Z"/></svg>+91 78997 31966</a>
     </div>
     <div><h4>Other queries</h4><span>Ajay Gowda H</span><small>Convener</small>
-     <a href="tel:+916360186585" aria-label="Call Ajay Gowda H for other queries at +91 63601 86585"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 3H4a1.5 1.5 0 0 0-1.5 1.7A19 19 0 0 0 19.3 21.5 1.5 1.5 0 0 0 21 20v-3.5l-5-2.1-2.3 2a16 16 0 0 1-6.1-6.1l2-2.3Z"/></svg>+91 63601 86585</a>
+     <a href="https://wa.me/916360186585?text=Hi%20Ajay%2C%20I%20have%20a%20question%20about%20GENESIS%201.0." class="whatsapp" target="_blank" rel="noopener noreferrer" draggable="false" aria-label="Message Ajay Gowda H on WhatsApp at +91 63601 86585" aria-describedby="contact-hint" title="Open WhatsApp · Hold to copy number"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 17.1a9.8 9.8 0 1 1 3.7 3.6L2 22z"/><path stroke="none" fill="currentColor" d="M8.7 6.6c-.4 0-.7.2-1 .5-.6.6-1 1.4-1 2.2 0 1.3.9 2.7 2.3 4.3 1.8 2.1 4.4 3.5 6.3 3.5 1 0 2.3-.9 2.5-1.8l.1-.9c0-.3-.2-.4-.5-.5l-2.3-1.1c-.4-.2-.6-.1-.8.2l-1 1.2c-.2.2-.4.2-.7.1a7.4 7.4 0 0 1-3.4-3c-.1-.2-.1-.4.1-.6l.8-1c.2-.2.2-.4.1-.7l-.9-2.1c-.1-.3-.3-.3-.6-.3Z"/></svg>+91 63601 86585</a>
     </div>
    </div>
   </div>
@@ -595,4 +598,5 @@
  </div>
 </dialog>
 <div id="pointer" aria-hidden="true"><i></i></div>
-<script src="/traveller.js?v=15" defer></script><script src="/glazing.js?v=15" defer></script><script src="/railway.js?v=23" defer></script><script src="/weather.js?v=23" defer></script><script src="/lake-air.js?v=3" defer></script><script src="/waterside.js?v=4" defer></script><script src="/cinema.js?v=17" defer></script><script src="/scenes.js?v=25" defer></script><script src="/coast.js?v=37" defer></script><!-- live --><script src="/directory.js?v=16" defer></script><script src="/crew.js?v=39" defer></script><!-- /live --><script src="/station.js?v=20" defer></script></body></html>
+<script src="/traveller.js?v=15" defer></script><script src="/glazing.js?v=15" defer></script><script src="/railway.js?v=23" defer></script><script src="/weather.js?v=23" defer></script><script src="/lake-air.js?v=3" defer></script><script src="/waterside.js?v=4" defer></script><script src="/cinema.js?v=17" defer></script><script src="/scenes.js?v=25" defer></script><script src="/coast.js?v=37" defer></script><!-- live --><script src="/directory.js?v=16" defer></script><script src="/crew.js?v=40" defer></script><!-- /live --><script src="/station.js?v=22" defer></script><div id="contact-feedback" role="status" aria-live="polite" aria-atomic="true"></div>
+</body></html>

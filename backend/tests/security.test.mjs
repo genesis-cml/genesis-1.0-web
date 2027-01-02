@@ -36,11 +36,11 @@ async function fixture(t){
  const app=createApp({db,storage:store,env,authConfig,storageMode:'local'});
  return {tmp,db,store,env,app,secret:authConfig.secret};
 }
-async function enroll(env,num,count=2){
+async function enroll(env,num,count=2,domain='AI & ML'){
  const user={userId:'user'+num,email:'person'+num+'@example.test'};
  const people=Array.from({length:count},(_,i)=>({name:'Student '+i,college:'College & Institute',
   email:i?'mate'+i+'@example.test':user.email,phone:'998888666'+i}));
- const entry={op:'apply',name:"O'Brien team "+num,people:JSON.stringify(people),domain:'AI & ML',consent:'yes'};
+ const entry={op:'apply',name:"O'Brien team "+num,people:JSON.stringify(people),domain,consent:'yes'};
  const {id}=await (await registration(env,user,entry)).json();
  return {id,user,entry,pay:utr=>registration(env,user,{op:'pay',file:file(),utr,id})};
 }
@@ -268,4 +268,27 @@ test('test and primary frontends ship the same proxy with no secret values in th
   assert.equal(policy.includes('https://challenges.cloudflare.com'),['index','register'].includes(name));
   if(['index','register','organisers','desk'].includes(name))assert.match(html,/src="\/security.js"/);
  }
+});
+
+test('domain codes advance independently and concurrent approvals never duplicate a number or mail job',async t=>{
+ const {db,env}=await fixture(t),vault=await applicationVault(env.GENESIS_APPLICATION_KEY);
+ const teams=[];
+ const read=id=>db.prepare('SELECT id,payload FROM applications WHERE id=?').bind(id).first();
+ for(const domain of ['Software Development','Cybersecurity','AI & ML','Software Development','Software Development']){
+  const n=teams.length+1,team=await enroll(env,n,2,domain);
+  await team.pay('SAMPLE1234'+n);
+  const revision=await hash((await read(team.id)).payload);
+  teams.push({
+   approve:()=>confirm(env,team.id,env.GENESIS_OWNER,revision),
+   code:async()=>(await vault.open(await read(team.id))).code
+  });
+ }
+ const race=await Promise.allSettled([teams[0].approve(),teams[0].approve()]);
+ assert.equal(race.filter(r=>r.status==='fulfilled').length,1);
+ assert.ok(reject(409)(race.find(r=>r.status==='rejected').reason));
+ await Promise.all(teams.slice(1).map(team=>team.approve()));
+ const codes=await Promise.all(teams.map(team=>team.code()));
+ assert.deepEqual(codes.slice(0,3),['SD-01','CS-01','AIML-01']);
+ assert.deepEqual(codes.slice(3).sort(),['SD-02','SD-03']);
+ assert.equal((await db.prepare('SELECT COUNT(*) n FROM v1_mail').first()).n,10);
 });

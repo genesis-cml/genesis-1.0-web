@@ -36,7 +36,7 @@ check(upload?.simple?.limit===5&&upload.simple.period===60&&upload.namespace_id!
 check(['PUBLIC_LIMIT','INTAKE_LIMIT'].every(name=>worker.ratelimits?.some(r=>r.name===name&&r.simple?.period===60))&&new Set(worker.ratelimits.map(r=>r.namespace_id)).size===worker.ratelimits.length,'Check public edge limiters and distinct namespaces.');
 check((await readdir(new URL(t.frontend,import.meta.url))).includes('middleware.js'),'Restore the signed proxy middleware.');
 const migrations=await readdir(new URL('./drizzle/',import.meta.url));
-check(['0018_security.sql','0011_v1_access_mail.sql','0012_member_names.sql','0013_payment_attempts.sql','0014_storage_quota.sql','0015_removed_registrations.sql','0016_registration_control.sql'].every(file=>migrations.includes(file)),'Restore the D1 migrations.');
+check(['0019_domain_team_codes.sql','0018_security.sql','0011_v1_access_mail.sql','0012_member_names.sql','0013_payment_attempts.sql','0014_storage_quota.sql','0015_removed_registrations.sql','0016_registration_control.sql'].every(file=>migrations.includes(file)),'Restore the D1 migrations.');
 const mode=worker.vars?.GENESIS_MAIL_MODE;
 
 let secrets;

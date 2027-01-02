@@ -3,20 +3,96 @@
  const label=(selector,value)=>els(selector).forEach(n=>{if(n.textContent!==value)n.textContent=value});
  const items=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
  const band=el('.updates-band'),toggle=el('#update-switch'),ticker=el('#updates-track');
+ const updates=ticker.parentElement;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ let drag,settling,resumeTimer,skipTap=false;
+ function releaseTicker(){
+  clearTimeout(resumeTimer);cancelAnimationFrame(settling);
+  drag=null;band.classList.remove('scrubbing');
+ }
  function pauseBand(on){
+  releaseTicker();
   band.classList.toggle('paused',on);
   toggle.setAttribute('aria-pressed',String(on));toggle.setAttribute('aria-label',on?'Resume updates':'Pause updates');
  }
- pauseBand(matchMedia('(prefers-reduced-motion: reduce)').matches);
+ pauseBand(reduce.matches);
+ reduce.addEventListener('change',()=>pauseBand(reduce.matches));
  toggle.onclick=()=>pauseBand(!band.classList.contains('paused'));
- ticker.parentElement.onclick=toggle.onclick;
+ updates.onclick=()=>{if(!skipTap)toggle.onclick();skipTap=false};
+ // Use the existing seamless CSS loop as a scrubber. Seek its playhead
+ // directly so a swipe never competes with a separate scroll offset.
+ const wrap=(n,size)=>((n%size)+size)%size;
+ function seekBulletin(state,x){
+  state.animation.currentTime=wrap(x,state.width)*state.duration/state.width;
+ }
+ updates.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!e.isPrimary)return;
+  releaseTicker();skipTap=false;
+  const row=ticker.firstElementChild,animation=ticker.getAnimations()[0];
+  if(!row||!animation)return;
+  band.classList.add('scrubbing');
+  const width=ticker.getBoundingClientRect().width/2;
+  const duration=animation.effect.getTiming().duration;
+  const start=wrap(animation.currentTime,duration)*width/duration;
+  const left=row.getBoundingClientRect().left;
+  // Split wide notices into overlapping reading positions on small screens.
+  const stops=[],stride=updates.clientWidth*.8;
+  for(const span of row.children){
+   const box=span.getBoundingClientRect();
+   const count=Math.ceil(box.width/Math.max(stride,1));
+   for(let i=0;i<count;i++)stops.push(box.left-left-18+i*box.width/count);
+  }
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,start,width,duration,animation,stops,cycle:row.getBoundingClientRect().width};
+  updates.setPointerCapture(e.pointerId);
+ });
+ updates.addEventListener('pointermove',e=>{
+  if(drag?.id!==e.pointerId)return;
+  const dx=drag.x-e.clientX,dy=drag.y-e.clientY;
+  if(!drag.moved){
+   if(Math.max(Math.abs(dx),Math.abs(dy))<7)return;
+   skipTap=true;
+   if(Math.abs(dx)<Math.abs(dy)){releaseTicker();return}
+   drag.moved=true;
+  }
+  seekBulletin(drag,drag.start+dx);
+ });
+ updates.addEventListener('pointerup',e=>{
+  if(drag?.id!==e.pointerId)return;
+  const state=drag,dx=state.x-e.clientX;
+  if(!state.moved&&Math.abs(dx)<7){releaseTicker();return}
+  drag=null;skipTap=true;
+  const position=state.start+dx;
+  // A short flick advances one notice. For long text or a deliberate drag,
+  // keep the reader's chosen position so every word stays reachable.
+  let target=position;
+  if(Math.abs(dx)>=22&&Math.abs(dx)<updates.clientWidth*.65){
+   const direction=Math.sign(dx);
+   const distances=state.stops.map(x=>wrap((x-state.start)*direction,state.cycle));
+   const step=Math.min(...distances.filter(d=>d>24));
+   if(Number.isFinite(step)&&step>Math.abs(dx))target=state.start+direction*step;
+  }
+  const began=performance.now();
+  function settle(now){
+   const t=reduce.matches||target===position?1:Math.min(1,Math.max(0,(now-began)/220));
+   seekBulletin(state,position+(target-position)*(1-(1-t)**3));
+   if(t<1)settling=requestAnimationFrame(settle);
+   else resumeTimer=setTimeout(releaseTicker,2700);
+  }
+  settle(began);
+ });
+ function cancelSwipe(e){
+  if(drag?.id===e.pointerId){skipTap=true;releaseTicker()}
+ }
+ updates.addEventListener('pointercancel',cancelSwipe);
+ updates.addEventListener('lostpointercapture',cancelSwipe);
+ addEventListener('pagehide',releaseTicker);
  function bulletins(notices){
   const messages=notices.map(n=>n.message);
-  const key=JSON.stringify(messages);if(key===story)return;story=key;ticker.replaceChildren();
+  const key=JSON.stringify(messages);if(key===story)return;story=key;releaseTicker();ticker.replaceChildren();
   band.hidden=!messages.length;if(!messages.length)return;
   const row=document.createElement('div');row.append(...messages.map(m=>items('span',m)));
   ticker.replaceChildren(row);
-  const repeat=Math.min(12,Math.ceil((window.innerWidth+400)/Math.max(row.offsetWidth,200)));
+  const repeat=Math.min(12,Math.ceil((window.innerWidth+400)/Math.max(row.offsetWidth,1)));
   for(let i=1;i<repeat;i++){const copy=row.cloneNode(true);copy.setAttribute('aria-hidden','true');ticker.append(copy)}
   ticker.style.setProperty('--run',ticker.offsetWidth/46+'s');
   for(const n of Array.from(ticker.children)){const copy=n.cloneNode(true);copy.setAttribute('aria-hidden','true');ticker.append(copy)}
@@ -26,7 +102,6 @@
  function capacity(open){el('#register-button').hidden=!open}
  const roll=el('#roll'),state=el('#roll-state'),groups=el('#groups'),roster=el('#roster'),grid=el('#all-profiles');
  let selected=new URLSearchParams(location.search).get('crew'),people='',story='',version=0;
- const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const smallScreen=matchMedia('(max-width:680px), (max-aspect-ratio:4/5)');
  const picker=items('select','');picker.id='crew-picker';picker.hidden=true;picker.setAttribute('aria-label','Filter organisers');
  groups.after(picker);

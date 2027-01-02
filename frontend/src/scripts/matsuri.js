@@ -147,10 +147,10 @@
 // Each stop follows the reference's vermilion brush line and stamped seal.
 (()=>{
  const list=document.querySelector('#timeline .steps'),root=document.documentElement;
- const phrases=['Before the event','On campus','At the start','Round 1','After Round 1','Final round'];
+ const phrases=['Before the event','On campus','First review','After Round 1','Second review','Auditorium','Closing ceremony'];
  const marks=Array.from(list.children,(li,i)=>{
   const seal=document.createElement('span'),when=document.createElement('span');
-  seal.className='hanko';seal.lang='ja';seal.ariaHidden='true';seal.textContent='登着始作提賞'[i];
+  seal.className='hanko';seal.lang='ja';seal.ariaHidden='true';seal.textContent='登着作提選演賞'[i];
   when.className='when';when.textContent=phrases[i];li.prepend(seal,when);
   return seal;
  });
@@ -236,7 +236,9 @@
   link.textContent=id==='hosts'?'Sponsors & hosts':id==='faq'?'FAQ':id[0].toUpperCase()+id.slice(1);stops.append(link);
  }
  book.querySelector('.trip-actions a:not([data-calendar])').href=document.querySelector('#contact a[href^="https://maps"]').href;
- book.querySelector('[data-calendar]').href=document.querySelector('.calendar-add').href;
+ const calendar=document.querySelector('.calendar-add'),guideCalendar=book.querySelector('[data-calendar]');
+ guideCalendar.hidden=calendar.hidden;
+ if(!calendar.hidden)guideCalendar.href=calendar.href;
  book.onclick=e=>{if(e.target===book||e.target.closest('.shut,a:not([data-calendar])'))book.close()};
  charm.onclick=()=>{
 
@@ -279,7 +281,7 @@
   const link=['localhost','127.0.0.1','[::1]'].includes(location.hostname)?'':'\n\n'+new URL('/',location.origin).href;
   const domain=field.value?' in '+field.value:'';
   const share=size.value==='3'?'about ₹333.33':'₹'+1000/Number(size.value);
-  message.value='Want to join my team for GENESIS 1.0? It’s a 24-hour hackathon at Global Academy of Technology, Bengaluru, on '+day+'.\n\nI’m putting together a team of '+size.value+domain+'. The ₹1,000 team fee works out to '+share+' each.'+link;
+  message.value='Want to join my team for GENESIS 1.0? It’s a 24-hour hackathon at Global Academy of Technology, Bengaluru, in '+day+'.\n\nI’m putting together a team of '+size.value+domain+'. The ₹1,000 team fee works out to '+share+' each.'+link;
   response.textContent='';
  }
  field.onchange=size.onchange=draft;

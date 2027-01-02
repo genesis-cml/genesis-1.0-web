@@ -231,10 +231,10 @@ async function exercise(handler,env){
  const firstReview={id,revision:saved.items[0].revision};
  const results=await Promise.all([staff(reg,'confirm',firstReview),staff(owner,'confirm',firstReview)]);
  assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
- const confirmed=await ok(await desk(user,'registration'));assert.match(confirmed.code,/^GEN-[A-F0-9]{16}$/);
+ const confirmed=await ok(await desk(user,'registration'));assert.equal(confirmed.code,'AIML-01');
  assert.equal(sendLog.length,0);
  const listed=(await ok(await staff(reg))).items[0];
- assert.equal(listed.codeTail,confirmed.code.slice(-4));
+ assert.equal(listed.codePrefix,'AIML');assert.equal(listed.codeTail,undefined);
  assert.ok(!JSON.stringify(listed).includes(confirmed.code));
  assert.equal((await staff(sponsor,'teamCode',{id,section:'registrations'})).status,403);
  assert.equal((await ok(await staff(reg,'teamCode',{id}))).code,confirmed.code);
@@ -285,7 +285,7 @@ async function exercise(handler,env){
    assert.ok(sheet.includes(confirmed.code));
    assert.ok(sheet.includes('>001234567890<'));
    assert.ok(sheet.includes('>Demo UTR / RRN<'));
-   assert.equal(sheet.match(/GEN-[A-F0-9]{16}/g)?.length,2);
+   assert.equal(sheet.match(/AIML-0[12]/g)?.length,2);
    assert.ok(!sheet.includes(id.slice(0,10).toUpperCase()));
    assert.doesNotMatch(sheet,/>Reference</);
   }else{

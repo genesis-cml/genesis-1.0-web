@@ -361,7 +361,8 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
    const code=row.stage==='confirmed'?a.code:undefined;
    // The directory keeps its masked display and separate audited reveal action.
    const fields=exporting?{code}:{
-    codeTail:code?.slice(-4),codeHash:code?await hash(code):undefined,
+    codeTail:code?.startsWith('GEN-')?code.slice(-4):undefined,
+    codePrefix:code&&!code.startsWith('GEN-')?code.split('-')[0]:undefined,codeHash:code?await hash(code):undefined,
     id:row.id,revision:await hash(row.payload)
    };
    return {...fields,correction:a.correction,created:row.created,stage:row.stage,name:a.name,domain:a.domain,confirmed:a.confirmed,

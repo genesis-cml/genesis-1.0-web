@@ -27,19 +27,36 @@ export async function confirm(env:EventEnv,id:string,actor:string,revision:strin
  if(revision!==await hash(row.payload))fail('Registration changed. Refresh and review the latest screenshot.',409);
  const a=await vault.open(row);
  if(!a.receipt?.key||!a.bank?.demo)fail('Missing demonstration receipt.',409);
+ const prefix=new Map([['Software Development','SD'],['Cybersecurity','CS'],['AI & ML','AIML']]).get(a.domain);
+ if(!prefix)fail('Unknown registration domain. Review the application.',409);
  const now=Date.now();
- a.code='GEN-'+token().slice(0,16).toUpperCase();a.confirmed=now;
+ a.confirmed=now;
  a.dashboard=env.GENESIS_ORIGIN+'/desk';
- const payload=await vault.seal(id,a);
- const [changed]=await db.batch([
-  db.prepare("UPDATE applications SET payload=?,stage='confirmed',updated=? WHERE id=? AND stage='submitted' AND payload=?")
-    .bind(payload,now,id,row.payload),
-  ...a.people.map((_:unknown,i:number)=>db.prepare(`INSERT INTO v1_mail(application,member,state,due)
-   SELECT id,?,?,? FROM applications WHERE id=? AND payload=?`).bind(i,live(env)?'pending':'preview',now,id,payload)),
-  db.prepare("INSERT INTO v1_audit(id,actor,action,subject,created) SELECT ?,?,'confirm',id,? FROM applications WHERE id=? AND payload=?")
-   .bind(token(),actor,now,id,payload)
- ]);
- if(!changed.meta.changes)fail('Already confirmed. Refresh for the latest delivery status.',409);
+ // Compare both the reviewed application and the domain counter in the same
+ // write transaction. Only the winning sealed payload can advance the counter.
+ for(let attempt=0;attempt<5;attempt++){
+  const counter=await db.prepare('SELECT last_number FROM v1_domain_counters WHERE prefix=?').bind(prefix).first();
+  if(!counter)fail('Team numbering is unavailable. Please contact the event owner.',503);
+  a.code=prefix+'-'+String(counter.last_number+1).padStart(2,'0');
+  const payload=await vault.seal(id,a);
+  const [changed]=await db.batch([
+   db.prepare(`UPDATE applications SET payload=?,stage='confirmed',updated=?
+    WHERE id=? AND stage='submitted' AND payload=?
+    AND EXISTS(SELECT 1 FROM v1_domain_counters WHERE prefix=? AND last_number=?)`)
+    .bind(payload,now,id,row.payload,prefix,counter.last_number),
+   db.prepare(`UPDATE v1_domain_counters SET last_number=last_number+1
+    WHERE prefix=? AND EXISTS(SELECT 1 FROM applications WHERE id=? AND payload=?)`)
+    .bind(prefix,id,payload),
+   ...a.people.map((_:unknown,i:number)=>db.prepare(`INSERT INTO v1_mail(application,member,state,due)
+    SELECT id,?,?,? FROM applications WHERE id=? AND payload=?`).bind(i,live(env)?'pending':'preview',now,id,payload)),
+   db.prepare("INSERT INTO v1_audit(id,actor,action,subject,created) SELECT ?,?,'confirm',id,? FROM applications WHERE id=? AND payload=?")
+    .bind(token(),actor,now,id,payload)
+  ]);
+  if(changed.meta.changes)return;
+  if(!await db.prepare("SELECT id FROM applications WHERE id=? AND stage='submitted' AND payload=?").bind(id,row.payload).first())
+   fail('Registration changed or already confirmed. Please refresh.',409);
+ }
+ fail('Another team was just confirmed. Please retry.',409);
 }
 
 // A lease protects cron and inline delivery from racing. A stable provider key

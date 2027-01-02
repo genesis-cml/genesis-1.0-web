@@ -2,7 +2,7 @@ import {writeFile,readFile} from 'node:fs/promises';
 import path from 'node:path';
 
 const pages={
- index:{slug:'/',title:'GENESIS 1.0 | National Hackathon at GAT Bengaluru',description:'Join GENESIS 1.0 on 13–14 March 2027 at Global Academy of Technology, Bengaluru. Build for 24 hours across three domains and compete for ₹60,000 in prizes.'},
+ index:{slug:'/',title:'GENESIS 1.0 | National Hackathon at GAT Bengaluru',description:'Join GENESIS 1.0 in March 2027 at Global Academy of Technology, Bengaluru. Build for 24 hours across three domains and compete for ₹60,000 in prizes.'},
  register:{slug:'/register',title:'Team registration | GENESIS 1.0 at GAT Bengaluru',description:'Register your team of 2–4 students for GENESIS 1.0 in Bengaluru. Choose a domain, add your teammates and review the demo payment step.'}
 };
 
@@ -49,7 +49,7 @@ export async function searchFiles(out,{origin,environment=process.env.VERCEL_ENV
    if(dest==='index'){
     const event={
      '@context':'https://schema.org','@type':'Event',name:'GENESIS 1.0',description:p.description,
-     url,image:[image],startDate:'2027-03-13',endDate:'2027-03-14',
+     url,image:[image],startDate:'2027-03',
      eventStatus:'https://schema.org/EventScheduled',eventAttendanceMode:'https://schema.org/OfflineEventAttendanceMode',
      location:{'@type':'Place',name:'Global Academy of Technology',address:{'@type':'PostalAddress',streetAddress:'Ideal Homes Township, RR Nagar',addressLocality:'Bengaluru',addressRegion:'Karnataka',postalCode:'560098',addressCountry:'IN'}},
      organizer:{'@type':'Organization',name:'Department of CSE (AI & ML), Global Academy of Technology'}

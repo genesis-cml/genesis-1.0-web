@@ -345,11 +345,13 @@ console.log('OK curtain hover, touch, keyboard, registration selection and spons
  const front=text('src/pages/homepage.html');
  assert.doesNotMatch(front,/href="\/access\//);
  for(const [name,number] of [['Vikas G','7899731966'],['Ajay Gowda H','6360186585']]){
-  assert.ok(front.includes('href="tel:+91'+number+'" aria-label="Call '+name));
+  assert.ok(front.includes('href="https://wa.me/91'+number+'?text='));
+  assert.ok(front.includes('aria-label="Message '+name+' on WhatsApp'));
+  assert.ok(!front.includes('tel:+91'+number));
  }
  assert.match(front,/class="sky-launch"/);
  assert.match(front,/id="support"/);
- assert.match(front,/class="campus-portrait"/);
+ assert.match(front,/<img class="campus-portrait" src="\/gat\.webp[^"]*"[^>]*alt="[^"]*25 Years/);
  assert.match(text('src/pages/desk.html'),/class="waiting-platform"/);
  assert.match(text('src/pages/desk.html'),/Coming <em>soon\.<\/em>/);
  assert.doesNotMatch(text('src/pages/desk.html'),/\/scripts\/desk\.js/);
@@ -618,9 +620,9 @@ assert.doesNotMatch(text('src/styles/directory.css'),/track-post|window-sheen|\.
  const code=text('src/scripts/motion.js');
  const track=code.slice(code.indexOf('let ticket=0'),code.indexOf('// Only explicit navigation'));
  let queued,changed,still=false;
- const positions=[],events=[];
+ const positions=[],events=[],classes=new Set();
  const context={
-  root:{classList:{add(){},remove(){}}},window:{scrollTo:({top})=>positions.push(top)},document:{},
+  root:{classList:{add(...names){names.forEach(n=>classes.add(n))},remove(...names){names.forEach(n=>classes.delete(n))}}},window:{scrollTo:({top})=>positions.push(top)},document:{},
   innerHeight:800,scrollY:0,still,bound:(p,a,b)=>Math.max(a,Math.min(b,p)),
   requestAnimationFrame:fn=>{queued=fn;return 1},cancelAnimationFrame:()=>{queued=null},
   updateChapters(){},journey(){},Event:class{},scrollYNow:0,velocity:0
@@ -634,8 +636,68 @@ assert.doesNotMatch(text('src/styles/directory.css'),/track-post|window-sheen|\.
  assert.equal(events.length,1);
  context.document.startViewTransition=cb=>{changed=cb;return {finished:Promise.resolve(),skipTransition(){}}};
  nav.visitStop(7000);
+ assert.deepEqual([...classes],['changing-stop']);
  assert.ok(changed);nav.cancelTrip();changed();
+ assert.equal(classes.size,0);
+ context.scrollY=7000;
+ nav.visitStop(0);
+ assert.deepEqual([...classes],['changing-stop','returning-stop']);
+ nav.cancelTrip();changed();
+ assert.equal(classes.size,0);
  assert.equal(positions.at(-1),3000);
  context.still=true;nav.visitStop(5000);assert.equal(positions.at(-1),5000);
+ assert.equal(classes.size,0);
+ context.still=false;delete context.document.startViewTransition;
+ nav.visitStop(100);assert.equal(positions.at(-1),100);
+ assert.equal(classes.size,0);
 }
 console.log('OK clear carriage glass, limited spots, smooth boarding, interruptible navigation and reduced motion');
+
+{
+ const section=id=>html.split('<section id="'+id+'"')[1].split('</section>')[0];
+ assert.match(html,/Department of CSE \(AI &amp; ML\)<\/strong><small>Global Academy of Technology, Bengaluru<\/small><span>presents<\/span>/);
+ assert.doesNotMatch(html,/13[–-]14 Mar|13 Mar|14 Mar|assessment criteria/i);
+ assert.match(html,/Global Academy of Technology logo/);
+ assert.match(section('faq'),/March 2027/);
+ assert.equal((section('guidelines').match(/class="rule-mark"/g)||[]).length,6);
+ for(const id of ['guidelines','timeline']){
+  assert.match(section(id),/Round 1[\s\S]*Round 2[\s\S]*Final review[\s\S]*top three teams[\s\S]*auditorium[\s\S]*awards/i);
+ }
+}
+
+{
+ const style=text('src/styles/transitions.css');
+ for(const page of ['homepage','registration-page','desk']){
+  assert.match(text('src/pages/'+page+'.html'),/href="\/transitions\.css/);
+ }
+ assert.doesNotMatch(text('src/pages/organisers.html'),/transitions\.css/);
+ assert.match(style,/prefers-reduced-motion:reduce[\s\S]*navigation:none/);
+ assert.match(style,/:active-view-transition-type\(ticket\)/);
+}
+
+// Scrub the real banner handlers across the seam of a paused two-item loop.
+{
+ const handlers={},tokens=new Set(),toggle={setAttribute(){}};
+ const band={classList:{add:k=>tokens.add(k),remove:k=>tokens.delete(k),contains:k=>tokens.has(k),
+  toggle:(k,on)=>on?tokens.add(k):tokens.delete(k)}};
+ const viewport={clientWidth:260,addEventListener:(k,fn)=>handlers[k]=fn,setPointerCapture(){}};
+ const animation={currentTime:0,effect:{getTiming:()=>({duration:4000})}};
+ const bounds=left=>()=>({left,width:200});
+ const row={children:[0,200].map(left=>({getBoundingClientRect:bounds(left)})),getBoundingClientRect:()=>({left:0,width:400})};
+ const track={parentElement:viewport,firstElementChild:row,getAnimations:()=>[animation],getBoundingClientRect:()=>({width:800})};
+ const elements={'.updates-band':band,'#update-switch':toggle,'#updates-track':track};
+ runInNewContext(crew.slice(crew.indexOf(' const band='),crew.indexOf(' function bulletins')),{
+  el:s=>elements[s],addEventListener(){},matchMedia:()=>({matches:true,addEventListener(){}}),
+  clearTimeout(){},setTimeout(){},cancelAnimationFrame(){},performance:{now:()=>0}
+ });
+ const touch=(x,y=0)=>({pointerId:1,isPrimary:true,button:0,clientX:x,clientY:y});
+ function swipe(x){
+  handlers.pointerdown(touch(110));handlers.pointermove(touch(x));handlers.pointerup(touch(x));
+  viewport.onclick();assert.ok(tokens.has('paused'));
+ }
+ swipe(170);assert.equal(animation.currentTime,1820);
+ swipe(50);assert.equal(animation.currentTime,3820);
+ swipe(50);assert.equal(animation.currentTime,1820);
+ handlers.pointerdown(touch(110));handlers.pointermove(touch(113,45));
+ assert.equal(animation.currentTime,1820);assert.ok(!tokens.has('scrubbing'));
+}

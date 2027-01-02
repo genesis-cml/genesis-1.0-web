@@ -9,7 +9,7 @@
 
 <p align="center">
   A 24-hour national hackathon at Global Academy of Technology, Bengaluru.<br>
-  13–14 March 2027 · 80 teams · ₹60,000 in prizes
+  March 2027 · 80 teams · ₹60,000 in prizes
 </p>
 
 <p align="center">
@@ -40,12 +40,18 @@ A train journey connects the campus, competition and people behind GENESIS. Alon
 | [Partners](https://genesis-10-git-production-genesis-3f24.vercel.app/#partners) | Organisations supporting the event and ways to get involved |
 | [FAQ](https://genesis-10-git-production-genesis-3f24.vercel.app/#faq) | Answers about registration, check-in and problem statements |
 | [Registration](https://genesis-10-git-production-genesis-3f24.vercel.app/#registration) | How to register a new team or resume a saved application |
-| [Contact](https://genesis-10-git-production-genesis-3f24.vercel.app/#contact) | Tap-to-call registration and general support contacts |
+| [Contact](https://genesis-10-git-production-genesis-3f24.vercel.app/#contact) | Tap a number to open WhatsApp or press and hold to copy it |
 
 ## Participant pages
 
 - **[Team registration](https://genesis-10-git-production-genesis-3f24.vercel.app/register)** lets the lead sign in with Google, select a domain, add members and submit a sample screenshot for review. Payment is simulated. No money should be transferred.
 - **[Team dashboard](https://genesis-10-git-production-genesis-3f24.vercel.app/desk)** is coming soon. For now, leads can check their registration status by signing back in.
+
+## Team codes and dashboard plans
+
+Confirmation assigns the next number within the selected domain. Software Development starts at **SD-01**, Cybersecurity at **CS-01** and AI & ML at **AIML-01**. Existing confirmed teams keep their issued codes. Keep the domain counters in database backups when restoring the event.
+
+The [v2 team dashboard plan](TEAM-DASHBOARD-V2.md) covers member sign-in and the lead’s first visit. This release keeps the dashboard in its coming-soon state.
 
 ## Security and verification
 
@@ -57,7 +63,7 @@ The `production` Git branch hosts the [testing website](https://genesis-10-git-p
 
 ## Opening registration for testing
 
-Both databases start closed. Apply pending migrations through `0018_security.sql` to the test database during the testing release. Run `npm run check:site -- test` and confirm the printed address belongs to the test project.
+Both databases start closed. Apply pending migrations through `0019_domain_team_codes.sql` to the test database during the testing release. Run `npm run check:site -- test` and confirm the printed address belongs to the test project.
 
 1. On that test site, open `/organisers` and sign in as the event owner or a technical organiser.
 2. In **Overview**, check the hostname under **Team registration**. Stop if it shows the official site.

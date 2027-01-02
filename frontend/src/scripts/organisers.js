@@ -649,7 +649,8 @@ function directory(section){
     if(!teams)return;
     const q=filters.q.trim().toLowerCase();
     const raw=q.replace(/^gen-/,'');
-    const digest=/^[0-9a-f]{16}$/.test(raw)?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('GEN-'+raw.toUpperCase()))),n=>n.toString(16).padStart(2,'0')).join(''):null;
+    const full=/^(sd|cs|aiml)-[0-9]{2,}$/.test(q)?q.toUpperCase():/^[0-9a-f]{16}$/.test(raw)?'GEN-'+raw.toUpperCase():null;
+    const digest=full?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(full))),n=>n.toString(16).padStart(2,'0')).join(''):null;
     if(stamp!==revision||id!==serial)return;
     const matching=teams.filter(x=>(!filters.state||x.stage===filters.state)&&(!filters.domain||x.domain===filters.domain)&&
      (!q||(digest&&x.codeHash===digest)||(x.codeTail&&raw===x.codeTail.toLowerCase())||[x.name,x.domain,...x.people.flatMap(p=>[p.name,p.college,p.email,p.phone])].join(' ').toLowerCase().includes(q)));
@@ -746,14 +747,15 @@ function inspectPartner(x){
    <div><h3>Message</h3><p class="body-preview">${E(x.message)}</p></div>
    ${composer(x.email)}`,sendReply({section:'partners',id:x.id},x.email));
 }
+function maskedCode(x){return x.codePrefix?x.codePrefix+'-••':'•••• '+x.codeTail}
 function codeCell(x){
- if(!x.codeTail)return '<span class="code-empty">—</span>';
- return `<div class="team-code"><code>•••• ${E(x.codeTail)}</code><div><button type="button" class="link" data-code="show">Reveal</button><button type="button" class="link" data-code="copy">Copy</button></div><small role="status"></small></div>`;
+ if(!x.codeTail&&!x.codePrefix)return '<span class="code-empty">—</span>';
+ return `<div class="team-code"><code>${E(maskedCode(x))}</code><div><button type="button" class="link" data-code="show">Reveal</button><button type="button" class="link" data-code="copy">Copy</button></div><small role="status"></small></div>`;
 }
 async function useCode(btn,x){
  const box=btn.closest('.team-code'),value=box.querySelector('code'),msg=box.querySelector('small');
  const reveal=box.querySelector('[data-code=show]');
- const mask=()=>{clearTimeout(box.timer);value.textContent='•••• '+x.codeTail;reveal.textContent='Reveal';msg.textContent=''};
+ const mask=()=>{clearTimeout(box.timer);value.textContent=maskedCode(x);reveal.textContent='Reveal';msg.textContent=''};
  if(btn===reveal&&reveal.textContent==='Hide'){mask();return}
  const buttons=box.querySelectorAll('button');
  buttons.forEach(b=>b.disabled=true);
@@ -793,7 +795,7 @@ function inspectRequest(x){
    <p>₹1,000 per team · Demo bank transfer</p>
    ${x.submitted?`<small>Submitted ${E(fmt(x.submitted))}</small>`:''}
    ${x.confirmed?`<small>Confirmed ${E(fmt(x.confirmed))}</small>`:''}
-   ${x.codeTail?'<h3>Team code</h3>'+codeCell(x):''}
+   ${x.codeTail||x.codePrefix?'<h3>Team code</h3>'+codeCell(x):''}
    ${x.correction?`<div class="correction-note"><strong>Requested correction</strong><p>${E(x.correction)}</p></div><button type="button" class="secondary" id="email-lead">${ico('requests')}Email team lead</button>`:''}
    ${x.hasReceipt?`<button type="button" id="proof" class="link">${ico('download')}Download screenshot</button>`:x.stage==='confirmed'?'<p>The payment screenshot is no longer stored.</p>':'<p>Waiting for the team lead to upload a screenshot.</p>'}
   </div>
