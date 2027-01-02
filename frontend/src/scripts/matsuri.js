@@ -228,15 +228,15 @@
  <div class="kicker">GENESIS 1.0</div><h2 id="guide-title">Journey <em>guide.</em></h2>
  <p><span data-days></span> · GAT, Bengaluru</p>
  <div class="waypoints"></div>
- <div class="trip-actions"><button type="button"><svg aria-hidden="true"><use href="#date"/></svg>Add to calendar</button>
+ <div class="trip-actions"><a data-calendar aria-label="Add to calendar with Google Calendar"><svg aria-hidden="true"><use href="#date"/></svg>Add to calendar</a>
  <a target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#pin"/></svg>Directions</a></div></div>`;
  const stops=book.querySelector('.waypoints');
  for(const [i,id] of ['hosts','about','domains','prizes','timeline','guidelines','jury','crew','partners','faq','registration','contact'].entries()){
   const link=document.createElement('a');link.href='#'+id;link.dataset.index=String(i+1).padStart(2,'0');
   link.textContent=id==='hosts'?'Sponsors & hosts':id==='faq'?'FAQ':id[0].toUpperCase()+id.slice(1);stops.append(link);
  }
- book.querySelector('.trip-actions a').href=document.querySelector('#contact a[href^="https://maps"]').href;
- book.querySelector('.trip-actions button').onclick=()=>document.querySelector('.calendar-add').click();
+ book.querySelector('.trip-actions a:not([data-calendar])').href=document.querySelector('#contact a[href^="https://maps"]').href;
+ book.querySelector('[data-calendar]').href=document.querySelector('.calendar-add').href;
  book.onclick=e=>{if(e.target===book||e.target.closest('.shut,a'))book.close()};
  charm.onclick=()=>{
 
