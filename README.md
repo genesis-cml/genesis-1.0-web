@@ -49,7 +49,11 @@ A train journey connects the campus, competition and people behind GENESIS. Alon
 
 ## Security and verification
 
-Read [STAGE-1.md](STAGE-1.md) before running this build. Follow the backup and key setup instructions before any remote migration.
+The `production` Git branch hosts the [testing website](https://genesis-10-git-production-genesis-3f24.vercel.app/). Use the `test` target for this preview. The `production` CLI target points to the live environment.
+
+1. Run `npm run preflight -- test` to check the local configuration. Keep credentials and backup keys out of Git.
+2. Run `npm test` and `npm run check:worker -- test` to test the application and check the Worker build without deploying it.
+3. Before applying any remote migration, confirm that the target database is `genesis-v1-test` and verify a fresh backup.
 
 ## Opening registration for testing
 

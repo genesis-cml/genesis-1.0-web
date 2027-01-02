@@ -55,17 +55,17 @@ function directory(name:string,groups:Group[],rows:unknown[][]){
 }
 function teamDirectory(items:Row[]){
  const groups:Group[]=[
-  ['GENESIS 1.0   /   Team registrations',[['Team','bold',24],['Domain','text',24],['Status','status',25],['Members','number',14]]],
+  ['GENESIS 1.0   /   Team registrations',[['Team','bold',24],['Domain','text',24],['Status','status',25],['Members','number',14],['Team code','ref',29]]],
   ['Team lead',[['Lead name','bold',22],['Lead email','text',30,44],['Lead mobile','text',19],['Lead college','text',26],['Lead email status','delivery',20]]],
-  ['Registration and demo payment',[['Reference','ref',18],['Registered (IST)','date',27],['Demo fee (INR)','amount',21],['Demo UTR / RRN','ref',23,42],['Submitted (IST)','date',27],['Confirmed (IST)','date',27]]]
+  ['Registration and demo payment',[['Registered (IST)','date',27],['Demo fee (INR)','amount',21],['Demo UTR / RRN','ref',23,42],['Submitted (IST)','date',27],['Confirmed (IST)','date',27]]]
  ];
  for(let i=2;i<=4;i++)groups.push(['Member '+i,[
   ['Name '+i,'bold',22],['Email '+i,'text',30,44],['Mobile '+i,'text',19],['College '+i,'text',26],['Email status '+i,'delivery',20]
  ]]);
  const person=(p?:Row)=>[p?.name,p?.email,p?.phone,p?.college,p?.delivery?mail[p.delivery]||p.delivery:''];
  return directory('Teams',groups,items.map(x=>[
-  x.name,domainOf(x),stages[stage(x)],x.people.length,...person(x.people[0]),
-  reference(x),serial(x.created),fee,x.reference,serial(x.submitted),serial(x.confirmed),
+  x.name,domainOf(x),stages[stage(x)],x.people.length,x.stage==='confirmed'?x.code??'':'',
+  ...person(x.people[0]),serial(x.created),fee,x.reference,serial(x.submitted),serial(x.confirmed),
   ...person(x.people[1]),...person(x.people[2]),...person(x.people[3])
  ]));
 }

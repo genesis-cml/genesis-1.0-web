@@ -25,7 +25,7 @@ function totals(sheet,cells){
  }
 }
 const team=(name,domain,count,stage='confirmed')=>({
- name,domain,stage,id:'00000'+name,created:1798800000000,code:'private-code',
+ name,domain,stage,id:'00000'+name,created:1798800000000,code:'GEN-0123456789ABCDEF',
  people:Array.from({length:count},(_,i)=>({name:name+' member '+(i+1),phone:'0012345678'}))
 });
 test('2 teams, 7 participants, one fee per team and no participant tab',async()=>{
@@ -37,7 +37,10 @@ test('2 teams, 7 participants, one fee per team and no participant tab',async()=
  assert.match(list,/Team member 4/);
  assert.match(list,/>0009988</);
  assert.match(list,/>0012345678</);
- assert.doesNotMatch(list,/private-code/);
+ assert.match(list,/<c r="E2" [^>]+><is><t [^>]+>Team code<\/t>/);
+ assert.match(list,/<c r="E3" [^>]+><is><t [^>]+>GEN-0123456789ABCDEF<\/t>/);
+ assert.doesNotMatch(list,/>Reference<|00000ZERO|00000TEAM/);
+ assert.doesNotMatch(summary+report,/GEN-0123456789ABCDEF/);
  totals(summary,{A4:2,C4:7,E4:2,A6:2,C6:7,E6:1,B13:2,C13:7,E13:2000,F13:1});
  totals(report,{B4:1,C4:4,B5:1,C5:3,B6:0,I6:0,B7:2,C7:7,E7:7,I7:1,J7:2000});
  assert.match(report,/SUMIFS\(Teams!\$L/);
@@ -46,13 +49,18 @@ test('confirmation rates and totals distinguish all four review states',async()=
  const rows=['confirmed','submitted','payment','payment'].map((stage,i)=>({
   ...team('Team '+i,'AI & ML',i%2+2,stage),correction:i===3?'Retry':''
  }));
- const [,summary,report]=await sheets(false,rows);
+ const [list,summary,report]=await sheets(false,rows);
+ assert.equal(list.split('GEN-0123456789ABCDEF').length-1,1);
+ for(const r of [4,5,6])assert.match(list,new RegExp('<c r="E'+r+'" s="[0-9]+"/>'));
  totals(summary,{A4:4,C4:10,A6:1,C6:2,E6:0.25,E13:4000,C16:1000,F16:3000});
  totals(report,{B5:4,C5:10,D5:1,E5:2,F5:1,G5:1,H5:1,I7:0.25,J7:1000});
 });
 test('partner type totals, blank optional fields and literal untrusted input',async()=>{
  const org={org:'=1+1',interest:'Education partner',id:'0011223344',message:'<f>1+1</f>'};
  const [list,summary,report]=await sheets(true,[org,{...org,offer:'Workshop',phone:'0000012345'},{...org,interest:'Other'}]);
+ assert.match(list,/>Reference</);
+ assert.match(list,/>0011223344</);
+ assert.doesNotMatch(list,/>Team code</);
  assert.match(list,/>=1\+1</);
  assert.match(list,/&lt;f&gt;1\+1/);
  assert.match(report,/COUNTIFS\(Enquiries!/);

@@ -279,6 +279,15 @@ async function exercise(handler,env){
   assert.equal(response.status,200);const bytes=new Uint8Array(await response.arrayBuffer());
   const sheet=strFromU8(unzipSync(bytes)['xl/worksheets/sheet1.xml']);
   assert.ok(sheet.includes(section==='partners'?'=1+1':'DEMO111111'));assert.ok(!sheet.includes('<f>'));
+  if(section==='registrations'){
+   assert.ok(sheet.includes(confirmed.code));
+   assert.equal(sheet.match(/GEN-[A-F0-9]{16}/g)?.length,2);
+   assert.ok(!sheet.includes(id.slice(0,10).toUpperCase()));
+   assert.doesNotMatch(sheet,/>Reference</);
+  }else{
+   assert.ok(!sheet.includes(confirmed.code));
+   assert.match(sheet,/>Reference</);
+  }
   if(process.env.SAVE_TEST_XLSX)await writeFile(join(process.env.SAVE_TEST_XLSX,section+'.xlsx'),bytes);
  }
  // Review permissions and stale decisions on both runtimes.
