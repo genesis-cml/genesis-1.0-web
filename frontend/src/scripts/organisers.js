@@ -444,6 +444,7 @@ function summaryScreen(){
    </div>`).join('')}
   </section>`:'';
  $('#work').innerHTML=`
+    ${data.summary.storageWarning?'<p class="panel" role="status">'+E(data.summary.storageWarning)+'</p>':''}
     <section class="event-strip">
    ${railway()}
    <div class="event-copy"><div class="title-line"><h1>GENESIS 1.0</h1></div>

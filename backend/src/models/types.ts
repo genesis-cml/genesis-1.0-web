@@ -40,6 +40,9 @@ export interface EventEnv {
   GENESIS_FROM?: string;
   GENESIS_ORIGIN?: string;
   GENESIS_APPLICATION_KEY?: string;
+  localTurnstileTest?:boolean;
+  TURNSTILE_SITE_KEY?:string;
+  TURNSTILE_SECRET_KEY?:string;
 }
 
 export type AuthUser = {

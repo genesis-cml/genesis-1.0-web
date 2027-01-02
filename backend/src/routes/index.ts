@@ -28,17 +28,23 @@ export function createApp({db,storage,env:settings,authConfig,storageMode,upload
  app.use('*',securityHeaders);
  app.use('*',async(c,next)=>{
   await next();
+  if(c.req.method==='GET'&&c.req.path==='/api/updates'&&!new URL(c.req.url).search&&c.res.status===200){
+   c.header('Cache-Control','public, max-age=0, must-revalidate');
+   c.header('CDN-Cache-Control','public, s-maxage=300');
+   c.header('Vercel-CDN-Cache-Control','public, s-maxage=300');
+   return;
+  }
   c.header('Cache-Control','private, no-store, max-age=0');
   c.header('CDN-Cache-Control','no-store');
  });
  app.use('/api/*',async(c,next)=>{
   if(c.req.method==='POST'){
-   const type=c.req.header('content-type')||'';
+   const type=(c.req.header('content-type')||'').split(';')[0].trim();
    const channel=c.req.path==='/api/partner'?'partner':'desk';
    if(!checkAuthOrigin(c.req.raw,authConfig.origin)||c.req.header('origin')!==authConfig.origin||c.req.header('x-genesis')!==channel)
     return c.json({error:'Use the official event site and retry.'},403);
-   if(type.startsWith('multipart/form-data')&&c.req.path==='/api/desk')return next();
-   if(!type.startsWith('application/json'))return c.json({error:'JSON required.'},415);
+   if(type==='multipart/form-data'&&c.req.path==='/api/desk')return next();
+   if(type!=='application/json')return c.json({error:'JSON required.'},415);
    return bodyLimit({maxSize:24576})(c,next);
   }
   return next();
@@ -46,9 +52,9 @@ export function createApp({db,storage,env:settings,authConfig,storageMode,upload
  app.use('/api/desk',desk.checkUpload);
  app.use('/api/desk',bodyLimit({maxSize:limits.image+16384}));
  app.onError((error,c)=>{
-  if(error instanceof StorageUnavailable)return c.json({error:error.message},503);
+  if(error instanceof StorageUnavailable)return c.json({error:error.message},503,{'Retry-After':'60'});
   if(error instanceof HTTPException&&error.status===413)return c.json({error:'Request too large. Images must be 1.9 MB or smaller.'},413);
-  console.error('Request failed',c.req.path,error.name);
+  c.header('Retry-After','60');
   return c.json({error:'Unable to save or load this request. Retry shortly.'},503);
  });
  // The original service throws a Response for user-facing validation errors.
@@ -57,7 +63,13 @@ export function createApp({db,storage,env:settings,authConfig,storageMode,upload
  });
  app.get('/auth/google',auth.signIn);
  app.get('/auth/callback',auth.callback);
- app.get('/auth/logout',auth.logout);
+ app.post('/auth/logout',auth.logout);
+ app.get('/api/challenge',c=>{
+  const siteKey=env.TURNSTILE_SITE_KEY||'';
+  if(siteKey&&[env.TURNSTILE_SECRET_KEY,authConfig.secret,authConfig.clientSecret,env.GENESIS_APPLICATION_KEY,env.RESEND_API_KEY].includes(siteKey))
+   return c.json({error:'Verification unavailable.'},503);
+  return c.json({siteKey});
+ });
  app.get('/api/health',pub.health);
  app.get('/api/updates',pub.updates);
  app.post('/api/desk',desk.handle);

@@ -19,7 +19,8 @@ export async function buildLive(out=path.join(root,'dist'),settings){
   html=annotate(html.replace(/\r\n?/g,'\n'),dest).replace(/<!-- launch\s+[\s\S]*?-->/g,'').replace(/<!-- \/?live -->/g,'');
   const hashes=Array.from(html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi),
     ([,code])=>" 'sha256-"+createHash('sha256').update(code).digest('base64')+"'").join('');
-  const policy="default-src 'self'; script-src 'self'"+hashes+"; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'";
+  const challenge=dest==='index'||dest==='register'?' https://challenges.cloudflare.com':'';
+  const policy="default-src 'self'; frame-src"+(challenge||" 'none'")+"; script-src 'self'"+challenge+hashes+"; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'";
   html=html
    .replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="'+policy+'">');
   for(const [,name] of html.matchAll(/(?:src|href)="\/?([\w.-]+\.(?:css|js))(?:\?[^"]*)?"/g))files.add(name);

@@ -35,7 +35,7 @@ export function createUploadController(
   authConfig: GoogleAuthConfig
 ) {
   async function resolveTeamForUpload(c: Context) {
-    const user = resolveUser(c, authConfig);
+    const user = await resolveUser(c, authConfig, db);
     const email = user?.email?.trim().toLowerCase() || '';
     if (!user?.userId || !email) return null;
     const enc = new TextEncoder().encode(`inbox:${env.GENESIS_APPLICATION_KEY}:${email}`);

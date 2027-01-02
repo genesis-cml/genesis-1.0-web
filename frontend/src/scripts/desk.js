@@ -274,7 +274,7 @@ function renderTeam(team){
     $('#reset-pw-banner')?.remove();
    });
   };
-  $('#leave').onclick=()=>{if(teamCode){saveCode('');run();scrollTo(0,0);desk.focus()}else location.assign('/auth/logout?return_to=%2Fdesk')};
+  $('#leave').onclick=()=>{if(teamCode){saveCode('');run();scrollTo(0,0);desk.focus()}else window.GenesisSecurity.logout('/desk')};
   $('#print').onclick=()=>window.print();
   if($('#slides'))$('#slides').onclick=e=>busy(e.currentTarget,async()=>download(await request('download',teamCode?{code:teamCode}:{},true),team.filename));
   if($('#submit')){

@@ -1,6 +1,8 @@
-import {limits,type GuardedStorage} from './storageQuota.js';
+import {validateProof} from './proofImage.js';
+import {keyFor} from './shields.js';
+import {type GuardedStorage} from './storageQuota.js';
 // The event's later pass and presentation operations stay offline.
-import {applicationVault, valid, fail, teamFields, token, hash, cap, json, validateUpload} from './eventService.js';
+import {applicationVault, valid, fail, teamFields, token, hash, cap, json} from './eventService.js';
 import type {EventEnv, AuthUser, Row} from '../models/types.js';
 
 const demoBank={
@@ -73,20 +75,23 @@ export async function registration(env:EventEnv & {BUCKET:GuardedStorage},user:A
   fail('Enter a sample UTR/RRN Number with 8–35 letters or digits, including at least one digit.');
  const file=b.file;
  if(!(file instanceof File))fail('Attach a sample JPG or PNG screenshot.');
- if(file.size>limits.image)fail('Choose an image up to 1.9 MB.',413);
- const type=await validateUpload(file,false);
- if(!['image/jpeg','image/png'].includes(type)||file.type!==type)fail('Use a JPG or PNG image up to 1.9 MB.');
- // Reject truncated images as well as renamed non-images. Never serve as inline HTML.
- const tail=new Uint8Array(await file.slice(-12).arrayBuffer());
- if(type==='image/jpeg'?tail.at(-2)!==255||tail.at(-1)!==217:new TextDecoder().decode(tail.slice(4,8))!=='IEND')
-   fail('The image appears incomplete. Choose a different JPG or PNG.');
- const key='private/'+row.id+'/'+token(),utrKey=await hash(row.id+':'+utr.toUpperCase());
+ const type=await validateProof(file);
+ const key='private/'+row.id+'/'+token(),ref=utr.toUpperCase();
+ const utrKey='v2:'+keyFor(env.GENESIS_APPLICATION_KEY!,'utr',ref);
+ // Existing registrations had per-application digests. Compare those in place
+ // without exposing or rewriting historical receipts. The unique index settles races.
+ const {results}=await db.prepare("SELECT id,utrKey FROM applications WHERE utrKey IS NOT NULL AND (utrKey=? OR utrKey NOT LIKE 'v2:%')")
+   .bind(utrKey).all();
+ for(const prior of results){
+  if(prior.utrKey===utrKey||prior.utrKey===await hash(prior.id+':'+ref)||prior.utrKey===await hash(ref))
+   fail('That reference is already in use. Check the number or contact the organisers.',409);
+ }
  delete a.correction;
  a.receipt={key,type,utr:utr.toUpperCase(),submitted:now};
  const payload=await vault.seal(row.id,a);
  await store.put(key,await vault.lock(key,file),{httpMetadata:{contentType:'application/octet-stream'}});
  try{
-  const saved=await db.prepare("UPDATE applications SET stage='submitted',payload=?,utrKey=?,updated=? WHERE id=? AND applicant=? AND stage='payment' AND demo=1 AND payload=? AND EXISTS(SELECT 1 FROM r2_objects WHERE application=applications.id AND object_key=? AND state='staged')")
+  const saved=await db.prepare("UPDATE OR IGNORE applications SET stage='submitted',payload=?,utrKey=?,updated=? WHERE id=? AND applicant=? AND stage='payment' AND demo=1 AND payload=? AND EXISTS(SELECT 1 FROM r2_objects WHERE application=applications.id AND object_key=? AND state='staged')")
    .bind(payload,utrKey,now,row.id,applicant,row.payload,key).run();
   if(saved.success===false)throw Error('Registration update failed');
   if(saved.meta.changes!==1)fail('The application changed. Refresh to see the saved status.',409);

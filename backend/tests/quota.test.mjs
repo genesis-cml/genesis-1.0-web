@@ -8,6 +8,7 @@ import {createDatabase,ensureMigrations} from '../dist/services/dbService.js';
 import {guardStorage,workerStorage,StorageUnavailable,limits} from '../dist/services/storageQuota.js';
 import worker from '../dist/worker.js';
 
+const proofPng=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=','base64');
 const root=fileURLToPath(new URL('../',import.meta.url));
 const id=n=>String(n).padStart(32,'0');
 const key=(n,k=1)=>'private/'+id(n)+'/'+id(k);
@@ -42,12 +43,12 @@ test('registration rolls back failed submission, retains committed file on lost 
   {email:'member@example.test',name:'Other Member',phone:'9876543211',college:'Test campus'}];
  const env={BUCKET:store,DB:db,GENESIS_APPLICATION_KEY:'a'.repeat(64)};
  const {id}=await (await registration(env,user,{op:'apply',name:'Example Team',domain:'AI & ML',people:JSON.stringify(people),consent:'yes'})).json();
- const proof={op:'pay',id,utr:'DEMO123456',file:new File([Uint8Array.of(255,216,255,255,217)],'demo.jpg',{type:'image/jpeg'})};
+ const proof={op:'pay',id,utr:'DEMO123456',file:new File([proofPng],'demo.png',{type:'image/png'})};
  for(const utr of [undefined,'','123','ABCDEFGH','1234567!','0'.repeat(36)]){
   await assert.rejects(registration(env,user,{...proof,utr}),err=>err.status===400);
  }
  const failCommit=after=>({prepare(sql){
-  if(!sql.startsWith("UPDATE applications SET stage='submitted'"))return db.prepare(sql);
+  if(!sql.startsWith("UPDATE OR IGNORE applications SET stage='submitted'"))return db.prepare(sql);
   return {bind(...args){return {async run(){
    if(after)await db.prepare(sql).bind(...args).run();
    throw Error('database unavailable');
@@ -253,12 +254,12 @@ test('no registration is submitted if R2 does not acknowledge the screenshot',as
  const people=[{email:user.email,name:'Team Lead',phone:'9876543210',college:'Test campus'},
   {email:'member@example.test',name:'Other Member',phone:'9876543211',college:'Test campus'}];
  const {id}=await (await registration(env,user,{op:'apply',name:'Example Team',domain:'AI & ML',people:JSON.stringify(people),consent:'yes'})).json();
- const proof={op:'pay',id,utr:'DEMO123456',file:new File([Uint8Array.of(255,216,255,255,217)],'demo.jpg',{type:'image/jpeg'})};
+ const proof={op:'pay',id,utr:'DEMO123456',file:new File([proofPng],'demo.png',{type:'image/png'})};
  const good=raw.put;
  raw.put=async()=>null;
  await assert.rejects(registration(env,user,proof),StorageUnavailable);
  assert.equal((await db.prepare('SELECT stage FROM applications').first()).stage,'payment');
- assert.equal((await usage()).bytes,33);
+ assert.equal((await usage()).bytes,proofPng.length+28);
  raw.put=good;
  assert.equal((await (await registration(env,user,proof)).json()).stage,'submitted');
 });
@@ -272,7 +273,7 @@ test('review rolls back on D1 failure and retries a failed delete without losing
  const user={userId:'lead',email:'lead@example.test'};
  const people=[user.email,'member@example.test'].map((email,i)=>({email,name:'Member '+i,phone:'987654321'+i,college:'Test campus'}));
  const {id}=await (await registration(env,user,{op:'apply',name:'Test Team',domain:'AI & ML',people:JSON.stringify(people),consent:'yes'})).json();
- const proof={op:'pay',id,utr:'DEMO123456',file:new File([Uint8Array.of(255,216,255,255,217)],'demo.jpg',{type:'image/jpeg'})};
+ const proof={op:'pay',id,utr:'DEMO123456',file:new File([proofPng],'demo.png',{type:'image/png'})};
  const current=()=>db.prepare('SELECT payload,stage FROM applications').first();
  const actor='reviewer@example.test';
  const removal={op:'removeRegistration',id,confirmed:true,revision:await hash((await current()).payload)};
@@ -336,7 +337,7 @@ test('legacy proof repair supports removal and correction, protects stale submis
   const user={userId:'lead',email:'lead@example.test'};
   const people=[user.email,'member@example.test'].map((email,i)=>({email,name:'Member '+i,phone:'987654321'+i,college:'Test campus'}));
   const {id}=await (await registration(env,user,{op:'apply',name:'Old Team',domain:'AI & ML',people:JSON.stringify(people),consent:'yes'})).json();
-  const proof={op:'pay',id,utr:'DEMO123456',file:new File([Uint8Array.of(255,216,255,255,217)],'demo.jpg',{type:'image/jpeg'})};
+  const proof={op:'pay',id,utr:'DEMO123456',file:new File([proofPng],'demo.png',{type:'image/png'})};
   await registration(env,user,proof);
   const [key]=objects.keys();
   const current=()=>db.prepare('SELECT stage,payload FROM applications WHERE id=?').bind(id).first();

@@ -1,5 +1,7 @@
 import type { Context } from 'hono';
-import { resolveUser, type GoogleAuthConfig } from '../services/authService.js';
+import {charge} from '../services/shields.js';
+import {limits} from '../services/storageQuota.js';
+import {accountKey,resolveUser, type GoogleAuthConfig } from '../services/authService.js';
 import {review} from '../services/reviewService.js';
 import type {GuardedStorage} from '../services/storageQuota.js';
 import { applicationVault, hash, cap, eventUpdates, token, valid } from '../services/eventService.js';
@@ -52,7 +54,7 @@ async function sendDeskMail(env:EventEnv,actor:string,id:string,to:string,subjec
  try{
   const key=await hash(JSON.stringify([id,to,subject,text]));
   const response=await fetch('https://api.resend.com/emails',{
-   method:'POST',signal:AbortSignal.timeout(10000),
+   method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
    headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'desk-'+key},
    body:JSON.stringify({from:env.GENESIS_FROM,to:[to],subject,text})
   });
@@ -66,18 +68,27 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
  const db=env.DB!;
  const owner=env.GENESIS_OWNER?.trim().toLowerCase();
  return async (c:Context)=>{
-  const actor=resolveUser(c,auth);
+  const actor=await resolveUser(c,auth,db);
   if(!actor)return c.json({error:'Sign in with your organiser account.'},401);
   const email=actor.email;
   const role=email===owner?'technical':(await db.prepare('SELECT role FROM v1_staff WHERE email=?').bind(email).first())?.role;
   const sections=Object.hasOwn(scopes,role)?scopes[role]:null;
   if(!sections)return c.json({error:'This Google account does not have organiser access.'},403);
   const input:Row=await c.req.json().catch(()=>null);
-  if(!input||typeof input.op!=='string')return c.json({error:'Invalid operation.'},400);
+  if(!input||typeof input.op!=='string'||(input.id!==undefined&&typeof input.id!=='string'))return c.json({error:'Invalid operation.'},400);
   const data:Row={...input,section:input.section??sections[0]};
   const account={actor:email,role,sections,live:live(env)};
   const denied=()=>c.json({error:'You do not have permission for this section.'},403);
   if(!sections.includes(data.section))return denied();
+  const budget=(scope:Parameters<typeof charge>[2])=>charge(db,auth.secret!,scope,actor.userId);
+  if(['overview','activity','list','removed'].includes(data.op))await budget('read');
+  else if(data.op==='receipt')await budget('proof');
+  else if(data.op==='teamCode')await budget('code');
+  else if(data.op==='export')await budget('export');
+  else {
+   await budget('change');
+   if(data.op==='reply'||data.op==='retry'||(data.op==='rejectReceipt'&&data.notify))await budget('email');
+  }
   if(data.op==='activity'){
    if(email!==owner||data.section!=='access')return denied();
    // Keep the payloads server-side. Only the owner receives the activity summaries.
@@ -120,6 +131,13 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
   }
   if(data.op==='overview'){
    const summary=await deskOverview(db,env,sections);
+   if(sections.includes('access')){
+    const q=await db.prepare(`SELECT CASE WHEN month=strftime('%Y-%m','now') THEN writes ELSE 0 END w,
+     CASE WHEN month=strftime('%Y-%m','now') THEN reads ELSE 0 END r,
+     (SELECT COALESCE(SUM(bytes),0) FROM r2_objects) b FROM r2_quota WHERE id=1`).first();
+    if(!q||Math.max(q.w/limits.writes,q.r/limits.reads,q.b/limits.bytes)>=.8)
+     summary.storageWarning='Private storage is unavailable or at least 80% of a storage limit has been used. Check capacity before accepting more screenshots.';
+   }
    const profile=await db.prepare('SELECT name FROM v1_member_names WHERE email=?').bind(email).first();
    return c.json({...account,summary,name:profile?.name,isOwner:email===owner,serverTime:Date.now()});
   }
@@ -192,6 +210,7 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
      await db.batch([
       db.prepare('DELETE FROM v1_staff WHERE email=?').bind(target),
       db.prepare('DELETE FROM v1_member_names WHERE email=?').bind(target),
+      db.prepare('DELETE FROM v1_sessions WHERE account=?').bind(accountKey(auth.secret!,target)),
       audit(db,email,'revoke',target)
      ]);
      return c.json({saved:true});
@@ -203,6 +222,7 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
     const change=editing?db.prepare('UPDATE v1_staff SET role=?,changed=? WHERE email=?').bind(data.role,Date.now(),target)
      :db.prepare('INSERT INTO v1_staff(email,role,changed) VALUES(?,?,?)').bind(target,data.role,Date.now());
     const changes=[change];
+    changes.push(db.prepare('DELETE FROM v1_sessions WHERE account=?').bind(accountKey(auth.secret!,target)));
     if(editing||data.name!==undefined)changes.push(saveName(target));
     changes.push(audit(db,email,(editing?'edit ':'grant ')+data.role,target));
     const [result]=await db.batch(changes);
@@ -288,7 +308,7 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
    const row=await db.prepare("SELECT id,payload FROM applications WHERE id=? AND stage IN ('submitted','confirmed') AND demo=1").bind(data.id).first();
    if(!row)return c.json({error:'Screenshot unavailable.'},404);
    const proof=(await vault.open(row)).receipt;
-   if(!proof?.key?.startsWith('private/'+row.id+'/')||!['image/png','image/jpeg'].includes(proof.type))
+   if(!proof?.key?.startsWith('private/'+row.id+'/')||!/^private\/[a-f0-9]{32}\/[a-f0-9]{32}$/.test(proof.key)||!['image/png','image/jpeg'].includes(proof.type))
      return c.json({error:'Screenshot unavailable.'},404);
    const obj=await env.BUCKET!.get(proof.key);
    if(!obj)return c.json({error:'File missing from private storage.'},404);

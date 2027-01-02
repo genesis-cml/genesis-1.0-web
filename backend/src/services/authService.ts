@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { AuthUser, Database } from '../models/types.js';
@@ -52,25 +52,35 @@ function cookieSecret(cfg: GoogleAuthConfig): string | null {
   return null;
 }
 
-export function resolveUser(c: Context, cfg: GoogleAuthConfig): AuthUser {
-  const secret = cookieSecret(cfg);
-  if (secret) {
-    const raw = getCookie(c, SESSION_COOKIE);
-    const session = decodeToken<{ userId: string; email: string; displayName?: string; exp: number }>(raw, secret);
-    if (session && session.exp > Date.now() && session.userId && session.email) {
-      return { userId: session.userId, email: session.email, displayName: session.displayName };
-    }
-  }
-  return null;
+export const accountKey=(secret:string,email:string)=>sign('account\0'+email.trim().toLowerCase(),secret);
+function session(c:Context,cfg:GoogleAuthConfig){
+ const secret=cookieSecret(cfg);
+ if(!secret)return null;
+ const data=decodeToken<{userId:string;email:string;displayName?:string;exp:number;sid:string}>(getCookie(c,SESSION_COOKIE),secret);
+ if(!data?.sid||!data.userId||!data.email||!Number.isSafeInteger(data.exp)||data.exp<=Date.now())return null;
+ return {data,handle:sign('session\0'+data.sid,secret),account:accountKey(secret,data.email)};
+}
+export async function resolveUser(c:Context,cfg:GoogleAuthConfig,db:Database):Promise<AuthUser>{
+ const cached=c.get('verifiedUser') as AuthUser|undefined;
+ if(cached!==undefined)return cached;
+ const current=session(c,cfg);
+ if(!current)return null;
+ const {data,handle,account}=current;
+ const active=await db.prepare('SELECT 1 FROM v1_sessions WHERE handle=? AND account=? AND expires>?')
+   .bind(handle,account,Date.now()).first();
+ if(!active)return null;
+ const user={userId:data.userId,email:data.email,displayName:data.displayName};
+ c.set('verifiedUser',user);
+ return user;
 }
 
-export function setSessionCookie(c: Context, cfg: GoogleAuthConfig, userId: string, email: string, displayName?: string) {
-  const secret = cookieSecret(cfg);
-  if (!secret) throw new Error('AUTH_SECRET is required');
-  const sessionToken = encodeToken(
-    { userId, displayName, email: email.trim().toLowerCase(), exp: Date.now() + SESSION_TTL_SEC * 1000 },
-    secret
-  );
+async function setSessionCookie(c:Context,cfg:GoogleAuthConfig,db:Database,userId:string,email:string,displayName?:string){
+ const secret=cookieSecret(cfg);
+ if(!secret)throw Error('Sign-in unavailable');
+ const sid=randomBytes(32).toString('hex'),exp=Date.now()+SESSION_TTL_SEC*1000;
+ await db.prepare('INSERT INTO v1_sessions(handle,account,expires) VALUES(?,?,?)')
+   .bind(sign('session\0'+sid,secret),accountKey(secret,email),exp).run();
+ const sessionToken=encodeToken({userId,displayName,email,exp,sid},secret);
   setCookie(c, SESSION_COOKIE, sessionToken, {
     httpOnly: true,
     sameSite: 'Lax',
@@ -81,7 +91,7 @@ export function setSessionCookie(c: Context, cfg: GoogleAuthConfig, userId: stri
 }
 
 export function safeReturnPath(value: string | undefined): string {
-  return value === '/organisers' || value === '/' ? value : '/register';
+  return value === '/organisers' || value === '/desk' || value === '/' ? value : '/register';
 }
 
 export async function handleGoogleSignIn(c: Context, cfg: GoogleAuthConfig) {
@@ -90,7 +100,8 @@ export async function handleGoogleSignIn(c: Context, cfg: GoogleAuthConfig) {
     return c.json({ error: 'Google OAuth is not configured.' }, 503);
   }
   const state = randomBytes(16).toString('hex');
-  setCookie(c, STATE_COOKIE, encodeToken({ state, returnTo, exp: Date.now() + 600_000 }, cfg.secret!), {
+  const verifier=randomBytes(48).toString('base64url');
+  setCookie(c, STATE_COOKIE, encodeToken({ state, verifier, returnTo, exp: Date.now() + 600_000 }, cfg.secret!), {
     httpOnly: true,
     sameSite: 'Lax',
     secure: cfg.origin.startsWith('https://'),
@@ -104,6 +115,8 @@ export async function handleGoogleSignIn(c: Context, cfg: GoogleAuthConfig) {
     client_id: cfg.clientId!,
     redirect_uri: redirectUri,
     response_type: 'code',
+    code_challenge_method:'S256',
+    code_challenge:createHash('sha256').update(verifier).digest('base64url'),
     scope: 'openid email profile',
     state,
     prompt: 'select_account',
@@ -112,28 +125,28 @@ export async function handleGoogleSignIn(c: Context, cfg: GoogleAuthConfig) {
   return c.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
 }
 
-export async function handleGoogleCallback(c: Context, cfg: GoogleAuthConfig, db?: Database) {
+export async function handleGoogleCallback(c: Context, cfg: GoogleAuthConfig, db: Database) {
   if (!isGoogleAuthConfigured(cfg)) {
     return c.json({ error: 'Google OAuth is not configured.' }, 503);
   }
   const code = c.req.query('code');
   const state = c.req.query('state');
-  const statePayload = decodeToken<{ state: string; returnTo: string; exp: number }>(
+  const statePayload = decodeToken<{ state: string; verifier:string; returnTo: string; exp: number }>(
     getCookie(c, STATE_COOKIE),
     cfg.secret!
   );
   deleteCookie(c, STATE_COOKIE, { path: '/auth' });
 
-  if (!code || !state || !statePayload || statePayload.state !== state || statePayload.exp < Date.now()) {
+  if (!code || !state || !statePayload?.verifier || statePayload.state !== state || statePayload.exp < Date.now()) {
     return c.text('Invalid or expired sign-in state. Please try again.', 400);
   }
 
   const redirectUri = `${cfg.origin.replace(/\/$/, '')}/auth/callback`;
   const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
+    method: 'POST', signal:AbortSignal.timeout(10000), redirect:'error',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
-      code,
+      code, code_verifier:statePayload.verifier,
       client_id: cfg.clientId!,
       client_secret: cfg.clientSecret!,
       redirect_uri: redirectUri,
@@ -145,7 +158,7 @@ export async function handleGoogleCallback(c: Context, cfg: GoogleAuthConfig, db
   if (!tokens.access_token) return c.text('Missing access token.', 502);
 
   const userRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
-    headers: { Authorization: `Bearer ${tokens.access_token}` },
+    signal:AbortSignal.timeout(10000),redirect:'error',headers: { Authorization: `Bearer ${tokens.access_token}` },
   });
   if (!userRes.ok) return c.text('Failed to load Google profile.', 502);
   const profile = (await userRes.json()) as { sub?: string; name?: string; given_name?: string; family_name?: string; email?: string; email_verified?: boolean };
@@ -164,12 +177,15 @@ export async function handleGoogleCallback(c: Context, cfg: GoogleAuthConfig, db
   }
   const cleanName = (value: unknown) => typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
   const name = cleanName(profile.name) || [cleanName(profile.given_name), cleanName(profile.family_name)].filter(Boolean).join(' ');
-  setSessionCookie(c, cfg, userId, email, name.length <= 80 ? name : undefined);
+  await setSessionCookie(c, cfg, db, userId, email, name.length <= 80 ? name : undefined);
   return c.redirect(safeReturnPath(statePayload.returnTo));
 }
 
-export function handleLogout(c: Context) {
-  deleteCookie(c, SESSION_COOKIE, { path: '/' });
-  const returnTo = safeReturnPath(c.req.query('return_to') || '/');
-  return c.redirect(returnTo);
+export async function handleLogout(c:Context,cfg:GoogleAuthConfig,db:Database){
+ if(c.req.header('origin')!==cfg.origin||c.req.header('x-genesis')!=='logout'||c.req.header('sec-fetch-site')==='cross-site')
+  return c.json({error:'Sign out on the event site.'},403);
+ const current=session(c,cfg);
+ if(current)await db.prepare('DELETE FROM v1_sessions WHERE handle=?').bind(current.handle).run();
+ deleteCookie(c,SESSION_COOKIE,{path:'/',secure:cfg.origin.startsWith('https://'),httpOnly:true,sameSite:'Lax'});
+ return c.json({signedOut:true});
 }

@@ -9,6 +9,7 @@
   "scripts": {
     "build": "npm run build:frontend && npm run build:backend",
     "start": "node backend/dist/index.js",
+    "dev:cloudflare": "npm run build && node backend/dist/index.js --local-cloudflare",
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:backend": "npm --prefix backend run dev",
     "build:frontend": "npm --prefix frontend run build",
@@ -16,8 +17,8 @@
     "typecheck:backend": "npm --prefix backend run typecheck",
     "deploy:cf": "node backend/wrangler-command.mjs deploy",
     "configure": "node backend/configure.mjs",
-    "setup": "npm --prefix backend ci",
-    "test": "npm run build && node --test backend/tests/*.test.mjs",
+    "setup": "npm --prefix backend ci && npm --prefix frontend ci --ignore-scripts",
+    "test": "npm run build && npm --prefix frontend test && node --test backend/tests/*.test.mjs",
     "check:worker": "node backend/wrangler-command.mjs dry",
     "init:secrets": "node backend/init-secrets.mjs",
     "preflight": "node backend/preflight.mjs",

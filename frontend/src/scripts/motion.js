@@ -57,7 +57,7 @@ form.onsubmit=async e=>{
  feedback('Sending your enquiry…');
  try{
   const response=await fetch('/api/partner',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-Genesis':'partner'},
-    body:JSON.stringify({...fields,requestId:enquiryId}),signal:AbortSignal.timeout(20000)});
+    body:JSON.stringify({...fields,requestId:enquiryId,turnstileToken:await window.GenesisSecurity.challenge('partner',form)}),signal:AbortSignal.timeout(20000)});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.saved)throw Error(data.error||'Unable to save your enquiry. Please retry.');
   form.reset(); enquiryId=null;

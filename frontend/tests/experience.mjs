@@ -55,7 +55,7 @@ const crew=text('src/scripts/crew.js');
 const start=crew.indexOf(' const filters='),end=crew.indexOf(' let category=',start);
 assert.ok(start>=0&&end>start);
 const {profiles,filters}=runInNewContext(crew.slice(start,end)+'\n({profiles,filters})');
-const people=runInNewContext(crew.slice(crew.indexOf(' const faculty=['),crew.indexOf('// This public programme'))+'\ncrew');
+const people=runInNewContext(crew.slice(crew.indexOf(' const faculty=['),crew.indexOf('// Observe Home'))+'\ncrew');
 const original=JSON.stringify(people);
 const shown=profiles(people);
 assert.deepEqual([...filters],['All Crew','Faculty Committee','Technical and Dev','Media & Creative','Operations']);
@@ -188,26 +188,28 @@ console.log('OK faculty separation, role assignments and equal student portraits
   motions.push(a);return a;
  };
  const ring={querySelector:()=>({animate})};
- const env={interval:4000,roll,visible:true,AbortController,prev:{},next:{},n:15,chosen:0,start:0,
+ const env={interval:4000,roll,visible:true,started:false,root:{dataset:{stop:'crew'},classList:{contains:()=>false}},observer:{disconnect(){}},motion:{observe(){}},AbortController,prev:{},next:{},n:15,chosen:0,start:0,
   detail:{setAttribute(){}},document:{hidden:false},still:()=>false,introduce(){},
   progress:undefined,buttons:Array.from({length:15},()=>({animate,querySelector:()=>ring}))};
- const code=circle.slice(circle.indexOf('  let reading=false'),circle.indexOf('  orbit.onkeydown='));
+ const code=circle.slice(circle.indexOf('  let keyboard=false'),circle.indexOf('  orbit.onkeydown='));
  const run=runInNewContext(code+'\nschedule();({schedule,stop:()=>events.abort()})',env);
- const pointer=(kind,type='mouse')=>roll.dispatchEvent(Object.assign(new Event(kind),{pointerType:type}));
+ const keyboard=()=>{const event=new Event('focusin');const original=roll.matches;roll.matches=()=>true;roll.dispatchEvent(event);roll.matches=original};
  assert.equal(motions.length,1);
  assert.ok(motions.every(a=>a.options.duration===4000&&a.options.easing==='linear'));
  assert.equal(motions[0].keys[0].transform,'rotate(0deg)');
  assert.equal(motions[0].keys.at(-1).transform,'rotate(360deg)');
  const done=motions[0].onfinish;
- pointer('pointerenter');assert.ok(motions.every(a=>a.paused));
+ keyboard();assert.ok(motions.every(a=>a.paused));
  done();assert.equal(env.chosen,0);
- pointer('pointerleave');assert.ok(motions.every(a=>!a.paused));
+ roll.dispatchEvent(new Event('pointerdown'));assert.ok(motions.every(a=>!a.paused));
  assert.equal(motions.length,1);
- pointer('pointerenter','touch');assert.ok(motions.every(a=>!a.paused));
+ roll.dispatchEvent(new Event('pointerdown'));assert.ok(motions.every(a=>!a.paused));
  done();assert.equal(env.chosen,1);assert.equal(motions.length,2);
  assert.ok(motions.slice(0,1).every(a=>a.cancelled));
  done();assert.equal(env.chosen,1);
- env.visible=false;run.schedule();assert.ok(motions.slice(1).every(a=>a.paused));
+ env.visible=false;run.schedule();assert.ok(motions.slice(1).every(a=>!a.paused));
+ env.document.hidden=true;run.schedule();assert.ok(motions.slice(1).every(a=>a.paused));
+ env.document.hidden=false;
  env.visible=true;run.schedule();assert.ok(motions.slice(1).every(a=>!a.paused));
  env.next.onclick();assert.equal(env.chosen,2);
  run.stop();
@@ -252,7 +254,7 @@ assert.doesNotMatch(text('src/scripts/journey.js'),/#db9765/);
   if(n>97)assert.equal(state.curtains,1);
  }
 }
-console.log('OK hover pause and resume, mobile ink, ticket, curtains and reverse scroll');
+console.log('OK keyboard pause and resume, mobile ink, ticket, curtains and reverse scroll');
 
 // The opaque pass is the only safe place to cut between the paper and
 // window views. Drive real motion code across the cut in both directions.
@@ -507,7 +509,7 @@ assert.ok(existsSync('src/assets/images/fude.svg'));
    return canvas;
   }
  };
- const env={document:doc,Sakura:{x:0,y:0,tiles:[[petal]]},Image:class{constructor(){return photo()}},Path2D:class{rect(){}},
+ const env={window:{},document:doc,Sakura:{x:0,y:0,tiles:[[petal]]},Image:class{constructor(){return photo()}},Path2D:class{rect(){}},
   matchMedia:q=>({matches:q.includes('max-width')||q.includes('max-aspect-ratio'),addEventListener(){}}),
   requestAnimationFrame:fn=>{tick=fn;return 1},cancelAnimationFrame:()=>{tick=null},
   MutationObserver:class{constructor(fn){observers.push(fn)}observe(){}}
@@ -590,7 +592,7 @@ console.log('OK brush sequence, moving clouds and lake, offscreen and reduced mo
  const root={matches:()=>false,addEventListener:on,dataset:{theme:'dark',stop:'crew'}};
  const doc={documentElement:root,createElement:node,body:{append(){},classList:{contains:()=>false}},getElementById:()=>null,addEventListener:on};
  const air=runInNewContext(text('src/scripts/sakura.js')+'\nSakura',{
-  document:doc,matchMedia:()=>media,innerWidth:390,innerHeight:844,addEventListener:on,
+  window:{},document:doc,matchMedia:()=>media,innerWidth:390,innerHeight:844,addEventListener:on,
   requestAnimationFrame:f=>{pending=f;return 1},cancelAnimationFrame:()=>{pending=null},
   MutationObserver:class{observe(){}}
  });

@@ -1,5 +1,5 @@
 // Public settings only. Never copy production credentials to the test project.
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,writeFile,copyFile} from 'node:fs/promises';
 import {target,json,checkBindings,workerUrl} from './target.mjs';
 const [name,...args]=process.argv.slice(2);
 const t=target([name]);
@@ -22,6 +22,8 @@ if(t.test){
  const {fileURLToPath}=await import('node:url');
  await mkdir(new URL(t.frontend,import.meta.url),{recursive:true});
  await buildLive(fileURLToPath(new URL(t.frontend+'dist',import.meta.url)),{origin,environment:'preview'});
+ for(const file of ['middleware.js','package.json','package-lock.json'])
+  await copyFile(new URL('../frontend/'+file,import.meta.url),new URL(t.frontend+file,import.meta.url));
  site.buildCommand='';
  await save(t.config,worker);
 }

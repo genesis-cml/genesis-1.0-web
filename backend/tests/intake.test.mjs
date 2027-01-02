@@ -11,10 +11,11 @@ import {createApp} from '../dist/routes/index.js';
 import {createDatabase,ensureMigrations} from '../dist/services/dbService.js';
 import {localStorage} from '../dist/services/storageService.js';
 import {workerStorage} from '../dist/services/storageQuota.js';
+import middleware from '../../frontend/middleware.js';
 import worker from '../dist/worker.js';
 import {deliver} from '../dist/services/confirmationService.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
-const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR7sAAAAASUVORK5CYII=','base64');
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=','base64');
 function paddedPng(size){
  const extra=Buffer.alloc(size-png.length);
  extra.writeUInt32BE(extra.length-12);
@@ -56,6 +57,7 @@ async function exercise(handler,env){
  const ok=async r=>{const t=await r.text();assert.equal(r.status,200,t.slice(0,200));return JSON.parse(t)};
  async function login(email){
   const start=await call('/auth/google?callbackUrl=/register');
+  assert.equal(new URL(start.headers.get('location')).searchParams.get('code_challenge_method'),'S256');
   const state=new URL(start.headers.get('location')).searchParams.get('state');
   const cb=await call('/auth/callback?code='+encodeURIComponent(email)+'&state='+state,null,start.headers.get('set-cookie').split(';')[0]);
   assert.equal(cb.status,302);
@@ -67,7 +69,7 @@ async function exercise(handler,env){
   {name:'Jaya B',college:'Example Two',email:'jaya@example.test',phone:'9876543211'}];
  const staff=(cookie,op='list',other={})=>call('/api/organisers',{op,...other},cookie);
  const desk=(cookie,op,other={})=>call('/api/desk',{op,...other},cookie);
- const entry={name:'Team One',domain:'AI & ML',people:JSON.stringify(members),consent:'yes'};
+ const entry={turnstileToken:'fixture-registration',name:'Team One',domain:'AI & ML',people:JSON.stringify(members),consent:'yes'};
  async function track(label,fn){
   const metrics={queries:0,reads:0,writes:0};
   const original=env.DB;
@@ -82,11 +84,22 @@ async function exercise(handler,env){
  const files=env.PRIVATE_FILES;
  let calls=0;
  if(files)env.PRIVATE_FILES=new Proxy(files,{get(){calls++;throw Error('unexpected storage probe')}});
+ const notices=await handler(new Request(origin+'/api/updates'));
+ assert.equal(notices.status,200);
+ assert.match(notices.headers.get('CDN-Cache-Control'),/s-maxage=300/);
+ assert.equal((await call('/api/updates?fresh=1')).status,200);
+ const challenge=await call('/api/challenge');
+ assert.equal(challenge.headers.get('X-Frame-Options'),'DENY');
+ assert.match(challenge.headers.get('Content-Security-Policy'),/frame-ancestors 'none'/);
+ assert.deepEqual(await challenge.json(),{siteKey:env.TURNSTILE_SITE_KEY});
  const health=await ok(await track('Health',()=>call('/api/health')));
  assert.ok(health.ok);assert.equal(health.storageReady,null);assert.equal(calls,0);
  if(files)env.PRIVATE_FILES=files;
  assert.equal((await staff('')).status,401);
- const owner=await login(env.GENESIS_OWNER),user=await login(lead),reg=await login('registration@example.test'),sponsor=await login('partner@example.test');
+ const owner=await login(env.GENESIS_OWNER),user=await login(lead);
+ let reg=await login('registration@example.test'),sponsor=await login('partner@example.test');
+ assert.equal((await desk(reg,'apply',{...entry,turnstileToken:''})).status,403);
+ assert.equal((await desk(reg,'apply',{...entry,turnstileToken:'fixture-partner'})).status,403);
  const signIn=await ok(await desk(user,'registration'));
  assert.equal(signIn.email,lead);
  assert.equal(signIn.registrationOpen,false);
@@ -108,6 +121,8 @@ async function exercise(handler,env){
  for(const [email,role] of [['registration@example.test','registration'],['partner@example.test','partners']]){
   await ok(await staff(owner,'grant',{section:'access',role,email}));
  }
+ assert.equal((await staff(reg)).status,401);
+ reg=await login('registration@example.test');sponsor=await login('partner@example.test');
  assert.equal((await staff(reg,'list',{section:'partners'})).status,403);
  assert.equal((await staff(sponsor,'export',{section:'registrations'})).status,403);
  assert.equal((await staff(reg,'grant',{section:'access',email:lead,role:'technical'})).status,403);
@@ -147,6 +162,8 @@ async function exercise(handler,env){
  assert.equal((await upload(png,'')).status,401);
  assert.equal((await upload(Buffer.alloc(1_900_001))).status,413);
  await sql('UPDATE r2_quota SET writes=10000');
+ assert.match((await ok(await staff(owner,'overview'))).summary.storageWarning,/80%/);
+ assert.equal((await ok(await staff(reg,'overview'))).summary.storageWarning,undefined);
  const unavailable=await upload(png);
  assert.equal(unavailable.status,503);assert.match((await unavailable.json()).error,/retry/i);
  await sql('UPDATE r2_quota SET writes=0');
@@ -183,9 +200,11 @@ async function exercise(handler,env){
  assert.deepEqual(Buffer.from(await (await track('Receipt',()=>staff(reg,'receipt',{id}))).arrayBuffer()),png);
  const row=await env.DB.prepare('SELECT payload FROM applications WHERE id=?').bind(id).first();
  assert.ok(!row.payload.includes(lead));
- const b={name:'Sponsor One',phone:'',email:'s@example.test',org:'=1+1',message:'<script>hello</script> & more',interest:'Title sponsor',requestId:crypto.randomUUID()};
+ const b={turnstileToken:'fixture-partner',name:'Sponsor One',phone:'',email:'s@example.test',org:'=1+1',message:'<script>hello</script> & more',interest:'Title sponsor',requestId:crypto.randomUUID()};
  assert.equal((await call('/api/partner',b,'',{origin:'https://elsewhere.test'})).status,403);
  assert.equal((await call('/api/partner',{...b,email:'no'})).status,400);
+ assert.equal((await call('/api/partner',{...b,turnstileToken:''})).status,403);
+ assert.equal((await call('/api/partner',{...b,turnstileToken:'fixture-registration'})).status,403);
  const inquiry=await ok(await call('/api/partner',b));assert.equal((await ok(await call('/api/partner',b))).id,inquiry.id);
  const reply={section:'partners',id:inquiry.id,message:'Thank you for your enquiry.',to:'ignore@example.test'};
  assert.equal((await staff(reg,'reply',reply)).status,403);
@@ -229,8 +248,10 @@ async function exercise(handler,env){
  assert.equal(sendLog.length,3);
  assert.equal(sendLog[2].key,sendLog[1].key);await deliver(env);assert.equal(sendLog.length,3);
  assert.equal((await overview(owner)).open,false);
- const tech=await login('tech@example.test');
+ let tech=await login('tech@example.test');
  await ok(await staff(owner,'grant',{section:'access',role:'technical',email:'tech@example.test'}));
+ assert.equal((await staff(tech)).status,401);
+ tech=await login('tech@example.test');
  assert.equal((await ok(await staff(tech,'teamCode',{id}))).code,confirmed.code);
  const activity=cookie=>staff(cookie,'activity',{section:'access'});
  for(const cookie of [tech,reg,sponsor,user])assert.equal((await activity(cookie)).status,403);
@@ -335,7 +356,8 @@ async function exercise(handler,env){
  assert.deepEqual(history.items.map(x=>x.stage),['payment','submitted']);
  assert.deepEqual((await ok(await staff(reg,'removed',{before:2}))).items,archived.items);
  const competing=await ok(await desk(lead2,'apply',fresh));
- await ok(await upload(png,lead2,competing.id));
+ assert.equal((await upload(png,lead2,competing.id)).status,409);
+ await ok(await upload(png,lead2,competing.id,'DEMO90008111'));
  const erase=(cookie,extra={})=>staff(cookie,'deleteRemoved',{id:removalLog.id,confirmed:true,...extra});
  assert.equal((await erase('')).status,401);
  for(const cookie of [sponsor,lead2])assert.equal((await erase(cookie)).status,403);
@@ -363,19 +385,32 @@ async function exercise(handler,env){
  const kept=await env.DB.prepare('SELECT state FROM r2_objects WHERE application=?').bind(competing.id).first();
  assert.ok(outcome.stage==='confirmed'?kept?.state==='stored':outcome.stage==='payment'&&!kept);
  await ok(await staff(owner,'revoke',{section:'access',email:'registration@example.test'}));
- assert.equal((await staff(reg)).status,403);
+ assert.equal((await staff(reg)).status,401);
+ assert.equal((await staff(await login('registration@example.test'))).status,403);
  await env.DB.batch(Array.from({length:33},(_,i)=>env.DB.prepare('INSERT INTO v1_audit VALUES(?,?,?,?,?)').bind('roll'+i,env.GENESIS_OWNER,'rename','actor'+i,100)));
  const latestLog=await ok(await activity(owner));
  assert.equal((await env.DB.prepare('SELECT COUNT(*) n FROM v1_audit').first()).n,30);
  assert.equal(latestLog.items.length,30);
  assert.equal(latestLog.items[0].subject,'actor32');
  assert.equal(latestLog.items[29].subject,'actor3');
+ await ok(await staff(owner,'editMember',{section:'access',role:'partners',name:'Former technical member',email:'tech@example.test'}));
+ assert.equal((await staff(tech)).status,401);
+ const limitedMember=await login('tech@example.test');
+ assert.equal((await staff(limitedMember,'receipt',{section:'registrations',id})).status,403);
+ assert.equal((await staff(limitedMember)).status,200);
+ await env.DB.prepare("UPDATE v1_sessions SET expires=1 WHERE account=(SELECT account FROM v1_sessions ORDER BY rowid DESC LIMIT 1)").run();
+ assert.equal((await staff(limitedMember)).status,401);
+ assert.equal((await call('/auth/logout',null,owner)).status,404);
+ assert.equal((await call('/auth/logout',{},owner,{'X-Genesis':'logout',origin:'https://other.test'})).status,403);
+ assert.equal((await staff(owner,'overview')).status,200);
+ assert.equal((await call('/auth/logout',{},owner,{'X-Genesis':'logout'})).status,200);
+ assert.equal((await staff(owner,'overview')).status,401);
 }
 for(const kind of ['node','worker']){
  test(kind+' v1 registration, RBAC, private upload, partner, XLSX, confirmation, retry',async t=>{
   sendLog.length=0;
   const orig=globalThis.fetch;
-  const env={GENESIS_OWNER:'admin@example.test',GENESIS_APPLICATION_KEY:randomBytes(32).toString('hex'),GENESIS_ORIGIN:origin,
+  const env={TURNSTILE_SITE_KEY:'fixture-site',TURNSTILE_SECRET_KEY:'fixture-key',GENESIS_PROXY_SECRET:randomBytes(32).toString('hex'),GENESIS_OWNER:'admin@example.test',GENESIS_APPLICATION_KEY:randomBytes(32).toString('hex'),GENESIS_ORIGIN:origin,
     AUTH_SECRET:randomBytes(32).toString('hex'),AUTH_GOOGLE_ID:'test',AUTH_GOOGLE_SECRET:'test',GENESIS_MAIL_MODE:'preview'};
   let handler;
   if(kind==='node'){
@@ -394,11 +429,30 @@ for(const kind of ['node','worker']){
     const sql=await readFile(join(root,folder,f),'utf8');
     await db.batch(sql.split('--> statement-breakpoint').map(x=>db.prepare(x.trim())));
    }
-   handler=req=>worker.fetch(req,env);
+   env.INTAKE_LIMIT=proxy.env.INTAKE_LIMIT;env.PUBLIC_LIMIT=proxy.env.PUBLIC_LIMIT;
+   const old=process.env.GENESIS_PROXY_SECRET;
+   process.env.GENESIS_PROXY_SECRET=env.GENESIS_PROXY_SECRET;
+   t.after(()=>{if(old)process.env.GENESIS_PROXY_SECRET=old;else delete process.env.GENESIS_PROXY_SECRET});
+   const direct=new Request(origin+'/api/health');
+   assert.equal((await worker.fetch(direct,env)).status,403);
+   handler=async req=>{
+    const res=await middleware(req);
+    for(const name of ['x-genesis-client','x-genesis-proxy','x-genesis-time'])
+     req.headers.set(name,res.headers.get('x-middleware-request-'+name));
+    return worker.fetch(req,env);
+   };
   }
   t.after(()=>{globalThis.fetch=orig});
   globalThis.fetch=async(url,opts)=>{
-   if(url==='https://oauth2.googleapis.com/token')return Response.json({access_token:opts.body.get('code')});
+   if(url==='https://challenges.cloudflare.com/turnstile/v0/siteverify'){
+    assert.equal(opts.body.get('secret'),env.TURNSTILE_SECRET_KEY);
+    const response=opts.body.get('response');
+    return Response.json({success:response.startsWith('fixture-'),action:response.slice(8),hostname:new URL(origin).hostname});
+   }
+   if(url==='https://oauth2.googleapis.com/token'){
+    assert.ok(opts.body.get('code_verifier'));
+    return Response.json({access_token:opts.body.get('code')});
+   }
    if(url==='https://openidconnect.googleapis.com/v1/userinfo'){
     const address=opts.headers.Authorization.slice(7);return Response.json({sub:address,email:address,email_verified:true,name:address==='lead@example.test'?'  Aya  K ':undefined});
    }

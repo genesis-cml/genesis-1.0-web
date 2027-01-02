@@ -66,7 +66,7 @@ export async function deliver(env:EventEnv,application?:string){
    }
    const a=cache.get(id)!;
    const res=await fetch('https://api.resend.com/emails',{
-    method:'POST',signal:AbortSignal.timeout(4500),
+    method:'POST',redirect:'error',signal:AbortSignal.timeout(4500),
     headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'genesis-v1-'+id+'-'+i},
     body:JSON.stringify({from:env.GENESIS_FROM,to:[a.people[i].email],subject:'GENESIS 1.0 · Registration confirmed',text:letter(a,i)})
    });

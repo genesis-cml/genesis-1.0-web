@@ -47,9 +47,17 @@ A train journey connects the campus, competition and people behind GENESIS. Alon
 - **[Team registration](https://genesis-10-pi.vercel.app/register)** lets the lead sign in with Google, select a domain, add members and submit a sample screenshot for review. Payment is simulated. No money should be transferred.
 - **[Team dashboard](https://genesis-10-pi.vercel.app/desk)** is coming soon. For now, leads can check their registration status by signing back in.
 
+## Local Cloudflare testing
+
+See [LOCAL-CLOUDFLARE.md](LOCAL-CLOUDFLARE.md) for isolated D1, R2 and Turnstile testing with your existing local settings.
+
+## Security and verification
+
+Read [STAGE-1.md](STAGE-1.md) before running this build. Follow the backup and key setup instructions before any remote migration.
+
 ## Opening registration for testing
 
-Both databases start closed. Apply migration `0016_registration_control.sql` to the test database before using the updated test Worker. Run `npm run check:site -- test` and confirm the printed address belongs to the test project.
+Both databases start closed. Apply pending migrations through `0018_security.sql` to the test database during the testing release. Run `npm run check:site -- test` and confirm the printed address belongs to the test project.
 
 1. On that test site, open `/organisers` and sign in as the event owner or a technical organiser.
 2. In **Overview**, check the hostname under **Team registration**. Stop if it shows the official site.

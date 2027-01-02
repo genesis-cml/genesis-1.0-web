@@ -12,7 +12,7 @@ test('explicit release targets isolate Worker, migrations, frontend, preflight a
  await mkdir(join(cwd,'node_modules/wrangler/bin'),{recursive:true});
  for(const name of ['backend/target.mjs','backend/wrangler-command.mjs','backend/configure.mjs','backend/preflight.mjs',
   'backend/wrangler.jsonc','backend/wrangler.test.jsonc','backend/drizzle','frontend/build.mjs','frontend/seo.mjs',
-  'frontend/vercel.base.json','frontend/vercel.mjs','frontend/site.json','frontend/src']){
+  'frontend/middleware.js','frontend/package.json','frontend/package-lock.json','frontend/vercel.base.json','frontend/vercel.mjs','frontend/site.json','frontend/src']){
   await cp(new URL('../../'+name,import.meta.url),join(root,name),{recursive:true});
  }
  // Only this local stub can receive migration/deploy arguments.
@@ -53,7 +53,7 @@ test('explicit release targets isolate Worker, migrations, frontend, preflight a
   ['production','genesis-v1',prod[0],'worker-secrets.json']]){
   run('wrangler-command',['deploy',name],false);
   await writeFile(join(cwd,keys),JSON.stringify({GENESIS_OWNER:'owner@example.test',AUTH_GOOGLE_ID:'mock.apps.googleusercontent.com',
-   AUTH_GOOGLE_SECRET:'fake-credential',AUTH_SECRET:'x'.repeat(32),GENESIS_APPLICATION_KEY:'a'.repeat(64)}));
+   GENESIS_PROXY_SECRET:'b'.repeat(64),TURNSTILE_SITE_KEY:'mock-public-site-key',TURNSTILE_SECRET_KEY:'mock-secret-challenge-key',AUTH_GOOGLE_SECRET:'fake-credential',AUTH_SECRET:'x'.repeat(32),GENESIS_APPLICATION_KEY:'a'.repeat(64)}));
   run('preflight',[name]);
   for(const mode of ['local','remote'])assert.ok(run('wrangler-command',[mode,name]).includes('STUB d1 migrations apply '+dbName+' --'+mode+' --config '+file));
   assert.ok(run('wrangler-command',['deploy',name]).includes('STUB deploy --secrets-file '+keys+' --config '+file));

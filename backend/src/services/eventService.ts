@@ -181,7 +181,7 @@ const noCache={'Cache-Control':'private, no-store','X-Content-Type-Options':'nos
 const json=(data:object,status=200)=>Response.json(data,{status,headers:noCache});
 function fail(msg:string,status=400):never{throw json({error:msg},status)}
 function valid(v:unknown,limit=80,optional=false){
- if(typeof v!=='string'||(!optional&&!v.trim())||v.trim().length>limit)fail('Check that the required fields are filled out and within their limits.');
+ if(typeof v!=='string'||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(v)||(!optional&&!v.trim())||v.trim().length>limit)fail('Check that the required fields are filled out and within their limits.');
  return v.trim();
 }
 type Row=Record<string,any>;
@@ -902,7 +902,7 @@ export async function serve(req:Request,env:EventEnv,user:User,owner?:string) {
   fail('Unknown action.',404);
  }catch(error){
   if(error instanceof Response||(error&&typeof error==='object'&&'status' in error&&'headers' in error&&'text' in error))return error as Response;
-  console.error('Event request failed',error instanceof Error?error.name:typeof error,error);
+  console.error('Event request failed');
   return json({error:'We could not complete this request. Check your connection and try again.'},503);
  }
 }

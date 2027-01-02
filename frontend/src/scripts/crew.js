@@ -307,21 +307,28 @@
 
 
  // Observe Home even when every update is hidden so the next publication can restore the band.
- let homeVisible=false,fetching=false,updateTimer;
- async function refreshUpdates(){
+ let homeVisible=false,fetching=false,updateTimer,nextUpdate=0,urgent=false;
+ async function refreshUpdates(force=false){
+  if(force===true)urgent=true;
   clearTimeout(updateTimer);
   if(!homeVisible||document.hidden||fetching)return;
-  fetching=true;
+  const delay=nextUpdate-Date.now();
+  if(!urgent&&delay>0){updateTimer=setTimeout(refreshUpdates,delay);return}
+  const fresh=urgent;
+  urgent=false;fetching=true;
   try{
-   const response=await fetch('/api/updates',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+   const response=await fetch(fresh?'/api/updates?fresh=1':'/api/updates',{
+    cache:fresh?'no-store':'default',signal:AbortSignal.timeout(8000)});
    if(!response.ok)throw Error();
    const {notices}=await response.json();
    bulletins(notices);
+   nextUpdate=Date.now()+300000;
   }catch{
    if(!story)bulletins([]);
+   nextUpdate=Date.now()+60000;
   }finally{
    fetching=false;
-   if(homeVisible&&!document.hidden)updateTimer=setTimeout(refreshUpdates,30000);
+   if(homeVisible&&!document.hidden)updateTimer=setTimeout(refreshUpdates,urgent?0:Math.max(0,nextUpdate-Date.now()));
   }
  }
  new IntersectionObserver(([entry])=>{
@@ -329,6 +336,6 @@
   refreshUpdates();
  }).observe(el('#home'));
  document.addEventListener('visibilitychange',refreshUpdates);
- window.addEventListener('genesisrefresh',refreshUpdates);
+ window.addEventListener('genesisrefresh',()=>refreshUpdates(true));
  renderCrew(crew);
 })();

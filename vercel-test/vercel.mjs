@@ -7,7 +7,7 @@ const worker = 'https://genesis-v1-api-test.' + subdomain + '.workers.dev';
 
 export const config = {
   framework: null,
-  installCommand: '',
+  installCommand: 'npm ci --ignore-scripts',
   buildCommand: 'node build.mjs',
   outputDirectory: 'dist',
   cleanUrls: true,
@@ -19,6 +19,18 @@ export const config = {
     {
       "source": "/(.*)",
       "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+        },
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "same-origin"
+        },
         {
           "key": "X-Content-Type-Options",
           "value": "nosniff"
@@ -60,7 +72,20 @@ export const config = {
       ]
     },
     {
-      "source": "/(api|auth)/(.*)",
+      "source": "/auth/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/api/:path(desk|challenge|organisers|partner|health)",
       "headers": [
         {
           "key": "Cache-Control",

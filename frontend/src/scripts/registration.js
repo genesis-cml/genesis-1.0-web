@@ -59,7 +59,7 @@ function membersStep(index=0){
    <label>Mobile number<input name="phone" type="tel" autocomplete="off" required maxlength="25" placeholder="10-digit Indian mobile" value="${E(p.phone)}"></label></div>
    <label>College name<input name="college" required maxlength="120" autocomplete="off" value="${E(p.college)}"></label>
    ${i&&draft.members[0]?.college?'<button type="button" class="link same">Use team lead’s college</button>':''}
-   ${i===draft.size-1?'<label class="consent"><input type="checkbox" required><span>Each member agrees to share their details with the organisers. Check all entries before saving. Check the email addresses for team codes. Changes after this step require contacting the organisers.</span></label>':''}
+   ${i===draft.size-1?'<label class="consent"><input type="checkbox" required><span>Each member agrees to share their details with organisers as described in the <a href="/privacy" target="_blank" rel="noopener">privacy notice</a>. Check email addresses for team codes. Changes after this step require contacting the organisers.</span></label>':''}
   </div>`,i===draft.size-1?'Save & continue':'Next member',f=>{save(f);if(i)membersStep(i-1);else teamStep()},async f=>{
   save(f);
   const seen=new Set();
@@ -75,7 +75,8 @@ function membersStep(index=0){
   }
   if(i+1<draft.size)membersStep(i+1);else{
    const saved=await request('apply',{name:draft.name,domain:draft.domain,college:draft.members[0].college,
-     people:JSON.stringify(draft.members),consent:'yes'});
+     people:JSON.stringify(draft.members),consent:'yes',
+     turnstileToken:await window.GenesisSecurity.challenge('registration',$('#step-form'))});
    if(!saved.saved)throw Error('Could not save the team. Please retry.');
    reg={...reg,...saved,name:draft.name,domain:draft.domain,count:draft.size};
    draft.members=[];paymentStep();

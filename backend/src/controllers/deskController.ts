@@ -1,3 +1,4 @@
+import {charge,verifyChallenge} from '../services/shields.js';
 import type {Context,Next} from 'hono';
 import {resolveUser, type GoogleAuthConfig} from '../services/authService.js';
 import {limits,type GuardedStorage} from '../services/storageQuota.js';
@@ -8,7 +9,7 @@ import type {EventEnv,Row,UploadLimit} from '../models/types.js';
 export function createDeskController(env:EventEnv & {BUCKET:GuardedStorage},authConfig:GoogleAuthConfig,limit?:UploadLimit|null){
  async function checkUpload(c:Context,next:Next){
   if(c.req.method==='POST'&&c.req.header('content-type')?.startsWith('multipart/form-data')){
-   const user=resolveUser(c,authConfig);
+   const user=await resolveUser(c,authConfig,env.DB!);
    if(!user)return c.json({error:'Sign in to upload a sample screenshot.'},401);
    if(limit===null)return c.json({error:'Upload protection unavailable.'},503);
    const key=await hash(user.userId);
@@ -32,13 +33,13 @@ export function createDeskController(env:EventEnv & {BUCKET:GuardedStorage},auth
  }
  return {checkUpload,async handle(c:Context){
   const ct=c.req.header('content-type')||'';
-  const user=resolveUser(c,authConfig);
+  const user=await resolveUser(c,authConfig,env.DB!);
   let b:Row;
   try{
    if(ct.startsWith('application/json')){
     b=await c.req.json();
     if(!b||!['registration','apply'].includes(b.op))return c.json({error:'Action unavailable.'},403);
-    if(Object.keys(b).some(k=>!['op','name','domain','college','people','consent'].includes(k)))
+    if(Object.keys(b).some(k=>!['op','name','domain','college','people','consent','turnstileToken'].includes(k)))
      return c.json({error:'Unexpected registration field.'},400);
    }else if(ct.startsWith('multipart/form-data')){
     const form=await c.req.formData();
@@ -47,6 +48,11 @@ export function createDeskController(env:EventEnv & {BUCKET:GuardedStorage},auth
     b=Object.fromEntries(form);
    }else return c.json({error:'Unsupported request format.'},415);
   }catch{return c.json({error:'Invalid request.'},400)}
+  if(user&&b.op==='registration')await charge(env.DB!,authConfig.secret!,'status',user.userId);
+  if(user&&b.op==='apply'){
+   await charge(env.DB!,authConfig.secret!,'apply',user.userId);
+   await verifyChallenge(env,'registration',b.turnstileToken);
+  }
   return registration(env,user,b);
  }};
 }
