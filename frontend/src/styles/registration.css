@@ -118,8 +118,8 @@ header a[hidden]{display:none!important}
  #booking #steps li{width:auto;min-width:0}
 }
 
-/* Center the signed-out view only. */
-#booking #desk:has(> .google-signin){
+/* Center sign-in and the closed-registration notice. */
+#booking #desk:has(> .google-signin, > .intro + a.button[href="/#home"]){
  display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
  padding-block:clamp(34px,5vh,58px)
 }
@@ -150,4 +150,25 @@ header a[hidden]{display:none!important}
 @media(prefers-reduced-motion:no-preference){
  .success-tick path{stroke-dasharray:48;animation:draw-success .46s ease-out both}
  @keyframes draw-success{from{stroke-dashoffset:48}to{stroke-dashoffset:0}}
+}
+
+#booking #desk:has(> .intro + a.button[href="/#home"]) .intro{
+ margin:0 0 26px;text-wrap:balance
+}
+#booking #desk:has(> .intro + a.button[href="/#home"]) .intro h2{margin:10px 0}
+
+/* Add a little breathing room while retaining the original desktop proportions. */
+@media screen and (min-width:821px){
+ #booking > #desk{padding-block:calc(clamp(25px,3vw,44px) + 16px);min-height:516px}
+ #booking #desk:has(> .google-signin, > .intro + a.button[href="/#home"]){
+  padding-block:calc(clamp(34px,5vh,58px) + 16px)
+ }
+}
+@media screen and (min-width:821px){
+ #booking > #desk:has(> #step-form .choice){
+  display:flex;flex-direction:column;padding-bottom:clamp(25px,3vw,44px)
+ }
+ #booking #step-form:has(.choice){display:flex;flex-direction:column;flex:1}
+ #booking #step-form:has(.choice) .actions{margin-top:auto;padding-top:26px}
+ #booking #step-form:has(.choice) .choice{margin-bottom:16px}
 }

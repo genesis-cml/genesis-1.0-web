@@ -22,7 +22,23 @@ export async function searchFiles(out,{origin,environment=process.env.VERCEL_ENV
  return (html,dest)=>{
   const p=pages[dest];
   const tags=[];
-  if(!html.includes('rel="icon"'))tags.push('<link rel="icon" href="/genesis-icon.svg" type="image/svg+xml">');
+  html=html.replace(/<link rel="icon"[^>]*>/g,'');
+  for(const n of [16,32,48,64,192])tags.push(`<link rel="icon" sizes="${n}x${n}" type="image/png" href="/genesis-tab-${n}.png?v=4">`);
+  tags.push(`<script>(()=>{
+ const root=document.documentElement;
+ const icons=document.querySelectorAll('link[rel="icon"]');
+ function syncIcons(){
+  const prefix=root.dataset.theme==='light'?'genesis-day-':'genesis-tab-';
+  icons.forEach(icon=>{
+   const size=icon.getAttribute('sizes').split('x')[0];
+   const href="/"+prefix+size+".png?v=4";
+   if(icon.getAttribute('href')!==href)icon.setAttribute('href',href);
+  });
+ }
+ syncIcons();
+ new MutationObserver(syncIcons).observe(root,{attributes:true,attributeFilter:['data-theme']});
+})();</script>`);
+  if(!html.includes('rel="apple-touch-icon"'))tags.push('<link rel="apple-touch-icon" href="/genesis-tab-192.png">');
   if(!html.includes('name="robots"'))tags.push('<meta name="robots" content="'+(p&&publish?'index,follow,max-image-preview:large':'noindex,nofollow,noarchive')+'">');
   if(p){
    const url=origin+p.slug,image=origin+'/lakeside.webp';

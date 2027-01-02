@@ -113,6 +113,7 @@
 
 
  function frame(ms){
+  if(window.genesisScrolling){raf=0;return}
   // Paint one complete frame under the opaque intro. The train starts moving
   // when the logo begins to dock, without clearing the already visible canvas.
   const preparing=root.matches('.opening:not(.docking)');
@@ -142,10 +143,10 @@
    const el=paintLayer.canvas;
    // Same artwork coordinates at both sizes. Save 44% of the animated
    // pixels on phones while leaving the static base art at full resolution.
-   const width=compact.matches?1254:1672;
+   const width=compact.matches?960:1672;
    if(el.width!==width){
     lastStill='';
-    el.width=width;el.height=compact.matches?706:941;
+    el.width=width;el.height=compact.matches?540:941;
     paintLayer.imageSmoothingQuality=compact.matches?'low':'high';
     paintLayer.setTransform(el.width/490,0,0,el.height/276,0,0);
    }
@@ -184,6 +185,7 @@
  }
  new MutationObserver(update).observe(document.documentElement,{attributeFilter:['class','data-theme']});
  document.addEventListener('visibilitychange',update);
+ document.addEventListener('genesis-scroll-rest',update);
  document.addEventListener('viewuncovered',update);
  // View transitions pause normal paint callbacks until the next snapshot.
  function repaint(){

@@ -46,6 +46,22 @@ async function deskOverview(db:Database,env:EventEnv,sections:string[]){
  return summary;
 }
 
+async function sendDeskMail(env:EventEnv,actor:string,id:string,to:string,subject:string,text:string){
+ if(!live(env))return 'preview';
+ if(!/^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/.test(to))return 'failed';
+ try{
+  const key=await hash(JSON.stringify([id,to,subject,text]));
+  const response=await fetch('https://api.resend.com/emails',{
+   method:'POST',signal:AbortSignal.timeout(10000),
+   headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'desk-'+key},
+   body:JSON.stringify({from:env.GENESIS_FROM,to:[to],subject,text})
+  });
+  if(!response.ok)return 'failed';
+  await audit(env.DB!,actor,'deskEmail',id).run();
+  return 'accepted';
+ }catch{return 'failed'}
+}
+
 export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage},auth:GoogleAuthConfig){
  const db=env.DB!;
  const owner=env.GENESIS_OWNER?.trim().toLowerCase();
@@ -62,6 +78,46 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
   const account={actor:email,role,sections,live:live(env)};
   const denied=()=>c.json({error:'You do not have permission for this section.'},403);
   if(!sections.includes(data.section))return denied();
+  if(data.op==='activity'){
+   if(email!==owner||data.section!=='access')return denied();
+   // Keep the payloads server-side. Only the owner receives the activity summaries.
+   const {results}=await db.prepare(`SELECT l.id,l.actor,l.action,l.created,l.subject,
+     a.payload AS team,r.payload AS archive,b.message,p.org
+     FROM v1_audit l
+     LEFT JOIN applications a ON a.id=l.subject AND a.demo=1
+     LEFT JOIN v1_removed_registrations r ON r.id=l.id
+     LEFT JOIN bulletins b ON b.id=l.subject
+     LEFT JOIN partner_enquiries p ON p.id=l.subject
+     ORDER BY l.rowid DESC LIMIT 30`).all();
+   const vault=await applicationVault(env.GENESIS_APPLICATION_KEY);
+   const items=await Promise.all(results.map(async row=>{
+    let subject=row.message||row.org||row.subject;
+    try{
+     if(row.archive)subject=(await vault.open({id:row.id,payload:row.archive})).team;
+     else if(row.team)subject=(await vault.open({id:row.subject,payload:row.team})).name;
+    }catch{subject=row.subject}
+    return {actor:row.actor,action:row.action,subject,created:row.created};
+   }));
+   return c.json({actor:email,items});
+  }
+  if(data.op==='reply'){
+   const message=valid(data.message,3000);
+   if(!/^[a-f0-9]{32,64}$/.test(data.id)||typeof data.id!=='string')return c.json({error:'Invalid record.'},400);
+   let to:string,subject:string,text:string;
+   if(data.section==='partners'){
+    const row=await db.prepare('SELECT email FROM partner_enquiries WHERE id=?').bind(data.id).first();
+    if(!row)return c.json({error:'Enquiry unavailable.'},404);
+    to=row.email;subject='GENESIS 1.0 · Partnership enquiry';text=message;
+   }else if(data.section==='registrations'){
+    const row=await db.prepare("SELECT id,payload FROM applications WHERE id=? AND demo=1 AND stage='payment'").bind(data.id).first();
+    if(!row||await hash(row.payload)!==data.revision)return c.json({error:'Refresh to check the latest payment status.'},409);
+    const a=await (await applicationVault(env.GENESIS_APPLICATION_KEY)).open(row);
+    if(!a.correction)return c.json({error:'No correction requested.'},409);
+    to=a.people[0].email;subject='GENESIS 1.0 · Please update your payment proof';
+    text=message+'\n\nSign in with your team lead account and resubmit payment proof at '+env.GENESIS_ORIGIN+'/register';
+   }else return denied();
+   return c.json({delivery:await sendDeskMail(env,email,data.id,to,subject,text)});
+  }
   if(data.op==='overview'){
    const summary=await deskOverview(db,env,sections);
    const profile=await db.prepare('SELECT name FROM v1_member_names WHERE email=?').bind(email).first();
@@ -84,6 +140,22 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
     if(!saved.meta.changes)return c.json({error:'Registration settings changed. Refresh the overview.'},409);
     return c.json({saved:true,open:data.open});
    }
+   if(data.op==='deleteUpdate'){
+    const current=(await eventUpdates(db,true)).find(x=>x.id===data.id);
+    if(!current||current.updated!==data.updated)return c.json({error:'Update changed. Refresh and try again.'},409);
+    // Empty rows suppress built-in announcements that would otherwise reappear.
+    const decision=token(),now=Date.now();
+    const [saved]=await db.batch([
+     db.prepare(`INSERT INTO v1_audit(id,actor,action,subject,created)
+      SELECT ?,?,'delete update',?,? WHERE COALESCE((SELECT updated FROM bulletins WHERE id=?),0)=?`)
+      .bind(decision,email,current.message,now,current.id,current.updated),
+     db.prepare(`INSERT INTO bulletins(id,message,active,updated)
+      SELECT ?,'',0,? WHERE EXISTS(SELECT 1 FROM v1_audit WHERE id=?)
+      ON CONFLICT(id) DO UPDATE SET message='',active=0,updated=excluded.updated`).bind(current.id,now,decision)
+    ]);
+    if(!saved.meta.changes)return c.json({error:'Update changed. Refresh and try again.'},409);
+    return c.json({saved:true});
+   }
    if(data.op==='saveUpdate'){
     const message=valid(data.message,180).replace(/\s+/g,' ');
     if(typeof data.publish!=='boolean')return c.json({error:'Choose a visibility setting.'},400);
@@ -91,13 +163,17 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
      const existing=(await eventUpdates(db,true)).find(n=>n.id===data.id);
      if(!existing||existing.updated!==data.updated)return c.json({error:'This update changed. Refresh the overview before editing.'},409);
     }
-    const id=data.id??token();
-    await db.batch([
-     db.prepare(`INSERT INTO bulletins(id,message,active,updated) VALUES(?,?,?,?)
+    const id=data.id??token(),decision=token(),now=Date.now();
+    const [saved]=await db.batch([
+     db.prepare(`INSERT INTO v1_audit(id,actor,action,subject,created)
+      SELECT ?,?,?,?,? WHERE COALESCE((SELECT updated FROM bulletins WHERE id=?),0)=?`)
+      .bind(decision,email,data.publish?'publish update':'hide update',message,now,id,data.id===undefined?0:data.updated),
+     db.prepare(`INSERT INTO bulletins(id,message,active,updated)
+      SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM v1_audit WHERE id=?)
       ON CONFLICT(id) DO UPDATE SET message=excluded.message,active=excluded.active,updated=excluded.updated`)
-      .bind(id,message,Number(data.publish),Date.now()),
-     audit(db,email,data.publish?'publish update':'hide update',id)
+      .bind(id,message,Number(data.publish),now,decision)
     ]);
+    if(!saved.meta.changes)return c.json({error:'Update changed. Refresh and try again.'},409);
     return c.json({saved:true});
    }
    const saveName=(target:string)=>db.prepare(`INSERT INTO v1_member_names(email,name)
@@ -174,8 +250,26 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
     if(!deleted.meta.changes)return c.json({error:'This record has already been deleted. Refresh the list.'},409);
     return c.json({saved:true});
    }
-   if(data.op==='rejectReceipt'||data.op==='removeRegistration')return c.json(await review(env,email,data));
-   if(data.op==='confirm'||data.op==='retry'){
+   if(data.op==='rejectReceipt'||data.op==='removeRegistration'){
+    const result=await review(env,email,data);
+    if(data.op==='rejectReceipt'&&data.notify===true){
+     // The handback is already committed. A mail failure must never repeat it.
+     try{
+      const row=await db.prepare("SELECT id,payload FROM applications WHERE id=? AND demo=1 AND stage='payment'").bind(data.id).first();
+      if(row){
+       const a=await (await applicationVault(env.GENESIS_APPLICATION_KEY)).open(row);
+       if(a.correction===data.reason.trim()){
+        const text=a.correction+'\n\nSign in with your team lead account and resubmit payment proof at '+env.GENESIS_ORIGIN+'/register';
+        const delivery=await sendDeskMail(env,email,data.id,a.people[0].email,'GENESIS 1.0 · Please update your payment proof',text);
+        return c.json({...result,delivery});
+       }
+      }
+     }catch{}
+     return c.json({...result,delivery:'failed'});
+    }
+    return c.json(result);
+   }
+   if(data.op==='confirm' ||data.op==='retry'){
     if(data.op==='confirm')await confirm(env,data.id,email,data.revision);
     else{
      if(!live(env))return c.json({error:'Live email is disabled.'},409);
@@ -200,6 +294,7 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
    if(!obj)return c.json({error:'File missing from private storage.'},404);
    const bytes=await vault.unlock(proof.key,await obj.arrayBuffer());
    const ext=proof.type==='image/png'?'png':'jpg';
+   await audit(db,email,'downloadProof',data.id).run();
    return new Response(bytes,{headers:{
     'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="genesis-'+row.id.slice(0,10)+'.'+ext+'"',
     'Content-Security-Policy':"default-src 'none'; sandbox"

@@ -770,3 +770,30 @@ html[data-theme] body main #registration .wrap>div:first-child>.actions{
   font-size:14px;min-height:44px
  }
 }
+
+/* Keep the desktop pair. Phones use the same rows as the podium. */
+@media (width > 680px) and (aspect-ratio > 4/5){
+
+html body main #prizes .pool .awards.extra{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;align-items:start;
+ width:100%;max-width:730px;margin-inline:auto
+}
+#prizes .pool .awards.extra>div{
+ display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-end;
+ gap:6px;padding:0;border:0;min-width:0
+}
+#prizes .pool .awards.extra>div+div{border-inline-start:1px solid var(--hair)}
+#prizes .pool .awards.extra>div h3{
+ display:block;text-align:center;margin:0;line-height:1.25;align-content:center;
+ min-height:2.5em;font-size:clamp(.95rem,1.12vw,1.14rem);font-weight:700
+}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ html body main #prizes .pool .awards.extra{padding-top:18px;border-top:1px solid var(--hair)}
+ #prizes .pool .awards.extra>div h3{font-size:clamp(.75rem,3.45vw,.95rem)}
+}
+}
+@media(max-width:680px),(max-aspect-ratio:4/5){
+ #prizes .pool .awards.extra>div{flex-direction:row}
+ #prizes .pool .awards.extra h3 br{display:none}
+ #prizes .pool .awards.extra strong{white-space:nowrap}
+}

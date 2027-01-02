@@ -8,13 +8,15 @@ export async function review(env:EventEnv & {BUCKET:GuardedStorage},actor:string
  const reason=remove?'':valid(data.reason,300);
  const row=await db.prepare("SELECT id,stage,payload FROM applications WHERE id=? AND demo=1 AND stage IN ('payment','submitted')")
   .bind(data.id).first();
- const conflict='Registration changed or upload in progress. Refresh and review the latest details.';
- if(!row||(!remove&&row.stage!=='submitted')||data.revision!==await hash(row.payload))fail(conflict,409);
+ const conflict='The registration changed. Reload the latest details before making a decision.';
+ if(!row)fail('This registration was confirmed or removed. Refresh the directory.',409);
+ if(!remove&&row.stage==='payment')fail('This team is already at Payment. Reload to check its status.',409);
+ if(data.revision!==await hash(row.payload))fail(conflict,409);
 
  const vault=await applicationVault(env.GENESIS_APPLICATION_KEY);
  const a=await vault.open(row);
  const key=row.stage==='submitted'?a.receipt?.key:null;
- if(row.stage==='submitted'&&(typeof key!=='string'||!key.startsWith('private/'+row.id+'/')))fail(conflict,409);
+ if(row.stage==='submitted'&&(typeof key!=='string'||!key.startsWith('private/'+row.id+'/')||!/^private\/[a-f0-9]{32}\/[a-f0-9]{32}$/.test(key)))fail('The submitted proof has an invalid file reference. Ask technical staff to check this record.',409);
  delete a.receipt;
  a.correction=reason;
 
@@ -46,7 +48,33 @@ export async function review(env:EventEnv & {BUCKET:GuardedStorage},actor:string
  if(key)statements.push(db.prepare("UPDATE r2_objects SET state='cleanup',changed=unixepoch() WHERE object_key=? AND "+won)
   .bind(key,decision));
  const [audit]=await db.batch(statements);
- if(!audit.meta.changes)fail(conflict,409);
+ if(!audit.meta.changes){
+  // Diagnose only after a failed conditional write. Never retry against a newer proof.
+  const latest=await db.prepare('SELECT stage,payload FROM applications WHERE id=? AND demo=1').bind(row.id).first();
+  if(!latest||latest.payload!==row.payload||latest.stage!==row.stage)fail(conflict,409);
+  if(!key)fail('A payment upload is in progress. Wait for it to finish and reload.',409);
+  // Older submissions can predate the quota ledger. Only recover the exact
+  // immutable key from the authenticated payload, never a client-supplied path.
+  const proof=await db.prepare('SELECT state,application FROM r2_objects WHERE object_key=?').bind(key).first();
+  if(proof?.state==='writing')fail('The screenshot is still uploading. Wait for it to finish and reload.',409);
+  if(proof&&(proof.application!==null||proof.state!=='stored'))
+   fail('The screenshot is busy or assigned to another record. No changes were made.',409);
+  const object=await env.BUCKET.head(key);
+  if(object!==null&&(!Number.isSafeInteger(object.size)||object.size<=0))fail('Could not verify screenshot storage.',503);
+  // Restore accounting and repeat the original conditional transaction together.
+  // A missing object is a zero-byte reservation until cleanup is acknowledged.
+  const repair=db.prepare(`INSERT INTO r2_objects(object_key,application,bytes,state,token,changed)
+   SELECT ?,?,?,'stored',?,unixepoch()
+   WHERE EXISTS(SELECT 1 FROM applications WHERE id=? AND stage='submitted' AND demo=1 AND payload=?)
+    AND EXISTS(SELECT 1 FROM r2_quota WHERE id=1)
+    AND NOT EXISTS(SELECT 1 FROM r2_objects WHERE application=? AND state IN ('writing','staged','stored'))
+   ON CONFLICT(object_key) DO UPDATE SET application=excluded.application,bytes=max(bytes,excluded.bytes),
+    token=excluded.token,changed=excluded.changed
+   WHERE application IS NULL AND state='stored'`)
+   .bind(key,row.id,object?.size??0,token(),row.id,row.payload,row.id);
+  const [,recovered]=await db.batch([repair,...statements]);
+  if(!recovered.meta.changes)fail(conflict,409);
+ }
 
  // A lost reply cannot undo the decision. Never delete a replacement by team ID.
  if(key){

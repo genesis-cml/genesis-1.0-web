@@ -20,7 +20,7 @@
  function surface(parent,x,y,w,h,detail=1){
   const el=document.createElement('canvas');
   // The foreground train retains its fine lines even on high-density phones.
-  const scale=detail*(compact.matches&&h>200?.77:1);
+  const scale=detail*(compact.matches&&h>200?.55:1);
   el.width=Math.round(w*scale);el.height=Math.round(h*scale);
   const c=el.getContext('2d');
   if(!c)return null;
@@ -332,7 +332,7 @@
  const ready=img=>img.complete&&img.naturalWidth;
  function draw(ms){
   frame=0;
-  if(!current||document.hidden)return;
+  if(!current||document.hidden||window.genesisScrolling)return;
   const frozen=still(),crossing=current===start,img=crossing?rail:lake;
   if((!last||ms-last>=(compact.matches?39:31)||frozen)&&ready(img)){
    if(last&&!frozen)elapsed+=min(.085,(ms-last)*.001);
@@ -355,6 +355,7 @@
   frame=requestAnimationFrame(draw);
  }
  for(const img of [lake,rail,car])img.addEventListener('load',sync);
+ document.addEventListener('genesis-scroll-rest',sync);
  document.addEventListener('visibilitychange',sync);
  document.addEventListener('stationpalette',sync);
  new MutationObserver(sync).observe(root,{attributeFilter:['data-garden','class']});

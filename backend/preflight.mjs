@@ -37,6 +37,10 @@ try{secrets=await json(t.secrets)}catch{}
 if(!secrets)issues.push('Create backend/'+t.secrets+' using npm run init:secrets -- '+t.name+' and fill in the missing fields. Check JSON syntax.');
 else{
  const validEmail=x=>typeof x==='string'&&/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(x);
+ if(mode==='live'){
+  check((worker.vars.GENESIS_FROM??secrets.GENESIS_FROM)==='genesis.cml@gat.ac.in','Set GENESIS_FROM to genesis.cml@gat.ac.in after domain verification.');
+  check(/^re_\S+$/.test(secrets.RESEND_API_KEY||''),'Add a Resend sending key to production secrets.');
+ }
  check(validEmail(secrets.GENESIS_OWNER),'Set GENESIS_OWNER to your Google email address.');
  check(/^[\w.-]+\.apps\.googleusercontent\.com$/.test(secrets.AUTH_GOOGLE_ID),'Set the Google web client ID.');
  check(typeof secrets.AUTH_GOOGLE_SECRET==='string'&&secrets.AUTH_GOOGLE_SECRET.trim().length>=12,'Set the Google web client secret.');

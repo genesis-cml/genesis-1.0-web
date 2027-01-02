@@ -11,7 +11,7 @@
  const ctx=film.getContext('2d'),eaves=document.querySelector('.eaves');
  function sizeFilm(){
   if(!ctx)return;
-  film.width=compact.matches?1254:1672;film.height=compact.matches?706:941;
+  film.width=compact.matches?960:1672;film.height=compact.matches?540:941;
   ctx.setTransform(film.width/1672,0,0,film.height/941,0,0);
  }
  sizeFilm();compact.addEventListener('change',sizeFilm);
@@ -91,7 +91,7 @@
     gardenLight.style.opacity=garden;
     // Keep a single focal point as the parasol opens onto the far bank.
     // The feather follows scroll position exactly, including in reverse.
-    if(softEdge){
+    if(softEdge&&!compact.matches){
      const edge=(100-164*garden).toFixed(3)+'%';
      spots[2].element.style.maskImage=garden>0&&garden<1?
        'linear-gradient(108deg,black '+edge+',transparent calc('+edge+' + 64%))':'';
@@ -100,7 +100,8 @@
    }
    const shore=y<stops[7]?'jury':'partners';
    if(root.dataset.bank!==shore)root.dataset.bank=shore;
-   const parasol=softEdge?Number(garden<1):1-garden;
+   if(compact.matches&&spots[2].element.style.maskImage)spots[2].element.style.maskImage='';
+   const parasol=softEdge&&!compact.matches?Number(garden<1):1-garden;
    place(spots[2],festival*(1-rail)*parasol,progress(6,10),still);
    // The two skies meet at a moving, feathered edge. As the clock tower
    // reaches the header the mask clears, leaving a fully opaque campus.
@@ -369,7 +370,7 @@
   ctx.restore();
  }
  function draw(ms){
-  raf=0;if(document.hidden||root.classList.contains('paused'))return;
+  raf=0;if(window.genesisScrolling||document.hidden||root.classList.contains('paused'))return;
   if(!previous||ms-previous>=31){
    const dt=min(.08,(ms-(previous||ms))/1000);previous=ms;clock+=dt;
    if(ctx&&scene&&scene.img.complete&&scene.img.naturalWidth&&(scene!==spots[3]||campusInView)){
@@ -387,7 +388,7 @@
   if(scene&&(scene!==spots[3]||campusInView))run();
  }
  function run(){
-  if(!raf&&!document.hidden&&!root.classList.contains('paused')&&!root.classList.contains('opening'))raf=requestAnimationFrame(draw);
+  if(!raf&&!window.genesisScrolling&&!document.hidden&&!root.classList.contains('paused')&&!root.classList.contains('opening'))raf=requestAnimationFrame(draw);
  }
  function repaint(){
   cancelAnimationFrame(raf);previous=0;draw(performance.now());
@@ -395,6 +396,7 @@
  document.addEventListener('stoparrived',repaint);
  document.addEventListener('stationpalette',repaint);
  new MutationObserver(run).observe(root,{attributeFilter:['class']});
+ document.addEventListener('genesis-scroll-rest',run);
  document.addEventListener('visibilitychange',run);
  // Deferred script execution may follow the first layout on a slow device.
  dispatchEvent(new Event('resize'));run();

@@ -65,6 +65,7 @@ const Sakura=(()=>{
  }
  function draw(ms){
   frame=0;
+  if(window.genesisScrolling)return;
   const msPassed=ms-last;
   if(last&&msPassed<(W<700?31:15)){frame=requestAnimationFrame(draw);return}
   const dt=last?min(.06,msPassed/1000):.016;
@@ -111,6 +112,7 @@ const Sakura=(()=>{
  addEventListener('resize',()=>{if(frame)resize()},{passive:true});
  addEventListener('pointermove',sweep,{passive:true});
  root.addEventListener('pointerleave',()=>{mouse=null});
+ document.addEventListener('genesis-scroll-rest',sync);
  document.addEventListener('visibilitychange',sync);
  new MutationObserver(sync).observe(root,{attributeFilter:['class']});
  reduced.addEventListener('change',sync);sync();

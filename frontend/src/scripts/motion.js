@@ -373,6 +373,11 @@ function paint(t){
  scrollYNow=y;
  // Keep scroll position current, but do not move a fully covered camera.
  // The next scroll event always recomputes the transform before revealing it.
+ if(mobile.matches||touchScreen.matches){
+  velocity=0;
+  if(cam.style.transform!=='none')cam.style.transform='none';
+  return;
+ }
  if(cam.style.opacity==='0'){velocity=0;return}
  depth=y/Math.max(h,1);
  // Damped spring in screen coordinates. Clamp camera travel within the bleed.
@@ -397,8 +402,27 @@ addEventListener('pointermove',e=>{
 document.documentElement.addEventListener('pointerleave',reset);
 addEventListener('blur',reset);
 addEventListener('keydown',e=>{if(e.key==='Tab')reset()});
-addEventListener('scroll',()=>{dirty=true;request()},{passive:true});
-addEventListener('resize',layout);
+// Native scrolling always owns the gesture. Park decorative painters during
+// a swipe, including the momentum phase, and wake them once at rest.
+const touchScreen=matchMedia('(pointer:coarse)');
+let scrollRest,resizePending=false;
+function settleScroll(){
+ window.genesisScrolling=false;
+ if(resizePending){resizePending=false;layout()}
+ document.dispatchEvent(new Event('genesis-scroll-rest'));
+}
+addEventListener('scroll',()=>{
+ if((mobile.matches||touchScreen.matches)&&!root.classList.contains('opening')){
+  window.genesisScrolling=true;
+  clearTimeout(scrollRest);
+  scrollRest=setTimeout(settleScroll,145);
+ }
+ dirty=true;request();
+},{passive:true});
+addEventListener('resize',e=>{
+ if(e.isTrusted&&window.genesisScrolling&&innerWidth===w){resizePending=true;return}
+ resizePending=false;layout();
+});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){cancelAnimationFrame(frame);frame=0;reset()}else request()
 });

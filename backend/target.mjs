@@ -26,7 +26,7 @@ export function checkBindings(t,w){
  const origin=w.vars?.GENESIS_ORIGIN;
  if(t.test?(!/^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(origin)||origin===official):origin!==official)
   throw Error('Use the official site for production and a separate Vercel site for test.');
- if(w.vars.GENESIS_MAIL_MODE!=='preview')throw Error('Mail must stay in preview.');
+ if(w.vars.GENESIS_MAIL_MODE!=='preview'&&(t.test||w.vars.GENESIS_MAIL_MODE!=='live'))throw Error('Use preview mail for testing. Only production supports live mail.');
 }
 export function workerUrl(t,subdomain){
  if(!subdomain||!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(subdomain)||subdomain==='your-subdomain')

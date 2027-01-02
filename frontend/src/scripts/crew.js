@@ -318,9 +318,7 @@
    const {notices}=await response.json();
    bulletins(notices);
   }catch{
-   if(!story)bulletins([{message:'Team registration · 80 teams in total'},
-    {message:'Problem statements will be revealed on campus'},
-    {message:'Three domains · 24 hours · ₹60,000 in prizes'}]);
+   if(!story)bulletins([]);
   }finally{
    fetching=false;
    if(homeVisible&&!document.hidden)updateTimer=setTimeout(refreshUpdates,30000);

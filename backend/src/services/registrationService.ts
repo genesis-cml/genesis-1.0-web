@@ -68,9 +68,9 @@ export async function registration(env:EventEnv & {BUCKET:GuardedStorage},user:A
  }
  if(op!=='pay'||!row||row.id!==b.id||row.stage!=='payment'||!a.bank?.demo)
   fail('Refresh to check the status of this application.',409);
- // Older clients may still send a transfer reference.
- const utr=valid(b.utr??'',35,true).toUpperCase();
- if(utr&&(!/^[A-Z0-9]{8,35}$/.test(utr)||!/[0-9]/.test(utr)))fail('Enter an 8–35 character test reference with at least one digit and no spaces.');
+ const utr=typeof b.utr==='string'?b.utr.trim():'';
+ if(!/^[A-Za-z0-9]{8,35}$/.test(utr)||!/[0-9]/.test(utr))
+  fail('Enter a sample UTR/RRN Number with 8–35 letters or digits, including at least one digit.');
  const file=b.file;
  if(!(file instanceof File))fail('Attach a sample JPG or PNG screenshot.');
  if(file.size>limits.image)fail('Choose an image up to 1.9 MB.',413);
@@ -80,9 +80,9 @@ export async function registration(env:EventEnv & {BUCKET:GuardedStorage},user:A
  const tail=new Uint8Array(await file.slice(-12).arrayBuffer());
  if(type==='image/jpeg'?tail.at(-2)!==255||tail.at(-1)!==217:new TextDecoder().decode(tail.slice(4,8))!=='IEND')
    fail('The image appears incomplete. Choose a different JPG or PNG.');
- const key='private/'+row.id+'/'+token(),utrKey=utr?await hash(row.id+':'+utr):null;
+ const key='private/'+row.id+'/'+token(),utrKey=await hash(row.id+':'+utr.toUpperCase());
  delete a.correction;
- a.receipt={key,type,utr:utr||undefined,submitted:now};
+ a.receipt={key,type,utr:utr.toUpperCase(),submitted:now};
  const payload=await vault.seal(row.id,a);
  await store.put(key,await vault.lock(key,file),{httpMetadata:{contentType:'application/octet-stream'}});
  try{

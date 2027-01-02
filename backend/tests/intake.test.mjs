@@ -136,8 +136,8 @@ async function exercise(handler,env){
  assert.equal((await overview(reg)).available,79);
  assert.equal((await overview(owner)).open,false);
  assert.equal((await ok(await desk(user,'registration'))).stage,'payment');
- const upload=async(data,cookie=user,target=id)=>{
-  const f=new FormData();f.set('op','pay');f.set('id',target);
+ const upload=async(data,cookie=user,target=id,utr="001234567890")=>{
+  const f=new FormData();f.set('op','pay');f.set('id',target);if(utr)f.set('utr',utr);
   f.set('file',new Blob([data],{type:'image/png'}),'sample.png');
   return call('/api/desk',f,cookie);
  };
@@ -178,7 +178,7 @@ async function exercise(handler,env){
  await sql('UPDATE payment_attempts SET oldest=oldest-61');
  assert.equal((await upload(png,reg)).status,409);
  assert.equal((await staff(sponsor,'receipt',{id})).status,403);
- const saved=await ok(await track('Directory',()=>staff(reg,'list',{directory:true})));assert.equal(saved.items[0].people.length,2);assert.equal(saved.items[0].reference,undefined);
+ const saved=await ok(await track('Directory',()=>staff(reg,'list',{directory:true})));assert.equal(saved.items[0].people.length,2);assert.equal(saved.items[0].reference,"001234567890");
  assert.ok(!('partners' in saved.totals));
  assert.deepEqual(Buffer.from(await (await track('Receipt',()=>staff(reg,'receipt',{id}))).arrayBuffer()),png);
  const row=await env.DB.prepare('SELECT payload FROM applications WHERE id=?').bind(id).first();
@@ -187,6 +187,20 @@ async function exercise(handler,env){
  assert.equal((await call('/api/partner',b,'',{origin:'https://elsewhere.test'})).status,403);
  assert.equal((await call('/api/partner',{...b,email:'no'})).status,400);
  const inquiry=await ok(await call('/api/partner',b));assert.equal((await ok(await call('/api/partner',b))).id,inquiry.id);
+ const reply={section:'partners',id:inquiry.id,message:'Thank you for your enquiry.',to:'ignore@example.test'};
+ assert.equal((await staff(reg,'reply',reply)).status,403);
+ assert.equal((await ok(await staff(sponsor,'reply',reply))).delivery,'preview');
+ const hiddenUpdate={section:'access',message:'Hidden test',publish:false};
+ await ok(await staff(owner,'saveUpdate',hiddenUpdate));
+ const hiddenRow=(await ok(await staff(owner,'overview'))).summary.updates.find(x=>x.message===hiddenUpdate.message);
+ await ok(await staff(owner,'deleteUpdate',{section:'access',id:hiddenRow.id,updated:hiddenRow.updated}));
+ assert.equal((await staff(owner,'saveUpdate',{...hiddenUpdate,id:hiddenRow.id,updated:hiddenRow.updated})).status,409);
+ const update={section:'access',id:'prize',updated:0};
+ assert.equal((await staff(reg,'deleteUpdate',update)).status,403);
+ assert.equal((await staff(owner,'deleteUpdate',{...update,updated:1})).status,409);
+ await ok(await staff(owner,'deleteUpdate',update));
+ assert.equal((await staff(owner,'deleteUpdate',update)).status,409);
+ assert.ok(!(await ok(await staff(owner,'overview'))).summary.updates.some(x=>x.id==='prize'));
  const p=await ok(await staff(sponsor));assert.equal(p.items.length,1);assert.equal(p.items[0].org,b.org);assert.ok(!('registrations' in p.totals));
  const target=async id=>{
   const row=(await ok(await staff(reg))).items.find(item=>item.id===id);
@@ -218,6 +232,11 @@ async function exercise(handler,env){
  const tech=await login('tech@example.test');
  await ok(await staff(owner,'grant',{section:'access',role:'technical',email:'tech@example.test'}));
  assert.equal((await ok(await staff(tech,'teamCode',{id}))).code,confirmed.code);
+ const activity=cookie=>staff(cookie,'activity',{section:'access'});
+ for(const cookie of [tech,reg,sponsor,user])assert.equal((await activity(cookie)).status,403);
+ const log=await ok(await activity(owner));
+ assert.ok(log.items.some(i=>i.action==='confirm'&&i.subject===entry.name));
+ assert.ok(!JSON.stringify(log.items).includes(confirmed.code));
  await ok(await toggle(tech,true,2));
  assert.equal((await overview(reg)).open,true);
  const decisions=await env.DB.prepare("SELECT actor,action FROM v1_audit WHERE subject='registrations' AND action IN ('open registration','close registration') ORDER BY rowid").all();
@@ -231,6 +250,9 @@ async function exercise(handler,env){
  assert.deepEqual(Buffer.from(await (await staff(owner,'receipt',{id:second.id})).arrayBuffer()),large);
  await ok(await staff(owner,'confirm',await target(second.id)));
  assert.equal(sendLog.length,5);
+ assert.equal((await ok(await staff(sponsor,'reply',reply))).delivery,'accepted');
+ assert.deepEqual(sendLog.at(-1).to,[b.email]);
+ assert.equal(sendLog.at(-1).text,reply.message);
  for(const [cookie,section] of [[sponsor,'partners'],[reg,'registrations']]){
   const response=await staff(cookie,'export',{section});
   assert.equal(response.status,200);const bytes=new Uint8Array(await response.arrayBuffer());
@@ -240,7 +262,7 @@ async function exercise(handler,env){
  }
  // Review permissions and stale decisions on both runtimes.
  const reason='Please include the full reference.';
- const reject=(cookie,x)=>staff(cookie,'rejectReceipt',{...x,reason});
+ const reject=(cookie,x)=>staff(cookie,'rejectReceipt',{...x,reason,notify:true});
  const remove=(cookie,x)=>staff(cookie,'removeRegistration',{...x,confirmed:true});
  const locked=await target(id);
  assert.equal((await remove(owner,locked)).status,409);
@@ -253,7 +275,7 @@ async function exercise(handler,env){
  const pending=await target(app3.id);
  assert.equal(await free(),space-1);
  assert.equal((await reject(reg,pending)).status,409);
- await ok(await upload(png,lead2,app3.id));
+ await ok(await upload(png,lead2,app3.id,'DEMO12345678'));
  const original=await target(app3.id);
  assert.equal((await remove(owner,pending)).status,409);
  for(const action of [reject,remove]){
@@ -265,15 +287,24 @@ async function exercise(handler,env){
  for(const bad of ['   ','a'.repeat(301)])assert.equal((await staff(reg,'rejectReceipt',{...original,reason:bad})).status,400);
  const proofRow=()=>env.DB.prepare('SELECT object_key FROM r2_objects WHERE application=?').bind(app3.id).first();
  const old=await proofRow();
+ // Simulate a pre-ledger upload while two reviewers race.
+ await env.DB.prepare('DELETE FROM r2_objects WHERE object_key=?').bind(old.object_key).run();
  const race=async(...actions)=>assert.deepEqual((await Promise.all(actions)).map(r=>r.status).sort(),[200,409]);
  await race(reject(reg,original),reject(owner,original));
  assert.ok(!await proofRow());
  if(isWorker)assert.equal(await workerStorage(env).head(old.object_key),null);
  const returned=await ok(await desk(lead2,'registration'));
+ assert.ok(sendLog.at(-1).text.includes(origin+'/register'));
+ assert.ok(sendLog.at(-1).text.includes(reason));
  assert.equal(returned.stage,'payment');assert.equal(returned.correction,reason);
  assert.equal(await free(),space-1);
  assert.equal((await staff(reg,'receipt',original)).status,404);
- await ok(await upload(png,lead2,app3.id));
+ assert.equal((await ok(await staff(reg))).items.find(x=>x.id===app3.id).reference,undefined);
+ assert.deepEqual(sendLog.at(-1).to,[email]);
+ await ok(await upload(png,lead2,app3.id,'DEMO87654321'));
+ const reviewedTeam=(await ok(await staff(reg))).items.find(x=>x.id===app3.id);
+ assert.equal(reviewedTeam.reference,'DEMO87654321');
+ assert.equal(reviewedTeam.stage,'submitted');
  assert.equal((await ok(await desk(lead2,'registration'))).correction,undefined);
  assert.notEqual((await proofRow()).object_key,old.object_key);
  for(const op of ['confirm','rejectReceipt','removeRegistration'])
@@ -283,7 +314,7 @@ async function exercise(handler,env){
  await race(remove(reg,replacement),remove(owner,replacement));
  assert.ok(!await proofRow());assert.equal(await free(),space);
  const audit=await env.DB.prepare('SELECT actor,action FROM v1_audit WHERE subject=?').bind(app3.id).all();
- assert.deepEqual(audit.results.map(x=>x.action).sort(),['rejectReceipt','removeRegistration']);
+ assert.deepEqual(audit.results.map(x=>x.action).sort(),['deskEmail','rejectReceipt','removeRegistration']);
  assert.ok(audit.results.every(x=>[env.GENESIS_OWNER,'registration@example.test'].includes(x.actor)));
  const removalLog=await env.DB.prepare("SELECT id,actor,created FROM v1_audit WHERE subject=? AND action='removeRegistration'").bind(app3.id).first();
  const archive=await env.DB.prepare('SELECT * FROM v1_removed_registrations').all();
@@ -333,6 +364,12 @@ async function exercise(handler,env){
  assert.ok(outcome.stage==='confirmed'?kept?.state==='stored':outcome.stage==='payment'&&!kept);
  await ok(await staff(owner,'revoke',{section:'access',email:'registration@example.test'}));
  assert.equal((await staff(reg)).status,403);
+ await env.DB.batch(Array.from({length:33},(_,i)=>env.DB.prepare('INSERT INTO v1_audit VALUES(?,?,?,?,?)').bind('roll'+i,env.GENESIS_OWNER,'rename','actor'+i,100)));
+ const latestLog=await ok(await activity(owner));
+ assert.equal((await env.DB.prepare('SELECT COUNT(*) n FROM v1_audit').first()).n,30);
+ assert.equal(latestLog.items.length,30);
+ assert.equal(latestLog.items[0].subject,'actor32');
+ assert.equal(latestLog.items[29].subject,'actor3');
 }
 for(const kind of ['node','worker']){
  test(kind+' v1 registration, RBAC, private upload, partner, XLSX, confirmation, retry',async t=>{

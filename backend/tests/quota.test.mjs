@@ -42,7 +42,10 @@ test('registration rolls back failed submission, retains committed file on lost 
   {email:'member@example.test',name:'Other Member',phone:'9876543211',college:'Test campus'}];
  const env={BUCKET:store,DB:db,GENESIS_APPLICATION_KEY:'a'.repeat(64)};
  const {id}=await (await registration(env,user,{op:'apply',name:'Example Team',domain:'AI & ML',people:JSON.stringify(people),consent:'yes'})).json();
- const proof={op:'pay',id,file:new File([Uint8Array.of(255,216,255,255,217)],'demo.jpg',{type:'image/jpeg'})};
+ const proof={op:'pay',id,utr:'DEMO123456',file:new File([Uint8Array.of(255,216,255,255,217)],'demo.jpg',{type:'image/jpeg'})};
+ for(const utr of [undefined,'','123','ABCDEFGH','1234567!','0'.repeat(36)]){
+  await assert.rejects(registration(env,user,{...proof,utr}),err=>err.status===400);
+ }
  const failCommit=after=>({prepare(sql){
   if(!sql.startsWith("UPDATE applications SET stage='submitted'"))return db.prepare(sql);
   return {bind(...args){return {async run(){
@@ -250,7 +253,7 @@ test('no registration is submitted if R2 does not acknowledge the screenshot',as
  const people=[{email:user.email,name:'Team Lead',phone:'9876543210',college:'Test campus'},
   {email:'member@example.test',name:'Other Member',phone:'9876543211',college:'Test campus'}];
  const {id}=await (await registration(env,user,{op:'apply',name:'Example Team',domain:'AI & ML',people:JSON.stringify(people),consent:'yes'})).json();
- const proof={op:'pay',id,file:new File([Uint8Array.of(255,216,255,255,217)],'demo.jpg',{type:'image/jpeg'})};
+ const proof={op:'pay',id,utr:'DEMO123456',file:new File([Uint8Array.of(255,216,255,255,217)],'demo.jpg',{type:'image/jpeg'})};
  const good=raw.put;
  raw.put=async()=>null;
  await assert.rejects(registration(env,user,proof),StorageUnavailable);
@@ -269,7 +272,7 @@ test('review rolls back on D1 failure and retries a failed delete without losing
  const user={userId:'lead',email:'lead@example.test'};
  const people=[user.email,'member@example.test'].map((email,i)=>({email,name:'Member '+i,phone:'987654321'+i,college:'Test campus'}));
  const {id}=await (await registration(env,user,{op:'apply',name:'Test Team',domain:'AI & ML',people:JSON.stringify(people),consent:'yes'})).json();
- const proof={op:'pay',id,file:new File([Uint8Array.of(255,216,255,255,217)],'demo.jpg',{type:'image/jpeg'})};
+ const proof={op:'pay',id,utr:'DEMO123456',file:new File([Uint8Array.of(255,216,255,255,217)],'demo.jpg',{type:'image/jpeg'})};
  const current=()=>db.prepare('SELECT payload,stage FROM applications').first();
  const actor='reviewer@example.test';
  const removal={op:'removeRegistration',id,confirmed:true,revision:await hash((await current()).payload)};
@@ -282,6 +285,19 @@ test('review rolls back on D1 failure and retries a failed delete without losing
  raw.put=put;
  const [key]=objects.keys(),before=await usage();
  const decision={op:'rejectReceipt',id,reason:'Unreadable',revision:await hash((await current()).payload)};
+ const conflictMessage=async input=>{
+  try{await review(env,actor,input)}catch(error){
+   assert.equal(error.status,409);return (await error.json()).error;
+  }
+  assert.fail('Expected a review conflict');
+ };
+ assert.match(await conflictMessage({...decision,revision:'stale'}),/registration changed/);
+ await run("UPDATE r2_objects SET application='another-team' WHERE object_key=?",key);
+ assert.match(await conflictMessage(decision),/assigned to another record/);
+ await run("UPDATE r2_objects SET application=?,state='writing' WHERE object_key=?",id,key);
+ assert.match(await conflictMessage(decision),/still uploading/);
+ await run("UPDATE r2_objects SET state='stored' WHERE object_key=?",key);
+ assert.equal((await current()).stage,'submitted');
  await run("CREATE TRIGGER fail_archive BEFORE INSERT ON v1_removed_registrations BEGIN SELECT RAISE(ABORT,'archive unavailable'); END");
  await assert.rejects(review(env,actor,{...removal,revision:decision.revision}),/archive unavailable/);
  assert.equal((await current()).stage,'submitted');
@@ -308,4 +324,40 @@ test('review rolls back on D1 failure and retries a failed delete without losing
  assert.equal((await usage()).bytes,before.bytes);
  assert.equal(objects.size,1);assert.ok(!objects.has(key));
  assert.equal((await current()).stage,'submitted');
+});
+
+test('legacy proof repair supports removal and correction, protects stale submissions and counts storage',async t=>{
+ const {review}=await import('../dist/services/reviewService.js');
+ const {hash}=await import('../dist/services/eventService.js');
+ const {registration}=await import('../dist/services/registrationService.js');
+ for(const kind of ['missing','unlinked','absent']){
+  const {db,store,objects,run,entry,usage,raw}=await fixture(t,true);
+  const env={BUCKET:store,DB:db,GENESIS_APPLICATION_KEY:'a'.repeat(64)};
+  const user={userId:'lead',email:'lead@example.test'};
+  const people=[user.email,'member@example.test'].map((email,i)=>({email,name:'Member '+i,phone:'987654321'+i,college:'Test campus'}));
+  const {id}=await (await registration(env,user,{op:'apply',name:'Old Team',domain:'AI & ML',people:JSON.stringify(people),consent:'yes'})).json();
+  const proof={op:'pay',id,utr:'DEMO123456',file:new File([Uint8Array.of(255,216,255,255,217)],'demo.jpg',{type:'image/jpeg'})};
+  await registration(env,user,proof);
+  const [key]=objects.keys();
+  const current=()=>db.prepare('SELECT stage,payload FROM applications WHERE id=?').bind(id).first();
+  const decision={id,op:kind==='missing'?'rejectReceipt':'removeRegistration',confirmed:true,reason:'New proof',revision:await hash((await current()).payload)};
+  if(kind==='unlinked')await run('UPDATE r2_objects SET application=NULL WHERE object_key=?',key);
+  else await run('DELETE FROM r2_objects WHERE object_key=?',key);
+  if(kind==='absent')objects.delete(key);
+  const head=raw.head;
+  raw.head=async()=>{throw Error('offline')};
+  await assert.rejects(review(env,'owner',decision),/offline/);
+  assert.equal((await current()).stage,'submitted');
+  raw.head=head;
+  assert.ok((await review(env,'owner',decision)).saved);
+  assert.equal(await entry(key),null);
+  assert.equal(objects.size,0);
+  assert.equal((await usage()).bytes,0);
+  if(kind==='missing'){
+   assert.equal((await current()).stage,'payment');
+   await registration(env,user,proof);
+   await assert.rejects(review(env,'owner',decision),err=>err.status===409);
+   assert.equal(objects.size,1);
+  }else assert.equal(await current(),null);
+ }
 });

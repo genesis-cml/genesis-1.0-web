@@ -18,6 +18,10 @@ document.addEventListener('click',async e=>{
 const fmt=t=>new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(t)+' IST';
 const opts=(arr,sel)=>arr.map(([v,n])=>'<option value="'+E(v)+'" '+(sel===v?'selected':'')+'>'+E(n)+'</option>').join('');
 const icons={
+ trash:'<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',
+ image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-4 3 2 4-5 5 6"/>',
+ redo:'<path d="M9 4 3 10l6 6M3 10h11q7 0 7 10"/>',
+
  updates:'<path d="M4 9h5l11-5v16L9 15H4zM9 9v6m-4 0 2 6h3l-2-6"/>',
  exit:'<path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m5-13 5 5-5 5m5-5H9"/>',
  requests:'<path d="M3 5h18v14H3zM3 6l9 7 9-7"/>',
@@ -109,7 +113,7 @@ function menuState(open){
 }
 
 const roles={technical:'Technical',registration:'Registration',partners:'Partners'};
-const screens={overview:'Overview',registrations:'Registration requests',partners:'Partner enquiries',access:'Member access'};
+const screens={activity:'Activity log',overview:'Overview',registrations:'Registration requests',partners:'Partner enquiries',access:'Member access'};
 const domains=['Software Development','AI & ML','Cybersecurity'];
 const wideScreen=matchMedia('(min-width:961px)');
 let data,beat,offset=0,toast,revision=0,currentTab='overview',queryTimer;
@@ -148,7 +152,7 @@ function clearDesk(){
  $('#editor')?.close();desk.replaceChildren();
  data=null;filters={};currentTab='overview';
  document.body.className='manage opening';
- document.title='Organiser desk · GENESIS 1.0';
+ document.title='Organiser Desk · GENESIS 1.0';
 }
 function entry(error){
  clearDesk();
@@ -177,7 +181,7 @@ async function busy(button,task){
 function setTitle(){
  const short={registrations:'Registrations',partners:'Partners',access:'Access'};
  $('#section-name').textContent=(!wideScreen.matches&&short[currentTab])||screens[currentTab];
- document.title=screens[currentTab]+' · GENESIS organiser desk';
+ document.title=screens[currentTab]+' · GENESIS Organiser Desk';
 }
 wideScreen.addEventListener('change',()=>{if($('#station')){menuState(false);setTitle()}});
 const widthKey='genesis.organiser.sidebar';
@@ -238,7 +242,7 @@ function shell(d){
   ${d.summary.partners?tabs('partners','partners','Partner enquiries',d.summary.partners.total):''}
   ${technical?`${later('teams','Teams & IDs')}<div class="side-heading">Operations</div>
     ${later('round','Rounds & PPTs')}${later('log','Attendance & meals')}
-    <div class="side-heading">Management</div>${later('people','Crew profiles')}${tabs('access','access','Member access')}`:''}`;
+    <div class="side-heading">Management</div>${later('people','Crew profiles')}${tabs('access','access','Member access')}${d.isOwner?tabs('activity','log','Activity log'):''}`:''}`;
  document.body.className='manage station';
   desk.innerHTML=`<div id="station">
   <div class="veil"></div>
@@ -291,8 +295,32 @@ function shell(d){
  };
  $('#refresh').onclick=e=>busy(e.currentTarget,()=>refresh());
 }
+async function activityScreen(){
+ if(!data.isOwner)return;
+ const stamp=revision,work=$('#work');
+ work.innerHTML=toolbar('Activity log','Owner only · Latest 30 organiser actions')+'<section id="activity-feed" class="panel list-panel" aria-label="Recent activity">'+loadHint+'</section>';
+ const root=$('#activity-feed');
+ const labels={
+  'open registration':'Opened registration','close registration':'Closed registration',
+  'publish update':'Published or edited an update','hide update':'Saved a hidden update','delete update':'Deleted an update',
+  rename:'Changed display name',revoke:'Revoked staff access',confirm:'Confirmed registration',
+  rejectReceipt:'Requested new payment proof',removeRegistration:'Removed registration',
+  deleteRemoved:'Deleted archived record',viewTeamCode:'Viewed or copied team code',deskEmail:'Sent an email',
+  downloadProof:'Downloaded payment proof',export:'Exported records',retry:'Retried confirmation email'
+ };
+ try{
+  const {items}=await request({op:'activity',section:'access'});
+  if(stamp!==revision||!root.isConnected)return;
+  root.innerHTML=items.map(row=>{
+   const action=labels[row.action]||row.action.replace(/^grant /,'Granted access · ').replace(/^edit /,'Changed access · ');
+   const id=/^[a-f0-9]{32}$/.test(row.subject)?'#'+row.subject.slice(0,10).toUpperCase():row.subject;
+   const icon=/delete|remove|revoke/i.test(row.action)?'trash':'log';
+   return `<article class="activity-item">${ico(icon)}<div><h3>${E(action)}</h3><p>${E(id)}</p><small>${E(row.actor)}</small></div><time>${E(fmt(row.created))}</time></article>`;
+  }).join('')||empty('No organiser activity yet','New actions will appear here.');
+ }catch(err){if(stamp===revision)listError(err,root)}
+}
 function show(view,options={},reset=true){
- if(!data||!(view==='overview'||data.sections.includes(view)))return;
+ if(!data||!(view==='overview'||(view==='activity'&&data.isOwner)||data.sections.includes(view)))return;
  clearInterval(beat);clearTimeout(queryTimer);revision++;
  if(reset){status();filters={q:'',page:1,...options}}
  currentTab=view;
@@ -300,6 +328,7 @@ function show(view,options={},reset=true){
  desk.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
  const work=$('#work');
  if(view==='overview')summaryScreen();
+ else if(view==='activity')activityScreen();
  else if(view==='access')staffScreen();
  else directory(view);
  if(reset){scrollTo(0,0);work.focus({preventScroll:true})}
@@ -337,16 +366,26 @@ function clockFace(){
 }
 
 
+function deleteUpdate(item){
+   pop('Delete event update?',`<p class="body-preview">${E(item.message)}</p><p>This removes the update from the website and organiser desk.</p>
+    <button type="submit" class="danger">${ico('trash')}Delete update</button>`,async()=>{
+     await request({op:'deleteUpdate',section:'access',id:item.id,updated:item.updated});
+     return 'Event update deleted.';
+    });
+}
+
 function editUpdate(update={}){
  const form=pop(update.id?'Edit event update':'Add event update',`
   <label>Banner message<textarea name="message" maxlength="180" required rows="3" placeholder="Write a short event announcement">${E(update.message)}</textarea></label>
   <label class="verify-entry"><input type="checkbox" name="publish" ${update.active===0?'':'checked'}>Show on the event website</label>
-  <button type="submit">Publish update</button>`,async f=>{
+  <button type="submit">Publish update</button>
+  ${update.id?`<button type="button" class="link destructive" id="delete-bulletin">${ico('trash')}Delete update</button>`:''}`,async f=>{
    const publish=f.elements.publish.checked;
    await request({section:'access',op:'saveUpdate',id:update.id,updated:update.updated,message:f.elements.message.value.trim(),publish});
    return publish?'Update published on the event website.':'Update saved and hidden from the website.';
   });
  const label=()=>form.querySelector('[type=submit]').textContent=form.elements.publish.checked?'Publish update':'Save hidden update';
+ if(update.id)form.querySelector('#delete-bulletin').onclick=()=>deleteUpdate(update);
  form.elements.publish.onchange=label;
  label();
 }
@@ -401,7 +440,7 @@ function summaryScreen(){
    ${updates.map((item,i)=>`<div class="bulletin">
     <div class="wording">${E(item.message)}${item.updated?'<small>'+E(fmt(item.updated))+'</small>':''}</div>
     <span class="visibility">${item.active?'Published':'Hidden'}</span>
-    <div class="buttons"><button class="link" data-update="${i}">Edit ${ico('next')}</button></div>
+    <div class="buttons"><button class="link" data-update="${i}">Edit</button><button class="link destructive" title="Delete update" aria-label="Delete update" data-delete-update="${i}">${ico('trash')}Delete</button></div>
    </div>`).join('')}
   </section>`:'';
  $('#work').innerHTML=`
@@ -426,6 +465,7 @@ function summaryScreen(){
    });
  };
  if(updates){
+  for(const btn of desk.querySelectorAll('[data-delete-update]'))btn.onclick=()=>deleteUpdate(updates[btn.dataset.deleteUpdate]);
   $('#add-update').onclick=()=>editUpdate();
   for(const btn of desk.querySelectorAll('[data-update]'))btn.onclick=()=>editUpdate(updates[btn.dataset.update]);
  }
@@ -439,6 +479,10 @@ function summaryScreen(){
 }
 
 
+function badge(x){
+ const state=x.correction?'correction':x.stage;
+ return `<span class="stage-badge state-${state}">${x.correction?'Reupload requested':E(stages[x.stage])}</span>`;
+}
 const stages={submitted:'For review',payment:'Awaiting proof',confirmed:'Confirmed'};
 const loadHint='<div class="empty loading-requests" role="status">Loading records…</div>';
 function listError(err,root){
@@ -512,7 +556,7 @@ function directory(section){
  const placeholder=partner?'Search enquiries':'Team, code, email or member';
  const choices=partner?[['','All interests'],...b.interests.map(row=>[row.interest,row.interest])]:[['','All statuses'],...Object.entries(stages)];
  const style=partner?'partners':'requests';
- $('#work').innerHTML=toolbar(title,caption,`${partner?'':'<button class="secondary" id="removed">Removed registrations</button>'}${!partner&&window.showDirectoryPicker?'<button class="secondary" id="screenshots">Save screenshots</button>':''}<button id="export" title="Download all ${title.toLowerCase()}">${ico('download')}Export to Excel</button>`)+
+ $('#work').innerHTML=toolbar(title,caption,`${partner?'':'<button class="secondary" id="removed">'+ico('trash')+'Removed registrations</button>'}${!partner&&window.showDirectoryPicker?'<button class="secondary" id="screenshots">'+ico('image')+'Save screenshots</button>':''}<button id="export" title="Download all ${title.toLowerCase()}">${ico('download')}Export to Excel</button>`)+
  `<section id="directory" class="panel list-panel">
    <div class="filters">
     <label>${ico('search')}<input id="filter" type="search" maxlength="160" placeholder="${placeholder}" aria-label="${placeholder}" value="${E(filters.q)}"></label>
@@ -538,7 +582,7 @@ function directory(section){
    <span class="domain">${E(x.interest)}</span><span>${E(x.email)}</span><small>${E(fmt(x.created))}</small>`:
   `<div><h3>${E(x.name)}</h3><small>${E(x.people[0]?.college)}</small></div>
    <span class="domain">${E(x.domain)}</span><span>${E(x.people[0]?.email)}</span>
-   <small class="${x.stage==='confirmed'?'ok':''}">${E(stages[x.stage])}</small>${codeCell(x)}`;
+   ${badge(x)}${codeCell(x)}`;
  function render(rows,count,limit){
   const pages=Math.max(1,Math.ceil(count/limit));
   if(filters.page>pages){filters.page=pages;results();return}
@@ -627,6 +671,7 @@ function pop(heading,body,save,afterSave){
   try{
    const actor=data.actor;
    const message=await save(form);
+   if(message===false)return;
    if(!modal.isConnected)return;
    modal.close();
    try{await refresh(message)}
@@ -641,22 +686,35 @@ function pop(heading,body,save,afterSave){
  modal.showModal();modal.scrollTop=0;
  return form;
 }
+function composer(to,message=''){
+ return `<div class="reply-panel"><label>Reply to ${E(to)}<textarea name="message" maxlength="3000" rows="5" required placeholder="Write your response…">${E(message)}</textarea></label>
+  <small>${data.live?'From genesis.cml@gat.ac.in':'Email preview · No email will be sent.'}</small>
+  <button type="submit">${ico('requests')}${data.live?'Send email':'Preview email'}</button></div>`;
+}
+function sendReply(target,to){
+ return async f=>{
+  const message=f.elements.message.value.trim();
+  if(!message)throw Error('Enter your response.');
+  if(!data.live){
+   const panel=f.querySelector('.reply-panel');
+   let preview=panel.querySelector('output');
+   if(!preview){preview=document.createElement('output');preview.className='body-preview';panel.append(preview)}
+   preview.textContent='To '+to+'\n\n'+message+(target.section==='registrations'?'\n\nSign in with your team lead account and resubmit payment proof at '+location.origin+'/register':'');
+   preview.scrollIntoView({block:'nearest'});
+   return false;
+  }
+  const result=await request({...target,op:'reply',message});
+  if(result.delivery!=='accepted')throw Error('Email delivery unconfirmed. Check mail settings and retry.');
+  return 'Email accepted for delivery.';
+ };
+}
 function inspectPartner(x){
- const mail='mailto:'+encodeURIComponent(x.email).replace('%40','@');
  pop('Partner enquiry',`<div><h2>${E(x.org)}</h2><p>${E(x.interest)}</p><small>${E(fmt(x.created))}</small></div>
-   <section class="member-info"><strong>${E(x.name)}</strong><p><a href="${E(mail)}">${E(x.email)}</a></p>
+   <section class="member-info"><strong>${E(x.name)}</strong>
    ${x.phone?`<p><a href="tel:${E(x.phone.replace(/[^\d+]/g,''))}">${E(x.phone)}</a></p>`:''}</section>
    ${x.offer?`<div><h3>Proposed contribution</h3><p>${E(x.offer)}</p></div>`:''}
    <div><h3>Message</h3><p class="body-preview">${E(x.message)}</p></div>
-   <a class="button" href="${E(mail)}">${ico('requests')}Reply by email</a>`);
-}
-function rejectionMail(email,reason){
- const body='Your GENESIS 1.0 payment screenshot was rejected.\r\n\r\nReason: '+reason+
-  '\r\n\r\nSign in again to upload a replacement at '+location.origin+'/register';
- return 'mailto:'+encodeURIComponent(email).replace('%40','@')+'?subject=GENESIS%201.0%20payment%20screenshot&body='+encodeURIComponent(body);
-}
-function emailLead(x,reason){
- return `<a class="button" href="${E(rejectionMail(x.people[0].email,reason))}">Email team lead</a>`;
+   ${composer(x.email)}`,sendReply({section:'partners',id:x.id},x.email));
 }
 function codeCell(x){
  if(!x.codeTail)return '<span class="code-empty">—</span>';
@@ -685,6 +743,14 @@ async function useCode(btn,x){
   clearTimeout(box.timer);box.timer=setTimeout(mask,20000);
  }
 }
+async function reloadRegistration(x,button){
+ const stamp=revision;
+ const result=await request({op:'list',section:'registrations',directory:true});
+ if(stamp!==revision||!button.isConnected)return;
+ const latest=result.items.find(item=>item.id===x.id);
+ if(!latest){$('#editor').close();await refresh('Registration no longer available.');return}
+ inspectRequest(latest);
+}
 function inspectRequest(x){
  const target={section:'registrations',id:x.id,revision:x.revision};
  const approve=x.stage==='submitted'&&x.hasReceipt;
@@ -692,43 +758,58 @@ function inspectRequest(x){
  const delivery={preview:'Preview only · not sent',pending:'Queued',sending:'Sending',accepted:'Accepted by provider',failed:'Delivery failed'};
  const explanation=data.live?'Each member will be emailed a team code and dashboard link.':'Email preview is on. Confirmation won’t send any emails.';
  const form=pop('Registration details',`<div><h2>${E(x.name)}</h2><p>${E(x.domain)} · ${E(fmt(x.created))}</p></div>
-  <div class="proof-box"><h3>${E(stages[x.stage])}</h3>
+  <div class="proof-box">${badge(x)}
+   ${x.reference?`<p>UTR/RRN Number · <strong>${E(x.reference)}</strong></p>`:''}
    <p>₹1,000 per team · Demo bank transfer</p>
    ${x.submitted?`<small>Submitted ${E(fmt(x.submitted))}</small>`:''}
    ${x.confirmed?`<small>Confirmed ${E(fmt(x.confirmed))}</small>`:''}
    ${x.codeTail?'<h3>Team code</h3>'+codeCell(x):''}
-   ${x.correction?`<p>Previous rejection: ${E(x.correction)}</p>${emailLead(x,x.correction)}`:''}
+   ${x.correction?`<div class="correction-note"><strong>Requested correction</strong><p>${E(x.correction)}</p></div><button type="button" class="secondary" id="email-lead">${ico('requests')}Email team lead</button>`:''}
    ${x.hasReceipt?`<button type="button" id="proof" class="link">${ico('download')}Download screenshot</button>`:'<p>Waiting for the team lead to upload a screenshot.</p>'}
   </div>
-  ${x.people.map((p,i)=>`<section class="member-info">
+  <div class="roster-cards"><h3>Participants · ${x.people.length}</h3>${x.people.map((p,i)=>`<section class="member-info">
    <strong>${E(p.name)}${i===0?' · Lead':''}</strong><p>${E(p.college)}</p>
-   <p>${E(p.email)} · ${E(p.phone)}</p>
+   <p>${E(p.email)}</p><p>${E(p.phone)}</p>
    ${p.delivery?`<small>Email · ${E(delivery[p.delivery]||p.delivery)}${p.error?' · '+E(p.error):''}</small>`:''}
   </section>`).join('')}
+  </div>
   ${approve?`<p>${explanation}</p>
    <label class="verify-entry"><input type="checkbox" required>I have reviewed the team details and demo screenshot.</label>
    <button type="submit">${glyph('check')}Confirm registration</button>
-   <button type="button" class="secondary" id="reject-proof">Reject screenshot</button>`:''}
-  ${['payment','submitted'].includes(x.stage)?'<button type="button" class="link destructive" id="remove-request">Remove registration</button>':''}
+   <button type="button" class="secondary" id="reject-proof">${ico('redo')}Request reupload</button>`:''}
+  ${['payment','submitted'].includes(x.stage)?'<button type="button" class="link destructive" id="remove-request">'+ico('trash')+'Remove registration</button>':''}
   ${retry?'<button type="submit">Send outstanding emails</button>':''}`,async()=>{
    if(!approve&&!retry)throw Error('There is no action available.');
    await request({op:approve?'confirm':'retry',...target});
    return approve?'Registration confirmed.':'Email queue updated.';
   });
  form.querySelectorAll('[data-code]').forEach(btn=>btn.onclick=()=>useCode(btn,x));
+ const emailButton=form.querySelector('#email-lead');
+ const lead=x.people[0].email;
+ if(emailButton)emailButton.onclick=()=>pop('Email team lead',composer(lead,x.correction)+'<small>The registration link is included automatically.</small>',sendReply(target,lead));
  const reject=form.querySelector('#reject-proof');
  if(reject)reject.onclick=()=>{
-  let reason;
-  pop('Reject screenshot?',`<p>${E(x.name)} will keep their place. The screenshot will be deleted. The team lead will see your reason when they return to Payment.</p>
-   <label>Reason for rejection<textarea name="reason" rows="3" required maxlength="300" placeholder="Explain what the team needs to fix"></textarea></label>
-   <button class="danger" type="submit">Reject screenshot</button>`,async f=>{
-    reason=f.elements.reason.value.trim();
-    if(!reason)throw Error('Enter a reason for the team lead.');
-    const result=await request({...target,op:'rejectReceipt',reason});
-    return 'Team returned to Payment.'+(result.cleanupPending?' Screenshot cleanup pending.':'');
-   },message=>pop('Screenshot rejected',`<p>${E(message)}</p>
-    <p>Open a draft for ${E(x.people[0].email)} with the reason and registration link.</p>
-    ${emailLead(x,reason)}`));
+  pop('Request a new payment proof',`<p><strong>${E(x.name)}</strong> keeps its place. The old screenshot and UTR/RRN will be removed. The lead can sign in and resubmit even after registration closes.</p>
+   <label>Message to ${E(lead)}<textarea name="reason" rows="5" required maxlength="300" placeholder="Explain what to correct in the UTR/RRN or screenshot."></textarea></label>
+   <small>This message appears on the Payment step. ${data.live?'We’ll email it with a link to continue registration.':'Email preview is on. No email will be sent.'}</small>
+   <button type="submit">${ico('redo')}${data.live?'Return to Payment and email lead':'Return to Payment'}</button>`,async f=>{
+    const reason=f.elements.reason.value.trim();
+    if(!reason)throw Error('Enter the correction needed.');
+    let result;
+    try{result=await request({...target,op:'rejectReceipt',reason,notify:true})}
+    catch(error){
+     if(error.status===409&&f.isConnected&&!f.querySelector('[data-reload]')){
+      const reload=document.createElement('button');
+      reload.type='button';reload.className='secondary';reload.dataset.reload='';
+      reload.textContent='Reload team details';
+      reload.onclick=()=>busy(reload,()=>reloadRegistration(x,reload));
+      f.querySelector('[type=submit]').hidden=true;
+      f.append(reload);
+     }
+     throw error;
+    }
+    return 'Returned to Payment. '+(result.delivery==='accepted'?'Email accepted for delivery.':result.delivery==='preview'?'Preview mode. No email sent.':'Email unconfirmed. Reopen this team and use Email team lead to retry.')+(result.cleanupPending?' Screenshot cleanup pending.':'');
+   });
  };
  const remove=form.querySelector('#remove-request');
  if(remove)remove.onclick=()=>{

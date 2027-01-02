@@ -170,7 +170,7 @@ const firstNotices=[
 export async function eventUpdates(db:Database,includeHidden=false){
  const {results:rows}=await db.prepare('SELECT id,message,active,updated FROM bulletins ORDER BY updated DESC,id').all();
  const saved=new Set(rows.map(row=>row.id));
- return [...rows,...firstNotices.filter(n=>!saved.has(n.id))].filter(n=>includeHidden||n.active);
+ return [...rows,...firstNotices.filter(n=>!saved.has(n.id))].filter(n=>n.message!==''&&(includeHidden||n.active));
 }
 const fields=['Software Development','AI & ML','Cybersecurity'];
 const types=['attendance','lunch','snacks','dinner','breakfast'];

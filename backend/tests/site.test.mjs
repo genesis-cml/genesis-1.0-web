@@ -29,6 +29,7 @@ test('Search metadata, public links, privacy and static files',async t=>{
   if(!f.endsWith('html'))continue;
   if(f!=='organisers.html')assert.doesNotMatch(text,/\/organisers\b/);
   assert.ok(text.includes('Content-Security-Policy'));
+  for(const size of [16,32,48,64,192])assert.ok(text.includes('/genesis-tab-'+size+'.png'));
   if(f==='index.html'||f==='register.html'){
    assert.equal((text.match(/rel="canonical"/g)||[]).length,1);
    assert.equal((text.match(/name="description"/g)||[]).length,1);
@@ -47,6 +48,16 @@ test('Search metadata, public links, privacy and static files',async t=>{
   assert.equal(icon.sizes,png.readUInt32BE(16)+'x'+png.readUInt32BE(20));
  }
  const home=await get('index.html');
+ const themeScript=Array.from(home.matchAll(/<script>([^]*?)<\/script>/g),m=>m[1]).find(code=>code.includes('syncIcons'));
+ const root={dataset:{theme:'light'}};
+ let change;
+ const icons=[16,32,48,64,192].map(n=>({sizes:n+'x'+n,getAttribute(k){return this[k]},setAttribute(k,v){this[k]=v}}));
+ runInNewContext(themeScript,{document:{documentElement:root,querySelectorAll:()=>icons},
+  MutationObserver:class{constructor(fn){change=fn}observe(){}}});
+ for(const n of [16,32,48,64,192])assert.ok(files.has('genesis-day-'+n+'.png'));
+ assert.deepEqual(icons.map(i=>i.href),[16,32,48,64,192].map(n=>"/genesis-day-"+n+".png?v=4"));
+ root.dataset.theme='dark';change();
+ assert.deepEqual(icons.map(i=>i.href),[16,32,48,64,192].map(n=>"/genesis-tab-"+n+".png?v=4"));
  const event=JSON.parse(home.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
  assert.equal(event.startDate,'2027-03-13');assert.equal(event.endDate,'2027-03-14');
  assert.match(home,/LIMITED/);
@@ -65,20 +76,25 @@ test('Search metadata, public links, privacy and static files',async t=>{
  }
 });
 
-test('rejection draft keeps the reason and registration address in the body',async()=>{
+test('desk replies use the signed-in API and a preview without launching a mail client',async()=>{
  const js=await readFile(new URL('../../frontend/src/scripts/organisers.js',import.meta.url),'utf8');
- const helper=js.match(/function rejectionMail\([^]*?\n}/)[0];
- const mail=runInNewContext('('+helper+')',{location:{origin}});
- const reason='Missing #42 & test?bcc=other@example.test\nPlease retry + ₹';
- const draft=new URL(mail('lead+team@example.test',reason));
- assert.equal(draft.protocol,'mailto:');
- assert.equal(decodeURIComponent(draft.pathname),'lead+team@example.test');
- assert.deepEqual([...draft.searchParams.keys()],['subject','body']);
- assert.ok(draft.searchParams.get('body').includes(reason));
- assert.ok(draft.searchParams.get('body').endsWith(origin+'/register'));
+ assert.doesNotMatch(js,/mailto:/);
+ const helper=js.match(/function sendReply\([^]*?\n}/)[0];
+ const data={live:false},preview={scrollIntoView(){}},requests=[];
+ const send=runInNewContext('('+helper+')',{data,location:{origin},request:async body=>{requests.push(body);return {delivery:'accepted'}}});
+ const action=send({section:'registrations',id:'test'},'lead@example.test');
+ const form={elements:{message:{value:'Fix #42 & retry'}},querySelector:()=>({querySelector:()=>preview})};
+ assert.equal(await action(form),false);
+ assert.equal(requests.length,0);
+ assert.ok(preview.textContent.includes('Fix #42 & retry'));
+ assert.ok(preview.textContent.endsWith(origin+'/register'));
+ data.live=true;
+ await action(form);
+ assert.equal(requests[0].op,'reply');
+ assert.equal(requests[0].message,'Fix #42 & retry');
 });
 
-test('closed register page shows the opening notice and keeps returning lead sign-in',async()=>{
+test('closed register page shows the closure notice and keeps returning lead sign-in',async()=>{
  const script=await readFile(new URL('../../frontend/src/scripts/registration.js',import.meta.url),'utf8');
  for(const authenticated of [false,true]){
   const desk={focus(){}},steps={replaceChildren(){}},logout={};
@@ -87,7 +103,7 @@ test('closed register page shows the opening notice and keeps returning lead sig
    $:selector=>selector==='#steps'?steps:logout,
    request:async()=>({authenticated,registrationOpen:false,available:true})
   });
-  assert.match(desk.innerHTML,/<h2>Registration opens soon<\/h2>/);
+  assert.match(desk.innerHTML,/<h2>Registration is currently closed<\/h2>/);
   assert.doesNotMatch(desk.innerHTML,/<form/);
   if(!authenticated)assert.match(desk.innerHTML,/auth\/google\?callbackUrl=\/register/);
   assert.equal(logout.hidden,!authenticated);

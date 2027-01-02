@@ -129,13 +129,13 @@ async function prepareScreenshot(file){
 function paymentStep(){
  const b=reg.bank;
  render(2,'Payment','Your team details are saved. You can sign in again to finish this step.',
-  (reg.correction?'<p class="callout" role="alert"><b>Screenshot rejected.</b> '+E(reg.correction)+' Please upload a new screenshot.</p>':'')+
+  (reg.correction?'<p class="callout" role="alert"><b>Payment correction requested.</b> '+E(reg.correction)+' Your team details are saved. Re-enter the correct UTR/RRN and upload a new screenshot.</p>':'')+
   '<p class="callout"><b>Demo payment · Do not transfer money.</b> Upload a sample bank transfer screenshot for review. Never upload real financial details.</p>'+
   facts([['Team',reg.name],['Domain',reg.domain],['Fee','₹1,000']])+
   '<h3 class="bank-heading">Bank transfer details</h3>'+
   facts([['Account holder',b.holder],['Bank',b.bank],['Account number',b.account],['IFSC code',b.ifsc],['Branch',b.branch]]));
- form(`<label class="file">Payment screenshot<input type="file" required name="file" accept="image/jpeg,image/png"><small>Sample JPG or PNG only, up to 1.9 MB. Larger images are compressed on this device. No real bank information.</small></label>`,
- 'Submit registration',null,async f=>{
+ form(`<label>UTR/RRN Number<input type="text" required name="utr" minlength="8" autocapitalize="characters" spellcheck="false" maxlength="35" pattern="(?=.*[0-9])[a-zA-Z0-9]{8,35}" autocomplete="off" placeholder="Enter a sample UTR/RRN" title="Use 8–35 letters and digits, including at least one digit."><small>Use a sample reference with 8–35 letters or digits, including at least one digit.</small></label><label class="file">Payment screenshot<input type="file" required name="file" accept="image/jpeg,image/png"><small>Sample JPG or PNG only, up to 1.9 MB. Larger images are compressed on this device. No real bank information.</small></label>`,
+ reg.correction?'Resubmit payment proof':'Submit registration',null,async f=>{
   const data=new FormData(f);data.set('id',reg.id);
   const image=await prepareScreenshot(data.get('file'));
   data.set('file',image,image.type==='image/png'?'sample.png':'sample.jpg');
@@ -156,7 +156,7 @@ function complete(){
     <circle cx="32" cy="32" r="31" fill="currentColor"/>
     <path d="M17 33l10 10 20-22" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
    </svg>
-   <h2>Successfully Registered</h2>
+   <h2>${reg.correction?'Payment proof resubmitted':'Successfully Registered'}</h2>
    <p>You’ll receive a confirmation email once the organisers verify your team’s details.</p>
    <p>Sign in again at <a href="/register">/register</a> to check your status.</p>
    <a class="button" href="/#home">Back to the event</a>
@@ -168,7 +168,7 @@ async function loadRegistration(){
   reg=await request('registration');
   if(!reg.stage&&reg.registrationOpen!==true){
    $('#logout').hidden=!reg.authenticated;
-   render(3,'Registration opens soon',reg.authenticated?'New team registrations are closed.':'Already registered? Sign in to check your status or finish payment.',
+   render(3,'Registration is currently closed',reg.authenticated?'Please check the event page for updates on team registration.':'Already registered? Sign in to check your status or finish payment.',
     reg.authenticated?'<a class="button" href="/#home">Back to the event</a>':'<a class="google-signin" href="/auth/google?callbackUrl=/register">Sign in with Google</a>');
    $('#steps').replaceChildren();
    return;
