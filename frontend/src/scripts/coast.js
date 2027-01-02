@@ -1,8 +1,8 @@
 // Hand-drawn, independent motion layers in the coordinate space of the six backgrounds.
 (()=>{
  const views=Array.from(document.querySelectorAll('.view'));
+ const topFirst=views.slice().reverse();
  const prizeScene=document.querySelector('#prize-vista');
- const compact=matchMedia('(max-width:680px), (max-aspect-ratio:4/5)');
  const cabin=new Set(['rider','table']);
  let canvasView,paintLayer,lastStill='';
  const tau=Math.PI*2,sin=Math.sin,cos=Math.cos;
@@ -46,12 +46,13 @@
   }
   // Preserve the vertical pier silhouettes. Use narrow, broken strips
   // in the distance and wider wavelets near the viewer.
-  for(let y=659;y<940;y+=2){
+  const step=window.SceneMotion.light?4:2;
+  for(let y=659;y<940;y+=step){
    if(y>693&&y<769)continue;
    const d=(y-654)/287;
    const wave=sin(y*.43+1.9*t)+.6*sin(y*.19-2.35*t);
    const dx=(1.5+6*d)*wave;
-   c.drawImage(img,0,y,1672,2,dx,y,1672,2.1);
+   c.drawImage(img,0,y,1672,step,dx,y,1672,step+.1);
   }
   c.save();
   for(let j=0;j<90;j++){
@@ -104,14 +105,12 @@
   }
   c.restore();c.restore();
  }
+ const due=window.SceneMotion.clock();
  let raf,prev=0,t=0,announced=false;
  const root=document.documentElement;
  function platformReady(){
   return window.Lakeside?.ready;
  }
-
-
-
  function frame(ms){
   // Paint one complete frame under the opaque intro. The train starts moving
   // when the logo begins to dock, without clearing the already visible canvas.
@@ -120,9 +119,9 @@
    raf=requestAnimationFrame(frame);
    return;
   }
-  if(ms-prev>=(entry.style.display==='block'?15:30)){
+  if(due(ms,prev,entry.style.display==='block')){
    const dt=Math.min((ms-prev)/1000,.07);t+=dt;prev=ms;
-   const view=views.findLast(v=>v.id!=='world'&&Number(v.style.opacity||0)>.47)||views[0];
+   const view=topFirst.find(v=>v.id!=='world'&&Number(v.style.opacity||0)>.47)||views[0];
    
    // The host panel or the opaque pass can fully cover this canvas.
    // Scenery.seek emits viewuncovered on either exit, including reverse scroll.
@@ -140,13 +139,12 @@
     if(!paintLayer)return;
    }
    const el=paintLayer.canvas;
-   // Same artwork coordinates at both sizes. Save 44% of the animated
-   // pixels on phones while leaving the static base art at full resolution.
-   const width=compact.matches?1254:1672;
+   // Only the animated overlay changes resolution. Keep the base art sharp.
+   const width=window.SceneMotion.width;
    if(el.width!==width){
     lastStill='';
-    el.width=width;el.height=compact.matches?706:941;
-    paintLayer.imageSmoothingQuality=compact.matches?'low':'high';
+    el.width=width;el.height=Math.round(width*941/1672);
+    paintLayer.imageSmoothingQuality=window.SceneMotion.phone?'low':'high';
     paintLayer.setTransform(el.width/490,0,0,el.height/276,0,0);
    }
    if(canvasView!==view){canvasView=view;view.append(el)}

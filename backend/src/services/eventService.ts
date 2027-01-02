@@ -1,162 +1,5 @@
-import type { Bucket, Database, EventEnv } from '../models/types.js';
-const organisers=[
- {
-  "id": "president",
-  "name": "Ajay Gowda H",
-  "role": "Convener",
-  "category": "No group",
-  "active": 1,
-  "photo": null
- },
- {
-  "id": "tech-head",
-  "name": "Varshith C",
-  "role": "Technical Head",
-  "category": "Technical",
-  "active": 1,
-  "photo": null
- },
- {
-  "id": "tech-development",
-  "name": "Nitin J",
-  "role": "Technical Co-Head",
-  "category": "Technical",
-  "active": 1,
-  "photo": null
- },
- {
-  "id": "tech-operations",
-  "name": "Vinnavan Newton",
-  "role": "Technical Co-Head",
-  "category": "Technical",
-  "active": 1,
-  "photo": null
- },
- {
-  "id": "marketing-food",
-  "name": "Shashank B",
-  "role": "Marketing & Food Head",
-  "category": "Operations",
-  "active": 1,
-  "photo": null
- },
- {
-  "id": "hospitality",
-  "name": "Prajna L Tantry",
-  "role": "Hospitality Head",
-  "category": "Operations",
-  "active": 1,
-  "photo": null
- },
- {
-  "id": "discipline",
-  "name": "Vishwas J",
-  "role": "Discipline Head",
-  "category": "Operations",
-  "active": 1,
-  "photo": null
- },
- {
-  "id": "media-head",
-  "name": "Vinay G",
-  "role": "Media Head",
-  "category": "Media & creative",
-  "active": 1,
-  "photo": null
- },
- {
-  "id": "photo-video",
-  "name": "Pavan K",
-  "role": "Media Co-Head",
-  "speciality": "Photography & Videography",
-  "category": "Media & creative",
-  "active": 1,
-  "photo": null
- },
- {
-  "id": "social-content",
-  "name": "Hemanth Kumar",
-  "role": "Media Co-Head",
-  "speciality": "Social Media & Content",
-  "category": "Media & creative",
-  "active": 1,
-  "photo": null
- },
- {
-  "id": "creative",
-  "name": "Anish P",
-  "role": "Creative Head",
-  "category": "Media & creative",
-  "active": 1,
-  "photo": null
- },
- {
-  "id": "culturals",
-  "name": "Sinchana B Talwar",
-  "role": "Culturals Head",
-  "category": "Media & creative",
-  "active": 1,
-  "photo": null
- },
- {
-  "id": "registration",
-  "name": "Vikas G",
-  "role": "Registration Head",
-  "category": "Operations",
-  "active": 1,
-  "photo": null
- },
- {
-  "id": "logistics",
-  "name": "Harsha B P",
-  "role": "Logistics Head",
-  "category": "Operations",
-  "active": 1,
-  "photo": null
- },
- {
-  "id": "sponsorship",
-  "name": "Jayanth D",
-  "role": "Sponsorship Head",
-  "category": "Operations",
-  "active": 1,
-  "photo": null
- }
-];
-// Published portrait overrides may still contain the original titles. Match
-// both the ID and the former name so that custom profiles stay intact.
-const previousNames:Record<string,string>={
- "sponsorship":"Jayanth",
- "tech-head": "Varshith",
- "tech-development": "Vikas",
- "tech-operations": "Vinnavan",
- "marketing-food": "Shashank",
- "hospitality": "Prajna Tantry",
- "discipline": "Vishwas",
- "media-head": "Vinay",
- "creative": "Aneesh",
- "culturals": "Sinchana Talwar",
- "registration": "Vikas",
- "logistics": "Harsha"
-};
-const previousRoles:Record<string,string>={
- "president": "President",
- "tech-head": "Technical – Overall Head",
- "tech-development": "Technical Development",
- "tech-operations": "Technical Operations",
- "marketing-food": "Marketing & Food",
- "hospitality": "Hospitality",
- "discipline": "Discipline",
- "media-head": "Media – Overall",
- "photo-video": "Photography & Videography",
- "social-content": "Social Media & Content",
- "creative": "Creative",
- "culturals": "Culturals",
- "registration": "Registration",
- "logistics": "Logistics",
- "sponsorship": "Sponsorship"
-};
-const defaultDates={startDate:'2027-03-13',endDate:'2027-03-14',startTime:null,crewLive:1};
+import type { Database, EventEnv } from '../models/types.js';
+const defaultDates={startDate:'2027-03-13',endDate:'2027-03-14',startTime:null};
 function day(value:unknown){
  const s=valid(value,10),n=Date.parse(s+'T00:00:00Z');
  if(!/^20\d\d-\d\d-\d\d$/.test(s)||!Number.isFinite(n)||new Date(n).toISOString().slice(0,10)!==s)fail('Choose a valid date.');
@@ -170,7 +13,7 @@ const firstNotices=[
 export async function eventUpdates(db:Database,includeHidden=false){
  const {results:rows}=await db.prepare('SELECT id,message,active,updated FROM bulletins ORDER BY updated DESC,id').all();
  const saved=new Set(rows.map(row=>row.id));
- return [...rows,...firstNotices.filter(n=>!saved.has(n.id))].filter(n=>includeHidden||n.active);
+ return [...rows,...firstNotices.filter(n=>!saved.has(n.id))].filter(n=>n.message!==''&&(includeHidden||n.active));
 }
 const fields=['Software Development','AI & ML','Cybersecurity'];
 const types=['attendance','lunch','snacks','dinner','breakfast'];
@@ -181,7 +24,7 @@ const noCache={'Cache-Control':'private, no-store','X-Content-Type-Options':'nos
 const json=(data:object,status=200)=>Response.json(data,{status,headers:noCache});
 function fail(msg:string,status=400):never{throw json({error:msg},status)}
 function valid(v:unknown,limit=80,optional=false){
- if(typeof v!=='string'||(!optional&&!v.trim())||v.trim().length>limit)fail('Check that the required fields are filled out and within their limits.');
+ if(typeof v!=='string'||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(v)||(!optional&&!v.trim())||v.trim().length>limit)fail('Check that the required fields are filled out and within their limits.');
  return v.trim();
 }
 type Row=Record<string,any>;
@@ -267,25 +110,7 @@ export async function serve(req:Request,env:EventEnv,user:User,owner?:string) {
   }else if(req.headers.get('content-type')?.includes('application/json')) b=await req.json() as Row;
   if(!b||typeof b.op!=='string')fail('Choose an action.');
   const op=b.op;
-  const dates=async()=>await one('SELECT startDate,endDate,startTime,crewLive FROM programme WHERE id=1')||defaultDates;
-  async function crew(includeDrafts=false){
-   const changed=await all('SELECT id,name,role,category,photo,active FROM people ORDER BY created');
-   const defaults=organisers.map(p=>{
-    const entry=changed.find(c=>c.id===p.id);
-    if(!entry)return p;
-    const replacing=entry.name===previousNames[p.id]||(p.id==='tech-development'&&entry.name==='Vikas G');
-    if(!replacing&&entry.name!==p.name)return entry;
-    // Never display the previous technical co-head's portrait for Nitin.
-    const photo=replacing&&p.id==='tech-development'?null:entry.photo;
-    // Older saved portraits may have either earlier title. Keep custom roles intact.
-    const legacyTitle=entry.role===previousRoles[p.id]||(p.speciality&&entry.role===p.speciality+' Head');
-    const role=legacyTitle?p.role:entry.role;
-    return {...entry,name:p.name,photo,role,speciality:role===p.role?p.speciality:undefined,
-     category:['president','sponsorship'].includes(p.id)&&entry.category==='Core team'?p.category:entry.category};
-   });
-   const profiles=[...defaults,...changed.filter(c=>!organisers.some(p=>c.id===p.id))];
-   return profiles.filter(c=>includeDrafts||c.active);
-  }
+  const dates=async()=>await one('SELECT startDate,endDate,startTime FROM programme WHERE id=1')||defaultDates;
   const notices=(includeDrafts=false)=>eventUpdates(db,includeDrafts);
   if(op==='programme'){
    const [schedule,updates]=await Promise.all([dates(),notices()]);
@@ -572,7 +397,7 @@ export async function serve(req:Request,env:EventEnv,user:User,owner?:string) {
    const stats={cap,left:Math.max(0,cap-Number(info?.n)),serverTime:now};
    if(op==='spots')return json(stats);
    const schedule=await dates();
-   return json({...stats,schedule,notices:await notices(),crew:schedule.crewLive?await crew():[]});
+   return json({...stats,schedule,notices:await notices()});
   }
   if(op==='pass'){
    // Public QR landing reveals only the team description printed on a badge.
@@ -701,8 +526,6 @@ export async function serve(req:Request,env:EventEnv,user:User,owner?:string) {
    }
    if(op==='download'){
     if(!t.file)fail('There is no presentation for this team yet.',404);
-    const files=store as Bucket & {downloadUrl?:(key:string)=>Promise<string>};
-    if(files.downloadUrl)return json({downloadUrl:await files.downloadUrl(t.file)});
     const obj=await store.get(t.file);
     if(!obj)fail('Presentation unavailable. Contact the event organisers.',404);
     return new Response(obj.body,{headers:{...noCache,'Content-Type':'application/octet-stream','Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(t.filename)}});
@@ -728,19 +551,14 @@ export async function serve(req:Request,env:EventEnv,user:User,owner?:string) {
     const teams=await all('SELECT id,name,domain,college,created,released,uploads,filename,uploaded,stage,deadline,(SELECT COUNT(*) FROM members WHERE team=t.id) AS size FROM teams t ORDER BY created DESC');
     const logs=await all('SELECT kind,count(*) n FROM stamps GROUP BY kind');
     const applications=await all("SELECT id,created,stage,demo FROM applications WHERE stage!='confirmed' ORDER BY created");
-    return json({revision,teams,logs,cap,applications,serverTime:now,schedule:await dates(),notices:await notices(true),crew:await crew(true),staff:isOwner?await all('SELECT email,permission FROM staff ORDER BY email'):[]});
+    return json({revision,teams,logs,cap,applications,serverTime:now,schedule:await dates(),notices:await notices(true),staff:isOwner?await all('SELECT email,permission FROM staff ORDER BY email'):[]});
   }
   if(op==='schedule'){
    const start=day(b.startDate),end=day(b.endDate);
    const time=b.startTime?valid(b.startTime,5):null;
    if(end<start)fail('The last date must be on or after the first date.');
    if(time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))fail('Enter a valid time or leave it blank.');
-   await stmt('INSERT INTO programme(id,startDate,endDate,startTime,crewLive) VALUES(1,?,?,?,1) ON CONFLICT(id) DO UPDATE SET startDate=excluded.startDate,endDate=excluded.endDate,startTime=excluded.startTime',start,end,time).run();
-   return json({saved:true});
-  }
-  if(op==='roster'){
-   if(b.live===true&&!(await crew()).length)fail('Include at least one organiser before publishing.');
-   await stmt('INSERT INTO programme(id,startDate,endDate,crewLive) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET crewLive=excluded.crewLive',defaultDates.startDate,defaultDates.endDate,b.live===true?1:0).run();
+   await stmt('INSERT INTO programme(id,startDate,endDate,startTime) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET startDate=excluded.startDate,endDate=excluded.endDate,startTime=excluded.startTime',start,end,time).run();
    return json({saved:true});
   }
   if(op==='notice'){
@@ -847,21 +665,6 @@ export async function serve(req:Request,env:EventEnv,user:User,owner?:string) {
    else await stmt('INSERT INTO staff(email,permission) VALUES(?,?) ON CONFLICT(email) DO UPDATE SET permission=excluded.permission',addr,b.permission==='organiser'?'organiser':'scanner').run();
    return json({saved:true});
   }
-  if(op==='person'){
-   const id=b.id?valid(b.id,50):token(),name=valid(b.name),role=valid(b.role);
-   const category=valid(b.category||'Core team',35);
-   if(!['Core team','Technical','Operations','Media & creative','Faculty','No group'].includes(category))fail('Select a crew group.');
-   const old=await one('SELECT photo FROM people WHERE id=?',id);
-   let photo=old?.photo||null;
-   if(file){
-    const contentType=await validateUpload(file,false);
-    photo=token();
-    await store.put('people/'+photo,await file.arrayBuffer(),{httpMetadata:{contentType}});
-   }
-   await stmt('INSERT INTO people(id,name,role,category,photo,active,created) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,role=excluded.role,category=excluded.category,photo=excluded.photo,active=excluded.active',id,name,role,category,photo,b.active==='1'?1:0,now).run();
-   if(file&&old?.photo)await store.delete('people/'+old.photo).catch(()=>{});
-   return json({saved:true});
-  }
   if(op==='allids'){
    const teams=await all('SELECT id,name,domain FROM teams ORDER BY name');
    const people=await all('SELECT team,name,pass FROM members ORDER BY rowid');
@@ -904,7 +707,7 @@ export async function serve(req:Request,env:EventEnv,user:User,owner?:string) {
   fail('Unknown action.',404);
  }catch(error){
   if(error instanceof Response||(error&&typeof error==='object'&&'status' in error&&'headers' in error&&'text' in error))return error as Response;
-  console.error('Event request failed',error instanceof Error?error.name:typeof error,error);
+  console.error('Event request failed');
   return json({error:'We could not complete this request. Check your connection and try again.'},503);
  }
 }

@@ -63,8 +63,13 @@ database.sql
 /.idea/
 /.wrangler/
 /.openai/
-/.github/
+*.gdbk
+*.backup.sql
 /.sites-runtime/
+
+# Keep only the root README in Git. Already tracked files remain tracked.
+*.md
+!/README.md
 
 # Workspace scaffolding and publication archives
 /.agents/
@@ -74,10 +79,6 @@ database.sql
 *.zip
 *.tgz
 *.tar.gz
-/AI-HANDOFF.md
-/HOSTING.md
-/START-HERE.md
-/QA.md
 /SHA256SUMS.txt
 
 # OS metadata

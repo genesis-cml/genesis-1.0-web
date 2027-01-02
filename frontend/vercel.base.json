@@ -8,17 +8,29 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://unconfigured.invalid/api/:path*"
+      "destination": "https://genesis-v1-api.genesis-hack-gat.workers.dev/api/:path*"
     },
     {
       "source": "/auth/:path*",
-      "destination": "https://unconfigured.invalid/auth/:path*"
+      "destination": "https://genesis-v1-api.genesis-hack-gat.workers.dev/auth/:path*"
     }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+        },
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "same-origin"
+        },
         {
           "key": "X-Content-Type-Options",
           "value": "nosniff"
@@ -56,7 +68,20 @@
       ]
     },
     {
-      "source": "/(api|auth)/(.*)",
+      "source": "/auth/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/api/:path(desk|challenge|organisers|partner|health)",
       "headers": [
         {
           "key": "Cache-Control",

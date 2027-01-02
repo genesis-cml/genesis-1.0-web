@@ -6,6 +6,6 @@ export function createAuthController(db:Database,authConfig:GoogleAuthConfig){
   return {
     signIn:(c:Context)=>handleGoogleSignIn(c,authConfig),
     callback:(c:Context)=>handleGoogleCallback(c,authConfig,db),
-    logout:(c:Context)=>handleLogout(c)
+    logout:(c:Context)=>handleLogout(c,authConfig,db)
   };
 }

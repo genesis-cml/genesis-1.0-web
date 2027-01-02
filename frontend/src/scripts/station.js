@@ -1,17 +1,5 @@
 (()=>{
- const presenters=q('.presented'),aboutTitle=q('#about h2'),heroTitle=q('#home h1');
- const caption=presenters.querySelector('.credit span');
- const sync=()=>{
-  const phone=mobile.matches;
-  if(phone){
-
-   aboutTitle.before(presenters);caption.textContent='Presented by';
-  }else{
-
-   heroTitle.before(presenters);caption.textContent='presents';
-  }
-  menuState(false);layout();
- };
+ const sync=()=>{menuState(false);layout()};
  mobile.addEventListener('change',sync);sync();
 
  const partnerForm=q('#enquiry'),disclose=document.createElement('button');
@@ -117,4 +105,77 @@
   decode(root.dataset.theme==='light'?'/ink-day.svg':'/ink.svg'),
   ...['700 1em DM','1em DM','700 1em Title'].map(font=>document.fonts.load(font))
  ]).then(()=>requestAnimationFrame(show));
+})();
+
+// Copy on release so mobile browsers have a fresh user gesture for Clipboard.
+(()=>{
+ const feedback=document.getElementById('contact-feedback');
+ let timeout;
+ function announce(text){
+  clearTimeout(timeout);
+  feedback.textContent=text;
+  timeout=setTimeout(()=>feedback.replaceChildren(),2300);
+ }
+ async function copy(link){
+  const number='+'+new URL(link.href).pathname.slice(1);
+  try{
+   await navigator.clipboard.writeText(number);
+   announce('Number copied');
+  }catch{
+   // Older browsers and pages where clipboard permission is denied.
+   const field=document.createElement('input');
+   field.readOnly=true;field.value=number;
+   field.setAttribute('aria-label','Phone number');
+   feedback.replaceChildren(field);
+   field.focus({preventScroll:true});field.select();field.setSelectionRange(0,number.length);
+   let copied=false;
+   try{copied=document.execCommand('copy')}catch{}
+   if(copied)announce('Number copied');
+   else{
+    clearTimeout(timeout);
+    feedback.prepend('Copy this number ');
+    timeout=setTimeout(()=>feedback.replaceChildren(),12000);
+   }
+  }
+ }
+ for(const link of document.querySelectorAll('#support .whatsapp')){
+  let press,timer,skipClick=false;
+  function reset(){
+   clearTimeout(timer);press=null;link.classList.remove('held');
+  }
+  link.addEventListener('pointerdown',e=>{
+   if(e.button!==0||!e.isPrimary)return;
+   reset();skipClick=false;
+   press={x:e.clientX,y:e.clientY,id:e.pointerId};
+   link.setPointerCapture(e.pointerId);
+   timer=setTimeout(()=>{
+    press.held=true;link.classList.add('held');
+   },500);
+  });
+  link.addEventListener('pointermove',e=>{
+   if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>12){
+    skipClick=true;reset();
+   }
+  });
+  link.addEventListener('pointerup',e=>{
+   if(press?.id!==e.pointerId)return;
+   if(press.held){skipClick=true;copy(link)}
+   reset();
+  });
+  link.addEventListener('pointercancel',reset);
+  link.addEventListener('lostpointercapture',reset);
+  link.addEventListener('contextmenu',e=>{
+   if(press||e.pointerType==='touch')e.preventDefault();
+  });
+  link.addEventListener('click',e=>{
+   if(skipClick&&e.detail!==0)e.preventDefault();
+   skipClick=false;
+  });
+  link.addEventListener('keydown',e=>{
+   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'&&!window.getSelection()?.toString()){
+    e.preventDefault();copy(link);
+   }
+  });
+  addEventListener('pagehide',reset);
+ }
 })();

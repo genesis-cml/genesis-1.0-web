@@ -5,9 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#16121e">
-<title>Organiser desk · GENESIS 1.0</title>
-<link rel="icon" href="/mark.webp">
+<meta name="theme-color" content="#121216">
+<meta name="application-name" content="GENESIS 1.0">
+<meta name="apple-mobile-web-app-title" content="GENESIS 1.0">
+<title>Organiser Desk · GENESIS 1.0</title>
+<link rel="manifest" href="/organisers.webmanifest?v=4">
+<link rel="apple-touch-icon" href="/desk-192.png?v=4">
+<link rel="icon" href="/desk-192.png?v=4">
 <script>
 try {
  const palette = new URLSearchParams(location.search).get('theme') || localStorage.getItem('genesis-theme');
@@ -17,27 +21,57 @@ try {
 <link rel="preload" href="/mark.webp" as="image">
 <link rel="preload" href="/mark-day.webp" as="image">
 <link rel="stylesheet" href="/desk.css">
-<link rel="stylesheet" href="/organisers.css?v=7">
+<link rel="stylesheet" href="/organisers.css?v=20">
 <script src="/event-time.js" defer></script>
-<script src="/organisers.js?v=6" defer></script>
+<script src="/organisers.js?v=24" defer></script>
+<script defer src="/security.js"></script>
 </head>
 <body class="manage opening">
 <div id="desk-loading" role="status">
- <div class="wordmark" aria-label="GENESIS 1.0"><i></i><i></i></div>
- <div class="loading-track" aria-hidden="true">
-  <svg viewBox="0 0 100 18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round">
-   <path d="M1 14V6q0-3 4-3h80q6 0 13 10v1ZM31 3v11m32-11v11m10-11 5-2h5M5 16h6m10 0h6m8 0h6m12 0h6m8 0h6m10 0h6"/>
-   <path d="M5 8h22m8 0h24m8 0h12m5 0h9" stroke-width="3" stroke-dasharray="4 2"/>
-  </svg>
+ <div class="ignite" aria-hidden="true">
+ <div class="fragment west"></div><div class="fragment east"></div><div class="fragment slash"></div>
+ <div class="fragment lettering"></div><div class="seal"></div>
+ <svg class="circuit" aria-hidden="true" viewBox="0 0 768 512" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><defs>
+<symbol id="violet-traces" viewBox="0 0 768 512">
+ <path d="M167 173H231M139 198H190L201 187M167 221H196L213 239H229 M623 173H559M654 198H599L587 186M623 221H594L577 239H561
+ M363 67V85L372 96V133M393 40V145M423 67V84L413 96V119
+ M369 334V321L378 312V298M393 351V275M423 332V321L412 311V272"/>
+ <g><circle cx="159" cy="173" r="7"/><circle cx="131" cy="198" r="7"/><circle cx="159" cy="221" r="7"/>
+ <circle cx="631" cy="173" r="7"/><circle cx="662" cy="198" r="7"/><circle cx="631" cy="221" r="7"/>
+ <circle cx="363" cy="59" r="7"/><circle cx="393" cy="32" r="7"/><circle cx="423" cy="59" r="7"/>
+ <circle cx="369" cy="342" r="7"/><circle cx="393" cy="359" r="7"/><circle cx="423" cy="340" r="7"/></g>
+</symbol>
+<symbol id="bronze-traces" viewBox="0 0 768 512">
+ <path d="M153 163H221M118 187H179L184 182M153 211H179L200 230H225 M617 163H549M650 187H595L590 182M617 211H590L570 230H555
+ M354 57V73L363 83V119M384 30V119M415 57V73L405 83V110
+ M361 326V315L369 307V295M384 350V275M415 326V317L405 306V275"/>
+ <g><circle cx="145" cy="163" r="7"/><circle cx="110" cy="187" r="7"/><circle cx="145" cy="211" r="7"/>
+ <circle cx="625" cy="163" r="7"/><circle cx="658" cy="187" r="7"/><circle cx="625" cy="211" r="7"/>
+ <circle cx="354" cy="49" r="7"/><circle cx="384" cy="22" r="7"/><circle cx="415" cy="49" r="7"/>
+ <circle cx="361" cy="334" r="7"/><circle cx="384" cy="358" r="7"/><circle cx="415" cy="334" r="7"/></g>
+</symbol>
+</defs><use href="#violet-traces"/><use href="#bronze-traces"/></svg>
+ <div class="trace"></div><div class="gloss"></div>
  </div>
- <span id="loading-label">Opening organiser desk…</span><small>v1</small>
+ <svg class="loading-track" viewBox="0 0 240 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+  <path d="M0 22H240" opacity=".55"/>
+  <g class="express">
+   <path d="M1 18V5h63q12 0 22 10 3 3-2 3ZM28 5v13M56 5v13M1 14h83"/>
+   <path fill="currentColor" stroke="none" d="M5 8h8v3H5zm11 0h8v3h-8zm16 0h8v3h-8zm11 0h8v3h-8zm17 0h8v3h-8zm11 0h3l5 3h-8z"/>
+   <path d="M6 20h7m5 0h7m8 0h7m6 0h7m9 0h7M32 5l6-4h7"/>
+  </g>
+ </svg>
+ <span id="loading-label">Opening organiser desk…</span>
 </div>
 <main id="desk" tabindex="-1"></main>
 <div id="notice" role="status" hidden></div>
 <template id="entry">
 <header class="entry-bar">
  <a class="wordmark" href="/#home" aria-label="GENESIS 1.0 home"><i></i><i></i></a>
- <nav aria-label="Site"><a href="/#home">Event home</a><button type="button" class="icon-btn" data-mode aria-label="Change theme"></button></nav>
+ <nav aria-label="Site">
+  <a href="/#home" aria-label="Event home"><span>Event </span>home</a>
+  <button type="button" class="icon-btn" data-mode aria-label="Change theme"></button>
+ </nav>
 </header>
 <div class="entry-stage">
  <section class="panel entry-card" aria-labelledby="entry-title">
@@ -55,8 +89,13 @@ try {
    <a id="leave" class="link" href="/auth/logout?return_to=/organisers" hidden>Sign out</a>
   </div>
  </section>
+ <button type="button" class="install-pill" data-install><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>Get the app</button>
 </div>
 </template>
+<dialog id="install-help" aria-labelledby="install-title"><h2 id="install-title">Install Organiser Desk</h2>
+<p>On iPhone or iPad, open this page in Safari. Tap Share, then Add to Home Screen and Add.</p>
+<p>In Chrome or Edge, open the browser menu and choose Install app or Add to Home screen. If unavailable, try a regular window or bookmark this page.</p>
+<p>Internet access and organiser sign-in are required.</p><form method="dialog"><button>Close</button></form></dialog>
 <noscript><style>#desk-loading{display:none!important}</style>Enable JavaScript to open the organiser desk.</noscript>
 </body>
 </html>

@@ -128,9 +128,10 @@ html[data-theme] body main #crew #roster:not(.group-view) .member:is(:hover,.cho
 /* The bell hangs below the navigation. */
 .eaves{position:fixed;top:var(--head);z-index:3;left:0;right:0;pointer-events:none;
  --inset:clamp(23px,2.75vw,57px);--rope:clamp(94px,14svh,168px);
- transform:translateY(var(--lift,0px))}
-.pull{position:absolute;right:var(--inset);translate:50% 0;top:-4px;transform-origin:50% 0;animation:chime-sway 7.9s ease-in-out infinite}
-.braid{width:4px;height:calc(var(--rope) + var(--tug,0px));margin:0 auto;
+ /* Clip the spare braid at the fixed anchor throughout the 72px pull and rebound. */
+ clip-path:inset(-4px -16px -100vh);transform:translateY(var(--lift,0px))}
+.pull{position:absolute;right:var(--inset);translate:50% var(--tug,0px);top:-4px;transform-origin:50% 0;animation:chime-sway 7.9s ease-in-out infinite}
+.braid{width:4px;height:calc(var(--rope) + 80px);margin:-80px auto 0;
  background:linear-gradient(to right,#3c110c88,transparent 45%,#44140855),repeating-linear-gradient(144deg,#fff2be 0 3px,#ce932e 3px 5px,#a9201d 5px 10px,#f1522c 10px 12px);
  box-shadow:0 0 3px #240c12a3,inset 1px 0 #ffe09982}
 .braid:after{content:'';position:absolute;left:50%;translate:-50%;bottom:46px;width:8px;height:6px;border-radius:2px;background:repeating-linear-gradient(#ffd174 0 1px,#9a4816 1px 2px)}

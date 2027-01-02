@@ -40,7 +40,7 @@ html[data-theme=light] #hosts{--paper:#fcf3e6;--sun:#e68d71;--gold-line:#995032;
 #sponsor-marks a:hover{transform:translateY(-3px)}
 #hosts [hidden],html[data-theme=dark] #hosts .day-only,html[data-theme=light] #hosts .night-only{display:none!important}
 #hosts .host-story{
- flex:1; display:grid;grid-template-columns:1fr 20% 1fr;align-items:center;gap:clamp(32px,4vw,72px);
+ flex:1; display:grid;grid-template-columns:1fr clamp(242px,23%,330px) 1fr;align-items:center;gap:clamp(32px,4vw,72px);
  padding-block:clamp(64px,11svh,149px)
 }
 #hosts .host-story .kicker{margin-bottom:16px}
@@ -401,21 +401,23 @@ html[data-theme=light] #hosts{--campus:url(/campus-day.webp?v=12);--campus-ink:2
  #hosts .host-story article:before{inset:-30% -35%;background:radial-gradient(ellipse closest-side,rgb(var(--campus-ink)/.76) 41%,transparent)}
 }
 @media(prefers-reduced-motion:reduce){#hosts{--rail-fade:9svh}}
-#hosts .campus-print{width:100%;max-width:290px;place-self:center;margin:0;position:relative;text-align:center}
-.campus-portrait{
- aspect-ratio:4/5;border-radius:50% 50% 5px 5px / 40% 40% 5px 5px;
- background:var(--campus) 69% 48% / cover;
- border:4px solid var(--paper);outline:1px solid var(--gold-line);outline-offset:1px;
- box-shadow:0 0 0 9px var(--paper),0 0 0 10px var(--rim),0 16px 35px #1f0d271f
+#hosts .campus-print{width:100%;max-width:330px;place-self:center;margin:0;position:relative;text-align:center}
+/* The original 1414 × 2000 sheet has white margins above and below the
+   artwork. Fit its full width and frame the two marks together. */
+#hosts .campus-portrait{
+ display:block;width:100%;height:auto;aspect-ratio:1.44;object-fit:cover;object-position:center 52%;
+ box-sizing:border-box;border-radius:12px;background:#fff;
+ border:1px solid var(--rim);outline:1px solid var(--gold-line);outline-offset:5px;
+ box-shadow:0 12px 34px #1f0d2726
 }
 #hosts figcaption{display:flex;align-items:center;justify-content:center;gap:9px;font:700 11px/1.2 DM,sans-serif;letter-spacing:.13em;text-transform:uppercase;margin:25px auto 0;color:var(--strong)}
 #hosts figcaption span{font:700 13px/1.4 Mincho,serif;letter-spacing:.04em;padding:2px 4px;border-radius:3px;color:var(--signal);border:1px solid;transform:rotate(-5deg)}
 @media(max-width:1050px){
- #hosts .campus-print{grid-column:1/-1;grid-row:2;width:min(64vw,270px)}
- #hosts .campus-portrait{aspect-ratio:1.56;border-radius:120px 120px 4px 4px / 90px 90px 4px 4px}
+ #hosts .campus-print{grid-column:1/-1;grid-row:2;width:min(79vw,310px)}
 }
 @media(max-width:680px){
- #hosts .campus-print{margin:10px auto 0}
+ #hosts .campus-print{width:clamp(168px,49vw,210px);margin:4px auto 0}
+ #hosts figcaption{margin-top:17px}
 }
 html[data-theme] body main #faq .questions summary:after{
  content:'';box-sizing:border-box;width:36px;height:36px;color:var(--signal);
@@ -477,9 +479,6 @@ html[data-theme] body main #faq .questions details[open] summary .index-mark{box
  body #contact .quick a{min-height:44px;display:flex;align-items:center}
 }
 @media(prefers-reduced-motion:no-preference){
- html.changing-stop::view-transition-old(root),html.changing-stop::view-transition-new(root){
-  animation-duration:.26s;animation-timing-function:cubic-bezier(.3,0,.2,1)
- }
  @media(max-width:1060px){
   html body header.open .bar #nav{animation:unfold-menu .2s cubic-bezier(.22,.68,.26,1)}
  }
@@ -489,4 +488,65 @@ html[data-theme] body main #faq .questions details[open] summary .index-mark{box
  #contact .harbour .help-groups a:is(:hover,:focus-visible) svg{transform:rotate(-12deg)}
  #guidelines .under:is(:hover,:focus-visible):after{transform:translateX(4px)}
  #crew .crew-caption button:active,header button:active,.hero-buttons a:active{scale:.975}
+}
+
+/* The three-line credit stays grouped with the two host marks. */
+html body main #home .presented .credit{
+ display:grid;gap:3px;text-transform:uppercase;line-height:1.28;
+ font-size:clamp(12px,1vw,17px);letter-spacing:.115em
+}
+html body main #home .presented .credit strong{font-weight:700}
+html body main #home .presented .credit small{font-size:.78em;font-weight:600;letter-spacing:.105em;opacity:.93}
+html body main #home .presented .credit span{margin:0;font-size:.7em;letter-spacing:.27em}
+@media(max-width:760px){
+ html body main #home .presented .credit{
+  font-size:clamp(9px,2.72vw,13px);letter-spacing:.045em;gap:2px;margin-left:10px;padding-left:10px
+ }
+ html body main #home .presented .credit small{font-size:.82em;letter-spacing:.025em}
+ html body main #home .presented .credit span{font-size:.82em}
+}
+[data-calendar][hidden]{display:none!important}
+
+#guide .trip-actions [data-calendar][hidden]+a{grid-column:1/-1;justify-content:center}
+
+#contact .harbour #support #contact-hint{font:500 13px/1.5 DM,sans-serif;color:var(--body);margin:-8px 0 16px}
+#support .whatsapp{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#support .whatsapp svg{pointer-events:none}
+#contact .harbour .foot-cols #support .whatsapp.held{color:var(--signal)}
+#contact-feedback:not(:empty){
+ position:fixed;z-index:2147483640;left:50%;transform:translateX(-50%);
+ bottom:calc(32px + env(safe-area-inset-bottom));padding:11px 18px;
+ width:max-content;max-width:90vw;text-align:center;background:var(--base);color:var(--strong);
+ border:1px solid var(--signal);border-radius:9px;box-shadow:0 6px 24px #15091933;font:600 14px/1.4 DM,sans-serif
+}
+#contact-feedback input{width:14ch;font:inherit;color:inherit;user-select:text;background:transparent;text-align:center}
+
+/* Keep the train clear above the mobile copy. Use the smaller viewport
+   height so opening the browser toolbar doesn't hide the boarding link. */
+@media(max-width:680px) and (orientation:portrait){
+ #hosts{--sky-fade:22px}
+ html:root[data-theme] body main #home{
+  padding-top:45.8svh;padding-bottom:max(10px,env(safe-area-inset-bottom));
+  align-items:center
+ }
+ html:root[data-theme] body main #home .wrap:before{
+  top:-4svh;background:linear-gradient(transparent,var(--base) 4svh)
+ }
+ html:root[data-theme] body main #home .presented{margin-bottom:clamp(6px,7svh - 42px,17px)}
+ html:root[data-theme] body main #home .station-title{width:min(90%,39svh);margin-bottom:clamp(6px,6svh - 38px,16px)}
+ html:root[data-theme] body main #home .facts{margin-block:0 clamp(3px,5svh - 34px,10px)}
+ html:root[data-theme] body main #home .departure{padding-block:clamp(7px,5svh - 26px,16px)}
+ html:root[data-theme] body main #home .actions{gap:2px;margin-top:clamp(8px,6svh - 34px,19px)}
+ html:root[data-theme] body main #home .actions a.under.board{min-height:44px}
+}
+@media(max-width:680px) and (orientation:portrait) and (max-height:740px){
+ html:root[data-theme] body main #home .facts a{min-height:38px}
+ html:root[data-theme] body main #home .actions .hero-buttons :is(#register-button,.partner-link){min-height:46px}
+}
+@media(max-width:680px) and (orientation:portrait) and (max-height:650px){
+ html:root[data-theme] body main #home .station-title{width:min(88%,36svh)}
+ html:root[data-theme] body main #home .facts a{min-height:clamp(29px,12svh - 39px,36px)}
+ html:root[data-theme] body main #home .departure{padding-block:5px}
+ html:root[data-theme] body main #home .departure :is(#rail-clock span,.rail-spots){gap:4px}
+ html:root[data-theme] body main #home .actions .hero-buttons :is(#register-button,.partner-link){min-height:44px}
 }

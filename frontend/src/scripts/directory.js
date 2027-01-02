@@ -1,7 +1,7 @@
 // Organisers sit in a central circle and two rings, in directory order.
 // Category filters and the illustrated grid share the same roster.
 (()=>{
- let lastID='';
+ let lastID='',started=false;
  const root=document.documentElement,preference=matchMedia('(prefers-reduced-motion: reduce)');
  const still=()=>preference.matches||root.classList.contains('paused');
  const icon=path=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg>';
@@ -61,7 +61,7 @@
     const label=document.createElement('span');label.textContent=initials(p.name);
     label.setAttribute('aria-hidden','true');b.append(label);
     if(p.photo){
-     const img=new Image();img.alt='';img.src=photoURL(p.photo);img.onerror=()=>img.remove();b.append(img);
+     const img=new Image();img.alt='';img.decoding='async';img.src=photoURL(p.photo);img.onerror=()=>img.remove();b.append(img);
     }
     b.insertAdjacentHTML('beforeend','<i class="crew-sweep" aria-hidden="true"><em></em></i>');
     b.onclick=()=>select(member,true);
@@ -87,8 +87,8 @@
    }
   }
   // Paint one small trailing highlight. Its rotation is also the clock
-  // for advancing the name, including after a hover or visibility change.
-  let reading=false,keyboard=false,disposed=false;
+  // for advancing the name, including after a visibility change.
+  let keyboard=false,disposed=false;
   function sweep(button){
    const ring=button.querySelector('.crew-sweep');
    const head=ring.querySelector('em');
@@ -107,9 +107,15 @@
   }
   function schedule(){
    if(disposed)return;
-   const hold=reading||keyboard||still();
+   const hold=keyboard||still();
    detail.setAttribute('aria-live',hold?'polite':'off');
-   if(hold||!visible||document.hidden||n===1){
+   // Only the first arrival gates rotation. Keep the same clock on return.
+   if(!started&&visible&&root.dataset.stop==='crew'&&!root.classList.contains('opening')&&!document.hidden){
+    started=true;
+    observer.disconnect();
+    motion.observe(root,{attributeFilter:['class']});
+   }
+   if(hold||!started||document.hidden||n===1){
     if(progress&&!progress.paused)progress.pause();
     return;
    }
@@ -121,17 +127,11 @@
    const nextIndex=(index+n)%n,changed=nextIndex!==chosen;
    chosen=nextIndex;
    if(manual)detail.setAttribute('aria-live','polite');
-   introduce(changed);schedule();
+   introduce(changed&&root.dataset.stop==='crew');schedule();
   }
   prev.onclick=()=>select(chosen-1,true);next.onclick=()=>select(chosen+1,true);
   const events=new AbortController();
   function listen(type,fn){roll.addEventListener(type,fn,{signal:events.signal})}
-  listen('pointerenter',e=>{
-   if(e.pointerType==='mouse'){reading=true;schedule()}
-  });
-  listen('pointerleave',e=>{
-   if(e.pointerType==='mouse'){reading=false;schedule()}
-  });
   listen('pointerdown',()=>{keyboard=false;schedule()});
   listen('focusin',e=>{keyboard=e.target.matches(':focus-visible');schedule()});
   listen('focusout',e=>{
@@ -161,10 +161,10 @@
    const e=entries.at(-1);
    visible=e.isIntersecting&&e.intersectionRatio>=.48;schedule();
   },{threshold:[0,.48]});
-  observer.observe(orbit);
+  if(!started)observer.observe(orbit);
   let frozen=still();
-  const motion=new MutationObserver(()=>{if(frozen!==still()){frozen=still();schedule()}});
-  motion.observe(root,{attributeFilter:['class']});
+  const motion=new MutationObserver(()=>{if(!started||frozen!==still()){frozen=still();schedule()}});
+  motion.observe(root,{attributeFilter:started?['class']:['class','data-stop']});
   document.addEventListener('visibilitychange',schedule);schedule();
   window.CrewCircle.stop=()=>{
    observer.disconnect();motion.disconnect();document.removeEventListener('visibilitychange',schedule);

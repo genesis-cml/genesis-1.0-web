@@ -171,13 +171,14 @@ const TrainRide=(()=>{
   // Sample neighbouring rows without disturbing the houses at the waterline.
   if(!fallback){
    const el=terrace.querySelector('canvas.horizon');
-   el.width=1152;el.height=768;
+   el.width=window.SceneMotion.light?768:1152;el.height=el.width*2/3;
    fallback=el.getContext('2d',{alpha:false});
    if(!fallback)return false;
   }
   if(fallback.canvas.hidden)fallback.canvas.hidden=false;
   const g=fallback;
-  g.save();g.scale(.75,.75);
+  const scale=g.canvas.width/1536;
+  g.save();g.scale(scale,scale);
   g.drawImage(lake,0,0);
   // Distant high clouds drift more slowly than the swells below them.
   const wind=22*sin(.26*t);
@@ -186,11 +187,12 @@ const TrainRide=(()=>{
    const offset=wind*Math.min(1,(skyEnd-y)/78);
    g.drawImage(lake,0,y,1536,3,offset,y,1536,3);
   }
-  for(let y=600;y<1024;y+=2){
+  const step=window.SceneMotion.light?4:2;
+  for(let y=600;y<1024;y+=step){
    const z=(y-600)/424,p=91*Math.log(1+z*4);
    const a=sin(p*1.22-1.8*t),b=sin(p*2.31+t*2.75+.5*a);
    const dy=z*(2.54*a+1.32*b),dx=z*(4.7*b+2.4*sin(.77*p-t));
-   g.drawImage(lake,0,Math.min(1022,y+dy),1536,2,dx,y,1536,2);
+   g.drawImage(lake,0,Math.min(1024-step,y+dy),1536,step,dx,y,1536,step);
   }
   g.fillStyle=dark?'#ffc687':'#fff7d8';
   for(let i=0;i<135;i++){
@@ -325,6 +327,11 @@ const TrainRide=(()=>{
   if(!ready(shell))return;
   const c=door.getContext('2d'),dark=night(),metal=steel(dark);
   if(!c||!metal)return;
+  const width=window.SceneMotion.light?920:window.SceneMotion.phone?1254:1672;
+  if(door.width!==width){
+   door.width=width;door.height=Math.round(width*941/1672);
+   c.setTransform(door.width/1672,0,0,door.height/941,0,0);
+  }
   c.clearRect(0,0,1672,941);
   const slide=aperture*455;
   for(const dir of [-1,1]){

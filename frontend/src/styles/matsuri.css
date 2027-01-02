@@ -239,7 +239,6 @@ html[data-theme] #camera #arrival{mask:none}
 #chochin:before{content:'';display:block;width:2px;margin:auto;height:var(--cord);background:linear-gradient(90deg,#220d08,#bd6744)}
 #chochin img{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 3px #2e0a0966) drop-shadow(0 0 13px #ff6d3180);transition:filter .4s}
 #chochin:is(:hover,:focus-visible) img{filter:drop-shadow(0 0 14px #ff8141) brightness(1.18)}
-html[data-stop=prizes] #chochin{visibility:hidden}
 #platform-links{position:fixed;z-index:3;left:clamp(23px,2.75vw,57px);top:52svh;translate:-50% -50%;display:grid;gap:clamp(12px,2svh,24px);justify-items:center}
 #platform-links:before{content:'';position:absolute;z-index:-1;inset:-32px auto;width:1px;background:linear-gradient(transparent,var(--signal) 27%,var(--signal) 75%,transparent);opacity:.45}
 #platform-links :is(a,button){position:relative;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;padding:0;
@@ -386,3 +385,19 @@ html[data-theme] body main #home #rail-clock span+span:before{
  }
  #domains[data-await-ticket] #noren button{pointer-events:none}
 }
+
+/* Both the timeline and the journey guide open this calendar picker. */
+html:has(#calendar-picker[open]){overflow:hidden}
+#calendar-picker:not([open]){display:none}
+#calendar-picker{position:fixed;inset:0;z-index:100;overflow:auto;height:fit-content;width:min(92vw,430px);max-height:90vh;max-height:90svh;margin:auto;padding:0;border:1px solid var(--hair);border-radius:10px;background:var(--base);color:var(--strong)}
+#calendar-picker::backdrop{background:#13090ec4}
+#calendar-picker>div{padding:clamp(18px,5vw,30px);border-top:4px solid #b12a29}
+#calendar-picker .close-calendar{position:absolute;right:6px;top:6px;font-size:28px;width:44px;height:44px}
+#calendar-picker .kicker{color:var(--signal);font-size:12px;margin:0 0 8px}
+#calendar-picker h2{font:400 clamp(28px,7vw,39px)/1.1 Title,serif;margin:0}
+#calendar-picker p{font-size:15px;color:var(--mute);margin:8px 0 18px}
+#calendar-picker :is(a,#calendar-share):not([hidden]){display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;padding:11px 12px;margin-top:8px;border:1px solid var(--hair);border-radius:6px;font:700 15px/1.4 DM,sans-serif;text-align:left}
+#calendar-picker :is(a,#calendar-share):hover{border-color:var(--signal)}
+#calendar-picker a:not([download])::after{content:'↗';color:var(--signal)}
+#calendar-picker small{color:var(--signal);margin-left:6px}
+#calendar-picker #calendar-hint{font-size:14px;line-height:1.45;margin:16px 0 0}

@@ -3,13 +3,13 @@
 .updates-inner{margin:auto;display:flex;align-items:center;width:min(91%,1580px);height:46px;font-size:clamp(14px,1vw,16px);font-weight:400;line-height:1.4}
 #update-switch{font:inherit;font-weight:700;color:inherit;flex-shrink:0;display:flex;align-items:center;gap:9px;height:100%;padding-right:24px}
 #update-switch svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.updates-window{flex:1;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+.updates-window{flex:1;min-width:0;height:100%;display:flex;align-items:center;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
 #updates-track,#updates-track>div{display:flex;align-items:center;width:max-content;white-space:nowrap}
 #updates-track span:after{content:'✦';color:#dfcbff;opacity:.85;margin:0 32px;font-size:.83em}
-#updates-track{animation:genesisRail var(--run,40s) linear infinite}
-.paused #updates-track,.opening #updates-track{animation-play-state:paused}
+/* Keep the timeline seekable when paused or in reduced-motion mode. */
+#updates-track{flex:none;animation:genesisRail var(--run,40s) linear infinite!important}
+.updates-band:is(.paused,.scrubbing) #updates-track,.opening #updates-track,html[data-stop]:not([data-stop=home]) #updates-track{animation-play-state:paused!important}
 .paused #update-switch svg{opacity:.6}
-.paused .updates-window{overflow-x:auto;scrollbar-width:none}
 @keyframes genesisRail{to{transform:translate3d(-50%,0,0)}}
 [data-theme=light] .updates-band{background:#fff9eee0;color:#28262d;border-color:#65514333}
 [data-theme=light] #updates-track span:after{color:#8b5030}

@@ -4,9 +4,25 @@ const $=selector=>document.querySelector(selector);
 const desk=$('#desk'),note=$('#notice');
 const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const E=escapeHtml;
-const fmt=t=>new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(t)+' IST';
+let installOffer;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installOffer=e});
+function installed(){document.documentElement.classList.add('desk-installed');installOffer=null}
+if(navigator.standalone)installed();
+window.addEventListener('appinstalled',installed);
+document.addEventListener('click',async e=>{
+ if(!e.target.closest('[data-install]'))return;
+ const offer=installOffer;installOffer=null;
+ if(offer)try{await offer.prompt();return}catch{}
+ $('#install-help').showModal();
+});
+const receivedAt=t=>new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(t);
+const fmt=t=>receivedAt(t)+' IST';
 const opts=(arr,sel)=>arr.map(([v,n])=>'<option value="'+E(v)+'" '+(sel===v?'selected':'')+'>'+E(n)+'</option>').join('');
 const icons={
+ trash:'<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',
+ image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-4 3 2 4-5 5 6"/>',
+ redo:'<path d="M9 4 3 10l6 6M3 10h11q7 0 7 10"/>',
+
  updates:'<path d="M4 9h5l11-5v16L9 15H4zM9 9v6m-4 0 2 6h3l-2-6"/>',
  exit:'<path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m5-13 5 5-5 5m5-5H9"/>',
  requests:'<path d="M3 5h18v14H3zM3 6l9 7 9-7"/>',
@@ -98,10 +114,9 @@ function menuState(open){
 }
 
 const roles={technical:'Technical',registration:'Registration',partners:'Partners'};
-const screens={overview:'Overview',registrations:'Registration requests',partners:'Partner enquiries',access:'Member access'};
+const screens={activity:'Activity log',overview:'Overview',registrations:'Registration requests',partners:'Partner enquiries',access:'Member access'};
 const domains=['Software Development','AI & ML','Cybersecurity'];
 const wideScreen=matchMedia('(min-width:961px)');
-const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let data,beat,offset=0,toast,revision=0,currentTab='overview',queryTimer;
 let filters={};
 
@@ -138,7 +153,7 @@ function clearDesk(){
  $('#editor')?.close();desk.replaceChildren();
  data=null;filters={};currentTab='overview';
  document.body.className='manage opening';
- document.title='Organiser desk · GENESIS 1.0';
+ document.title='Organiser Desk · GENESIS 1.0';
 }
 function entry(error){
  clearDesk();
@@ -167,7 +182,7 @@ async function busy(button,task){
 function setTitle(){
  const short={registrations:'Registrations',partners:'Partners',access:'Access'};
  $('#section-name').textContent=(!wideScreen.matches&&short[currentTab])||screens[currentTab];
- document.title=screens[currentTab]+' · GENESIS organiser desk';
+ document.title=screens[currentTab]+' · GENESIS Organiser Desk';
 }
 wideScreen.addEventListener('change',()=>{if($('#station')){menuState(false);setTitle()}});
 const widthKey='genesis.organiser.sidebar';
@@ -228,7 +243,7 @@ function shell(d){
   ${d.summary.partners?tabs('partners','partners','Partner enquiries',d.summary.partners.total):''}
   ${technical?`${later('teams','Teams & IDs')}<div class="side-heading">Operations</div>
     ${later('round','Rounds & PPTs')}${later('log','Attendance & meals')}
-    <div class="side-heading">Management</div>${later('people','Crew profiles')}${tabs('access','access','Member access')}`:''}`;
+    <div class="side-heading">Management</div>${tabs('access','access','Member access')}${d.isOwner?tabs('activity','log','Activity log'):''}`:''}`;
  document.body.className='manage station';
   desk.innerHTML=`<div id="station">
   <div class="veil"></div>
@@ -257,6 +272,7 @@ function shell(d){
     <span id="updated">Updated ${nowIST(d.serverTime)}</span>
     <button class="icon-btn" aria-label="Refresh data" title="Refresh data" id="refresh">${ico('refresh')}</button>
     <button class="icon-btn" data-mode></button>
+    <button type="button" class="install-pill" data-install>${ico('download')}Get the app</button>
 
     ${technical?'<button class="button" disabled title="Unavailable in v1">'+glyph('scan')+'Scan ID</button>':''}
    </div></div>
@@ -280,8 +296,32 @@ function shell(d){
  };
  $('#refresh').onclick=e=>busy(e.currentTarget,()=>refresh());
 }
+async function activityScreen(){
+ if(!data.isOwner)return;
+ const stamp=revision,work=$('#work');
+ work.innerHTML=toolbar('Activity log','Owner only · Latest 30 organiser actions')+'<section id="activity-feed" class="panel list-panel" aria-label="Recent activity">'+loadHint+'</section>';
+ const root=$('#activity-feed');
+ const labels={
+  'open registration':'Opened registration','close registration':'Closed registration',
+  'publish update':'Published or edited an update','hide update':'Saved a hidden update','delete update':'Deleted an update',
+  rename:'Changed display name',revoke:'Revoked staff access',confirm:'Confirmed registration',
+  rejectReceipt:'Requested new payment proof',removeRegistration:'Removed registration',restoreRegistration:'Restored registration',
+  deleteRemoved:'Deleted archived record',viewTeamCode:'Viewed or copied team code',deskEmail:'Sent an email',
+  downloadProof:'Downloaded payment proof',export:'Exported records',retry:'Retried confirmation email'
+ };
+ try{
+  const {items}=await request({op:'activity',section:'access'});
+  if(stamp!==revision||!root.isConnected)return;
+  root.innerHTML=items.map(row=>{
+   const action=labels[row.action]||row.action.replace(/^grant /,'Granted access · ').replace(/^edit /,'Changed access · ');
+   const subject=/^[a-f0-9]{32}$/.test(row.subject)?'Record unavailable':row.subject;
+   const icon=/delete|remove|revoke/i.test(row.action)?'trash':'log';
+   return `<article class="activity-item">${ico(icon)}<div><h3>${E(action)}</h3><p>${E(subject)}</p><small>${E(row.actor)}</small></div><time>${E(fmt(row.created))}</time></article>`;
+  }).join('')||empty('No organiser activity yet','New actions will appear here.');
+ }catch(err){if(stamp===revision)listError(err,root)}
+}
 function show(view,options={},reset=true){
- if(!data||!(view==='overview'||data.sections.includes(view)))return;
+ if(!data||!(view==='overview'||(view==='activity'&&data.isOwner)||data.sections.includes(view)))return;
  clearInterval(beat);clearTimeout(queryTimer);revision++;
  if(reset){status();filters={q:'',page:1,...options}}
  currentTab=view;
@@ -289,6 +329,7 @@ function show(view,options={},reset=true){
  desk.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
  const work=$('#work');
  if(view==='overview')summaryScreen();
+ else if(view==='activity')activityScreen();
  else if(view==='access')staffScreen();
  else directory(view);
  if(reset){scrollTo(0,0);work.focus({preventScroll:true})}
@@ -303,14 +344,16 @@ async function refresh(message='Event data refreshed.'){
  shell(data);show(view,{},changed);
  status(message);
 }
-async function openDesk(){
+async function openDesk(launch=false){
  clearDesk();
- const start=performance.now(),stamp=revision;
+ const stamp=revision;
+ // Run the first logo cycle alongside authentication. Retries stay immediate.
+ const intro=launch===true&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+  ? new Promise(resolve=>setTimeout(resolve,Math.max(0,1700-($(".ignite").getAnimations?.()[0]?.currentTime || 0))))
+  : null;
  let fresh,error;
  try{fresh=await request({op:'overview'})}catch(err){error=err}
- // The original desk runs the departure sequence for at least 800 ms.
- const delay=800-(performance.now()-start);
- if(!reduced.matches&&delay>0)await new Promise(resolve=>setTimeout(resolve,delay));
+ if(intro)await intro;
  if(stamp!==revision)return;
  if(error){entry(error);return}
  data=fresh;offset=data.serverTime-Date.now();
@@ -324,16 +367,26 @@ function clockFace(){
 }
 
 
+function deleteUpdate(item){
+   pop('Delete event update?',`<p class="body-preview">${E(item.message)}</p><p>This removes the update from the website and organiser desk.</p>
+    <button type="submit" class="danger">${ico('trash')}Delete update</button>`,async()=>{
+     await request({op:'deleteUpdate',section:'access',id:item.id,updated:item.updated});
+     return 'Event update deleted.';
+    });
+}
+
 function editUpdate(update={}){
  const form=pop(update.id?'Edit event update':'Add event update',`
   <label>Banner message<textarea name="message" maxlength="180" required rows="3" placeholder="Write a short event announcement">${E(update.message)}</textarea></label>
   <label class="verify-entry"><input type="checkbox" name="publish" ${update.active===0?'':'checked'}>Show on the event website</label>
-  <button type="submit">Publish update</button>`,async f=>{
+  <button type="submit">Publish update</button>
+  ${update.id?`<button type="button" class="link destructive" id="delete-bulletin">${ico('trash')}Delete update</button>`:''}`,async f=>{
    const publish=f.elements.publish.checked;
    await request({section:'access',op:'saveUpdate',id:update.id,updated:update.updated,message:f.elements.message.value.trim(),publish});
    return publish?'Update published on the event website.':'Update saved and hidden from the website.';
   });
  const label=()=>form.querySelector('[type=submit]').textContent=form.elements.publish.checked?'Publish update':'Save hidden update';
+ if(update.id)form.querySelector('#delete-bulletin').onclick=()=>deleteUpdate(update);
  form.elements.publish.onchange=label;
  label();
 }
@@ -350,6 +403,11 @@ function summaryScreen(){
  const figures=stats.map(([label,icon,n,state],i)=>`<button data-jump="${state==='partners'?'partners':'registrations'}" data-state="${state}">
    <span>${ico(icon)}${r&&i===0?'<span class="team-label">Confirmed teams</span>':label}</span>
    <strong>${n}${r&&i===0?'<small> / '+r.cap+'</small>':''}</strong>${ico('out')}</button>`).join('');
+ const control=r?`<section class="panel list-panel">
+   <div class="table-title"><div><h2>Team registration <span class="availability ${r.open?'is-open':''}">${r.open?'Open':'Closed'}</span></h2>
+    <small>${E(location.host)}</small></div>
+    ${data.sections.includes('access')?`<button class="secondary" id="registration-toggle">${r.open?'Close':'Open'} registration</button>`:''}
+   </div></section>`:'';
  const queue=r?`<div class="summary-panels">
    <section class="panel queue">
     <h2>${ico('requests')}Registration requests</h2>
@@ -383,10 +441,11 @@ function summaryScreen(){
    ${updates.map((item,i)=>`<div class="bulletin">
     <div class="wording">${E(item.message)}${item.updated?'<small>'+E(fmt(item.updated))+'</small>':''}</div>
     <span class="visibility">${item.active?'Published':'Hidden'}</span>
-    <div class="buttons"><button class="link" data-update="${i}">Edit ${ico('next')}</button></div>
+    <div class="buttons"><button class="link" data-update="${i}">Edit</button><button class="link destructive" title="Delete update" aria-label="Delete update" data-delete-update="${i}">${ico('trash')}Delete</button></div>
    </div>`).join('')}
   </section>`:'';
  $('#work').innerHTML=`
+    ${data.summary.storageWarning?'<p class="panel" role="status">'+E(data.summary.storageWarning)+'</p>':''}
     <section class="event-strip">
    ${railway()}
    <div class="event-copy"><div class="title-line"><h1>GENESIS 1.0</h1></div>
@@ -396,8 +455,19 @@ function summaryScreen(){
   </section>
 
   <section class="figures panel${r?'':' single'}" aria-label="Event totals">${figures}</section>
-  ${queue}${recent}${banner}${interests}`;
+  ${control}${queue}${recent}${banner}${interests}`;
+ const toggle=$('#registration-toggle');
+ if(toggle)toggle.onclick=()=>{
+  const action=r.open?'Close':'Open';
+  pop(action+' registration?',`<p>Site: <strong>${E(location.host)}</strong></p>
+   <p>${r.open?'New teams will be blocked. Existing teams can still sign in and finish payment.':'New teams can register until all places are filled or you close registration.'}</p>
+   <button type="submit">${action} registration</button>`,async()=>{
+    await request({section:'access',op:'setRegistrationOpen',open:!r.open,revision:r.revision});
+    return r.open?'Registration closed.':'Registration opened.';
+   });
+ };
  if(updates){
+  for(const btn of desk.querySelectorAll('[data-delete-update]'))btn.onclick=()=>deleteUpdate(updates[btn.dataset.deleteUpdate]);
   $('#add-update').onclick=()=>editUpdate();
   for(const btn of desk.querySelectorAll('[data-update]'))btn.onclick=()=>editUpdate(updates[btn.dataset.update]);
  }
@@ -411,6 +481,10 @@ function summaryScreen(){
 }
 
 
+function badge(x){
+ const state=x.correction?'correction':x.stage;
+ return `<span class="stage-badge state-${state}">${x.correction?'Reupload requested':E(stages[x.stage])}</span>`;
+}
 const stages={submitted:'For review',payment:'Awaiting proof',confirmed:'Confirmed'};
 const loadHint='<div class="empty loading-requests" role="status">Loading records…</div>';
 function listError(err,root){
@@ -419,17 +493,100 @@ function listError(err,root){
  root.innerHTML=empty('Unable to load records',err.message,'<button class="link">Try again</button>');
  root.querySelector('button').onclick=()=>show(currentTab,{},false);
 }
+function proofFilename(team,ext,used=new Set()){
+ // Keep codes, payment numbers and internal keys out of downloaded filenames.
+ const cleaned=String(team||'').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} _-]+/gu,' ').trim().replace(/\s+/g,'-');
+ const stem='GENESIS-'+(Array.from(cleaned).slice(0,48).join('')||'team')+'-payment-proof';
+ let filename=stem+'.'+ext;
+ for(let n=2;used.has(filename.toLowerCase());n++)filename=stem+' ('+n+').'+ext;
+ used.add(filename.toLowerCase());
+ return filename;
+}
+async function downloadScreenshots(button){
+ const label=button.innerHTML;
+ let saved=0;
+ try{
+  const parent=await window.showDirectoryPicker({mode:'readwrite'});
+  const {items,totals}=await request({op:'list',section:'registrations',directory:true});
+  const receipts=items.filter(x=>x.hasReceipt);
+  if(items.length!==totals.registrations||receipts.length!==totals.submitted+totals.confirmed)
+   throw Error('The registration list changed or a screenshot is missing. Refresh and retry.');
+  if(!receipts.length)return status('No screenshots to download.');
+  const folder=await parent.getDirectoryHandle('GENESIS-'+crypto.randomUUID(),{create:true});
+  const filenames=new Set();
+  for(const row of receipts){
+   if(!button.isConnected)throw Error('Download interrupted.');
+   button.textContent='Saving '+(saved+1)+' of '+receipts.length;
+   const blob=await request({op:'receipt',section:'registrations',id:row.id});
+   const ext=new Uint8Array(await blob.slice(0,1).arrayBuffer())[0]===137?'png':'jpg';
+   const file=await folder.getFileHandle(proofFilename(row.name,ext,filenames),{create:true});
+   const writer=await file.createWritable();
+   try{await writer.write(blob);await writer.close()}
+   catch(error){await writer.abort().catch(()=>{});throw error}
+   saved++;
+  }
+  status('Saved '+saved+' screenshots. Verify the images before deleting any records.');
+ }catch(error){
+  if(error.name!=='AbortError'||saved)throw Error('Saved '+saved+' screenshots. '+error.message);
+ }finally{button.innerHTML=label}
+}
+async function removedRegistrations(button,before){
+ await busy(button,async()=>{
+  const {items,next}=await request({op:'removed',section:'registrations',before});
+  if(!button.isConnected)return;
+  const records=items.map((x,i)=>`<section class="member-info archive-card">
+   <h3>${E(x.team)}</h3>
+   <p>Lead · ${E(x.lead)}</p><p>${E(x.email)} · ${E(x.phone)}</p>
+   <p>Stage at removal · ${E(stages[x.stage])}</p>
+   <small>Removed by ${E(x.removedBy)} · ${E(fmt(x.removedAt))}</small>
+   <div class="archive-actions">
+    ${x.restorable?`<button type="button" class="secondary" data-restore="${i}" aria-label="Restore ${E(x.team)}">Restore</button>`:'<small>Older record · Team details unavailable for restore</small>'}
+    <button type="button" class="link destructive" data-delete-removed="${i}" aria-label="Delete record for ${E(x.team)}">Delete</button></div>
+  </section>`).join('');
+  const form=pop('Removed registrations',(records||'<p>No registrations have been removed.</p>')+
+   (next?'<button type="button" class="secondary" id="older-records">Older records</button>':''));
+  if(next)form.querySelector('#older-records').onclick=e=>removedRegistrations(e.currentTarget,next);
+  for(const restore of form.querySelectorAll('[data-restore]')){
+   restore.onclick=()=>{
+    const item=items[restore.dataset.restore];
+    const outcome=item.stage==='confirmed'?'The team will be confirmed again with its original code. No emails will be resent.':
+     item.stage==='submitted'?'The lead must upload a new proof before review.':'The lead can continue from the payment step.';
+    pop('Restore registration?',`<p>Restore <strong>${E(item.team)}</strong> for ${E(item.email)}? This uses one team place.</p>
+     <p>${outcome} Removed screenshots cannot be recovered.</p>
+     <div class="removal-actions"><button type="button" class="secondary" id="cancel-restore">Cancel</button>
+     <button type="submit">Restore registration</button></div>`,async()=>{
+      const result=await request({op:'restoreRegistration',section:'registrations',id:item.id,confirmed:true});
+      return 'Registration restored · '+stages[result.stage];
+     });
+    $('#cancel-restore').onclick=e=>removedRegistrations(e.currentTarget,before);
+    $('#cancel-restore').focus({preventScroll:true});
+   };
+  }
+  for(const button of form.querySelectorAll('[data-delete-removed]')){
+   button.onclick=()=>{
+    const item=items[button.dataset.deleteRemoved];
+    pop('Delete removed registration?',`<p>Permanently delete the record for <strong>${E(item.team)}</strong> removed on ${E(fmt(item.removedAt))}? This permanently disables restoration. Any new registration will stay active.</p>
+     <button type="submit" class="danger">Delete record</button>
+     <button type="button" class="secondary" id="cancel-delete">Cancel</button>`,async()=>{
+      await request({op:'deleteRemoved',section:'registrations',id:item.id,confirmed:true});
+      return 'Removed registration record deleted.';
+     },()=>removedRegistrations($('#removed'),before));
+    $('#cancel-delete').onclick=e=>removedRegistrations(e.currentTarget,before);
+   };
+  }
+ });
+}
 function directory(section){
  const partner=section==='partners',r=data.summary.registrations,b=data.summary.partners;
  const noun=partner?'enquiry':'registration';
  const title=partner?'Partner enquiries':'Registrations';
  const caption=partner?'View contact details and proposed contributions. Newest enquiries appear first.':
   plural(r.submitted,'request')+' awaiting review · '+plural(r.available,'spot')+' left';
- const columns=partner?['Organisation','Interest','Contact email','Received','']:['Team','Domain','Lead email','Status',''];
- const placeholder=partner?'Search enquiries':'Team, email or member';
+ const columns=partner?['Organisation','Interest','Contact email','Received','']:['Team','Domain','Lead email','Status','Team code',''];
+ const placeholder=partner?'Search enquiries':'Team, code, email or member';
  const choices=partner?[['','All interests'],...b.interests.map(row=>[row.interest,row.interest])]:[['','All statuses'],...Object.entries(stages)];
  const style=partner?'partners':'requests';
- $('#work').innerHTML=toolbar(title,caption,`<button id="export" title="Download all ${title.toLowerCase()}">${ico('download')}Export to Excel</button>`)+
+ $('#work').innerHTML=toolbar(title,caption,`${partner?'':'<button class="secondary" id="removed">'+ico('trash')+'Removed registrations</button>'}${!partner&&window.showDirectoryPicker?'<button class="secondary" id="screenshots">'+ico('image')+'Save screenshots</button>':''}<button id="export" title="Download all ${title.toLowerCase()}">${ico('download')}Export to Excel</button>`)+
  `<section id="directory" class="panel list-panel">
    <div class="filters">
     <label>${ico('search')}<input id="filter" type="search" maxlength="160" placeholder="${placeholder}" aria-label="${placeholder}" value="${E(filters.q)}"></label>
@@ -443,16 +600,19 @@ function directory(section){
   </section>`;
  const root=$('#matches'),stamp=revision;
  let serial=0,teams;
+ if(!partner)$('#removed').onclick=e=>removedRegistrations(e.currentTarget);
+ const save=$('#screenshots');
+ if(save)save.onclick=()=>busy(save,()=>downloadScreenshots(save));
  $('#export').onclick=e=>busy(e.currentTarget,async()=>{
   const blob=await request({op:'export',section});
   if(stamp===revision)download(blob,'GENESIS-'+section+'-'+new Date().toISOString().slice(0,10)+'.xlsx');
  });
  const rowFor=x=>partner?
   `<div><h3>${E(x.org)}</h3><small>${E(x.name)}</small></div>
-   <span class="domain">${E(x.interest)}</span><span>${E(x.email)}</span><small>${E(fmt(x.created))}</small>`:
+   <span class="domain">${E(x.interest)}</span><span>${E(x.email)}</span><small class="received-time">${E(receivedAt(x.created))}</small>`:
   `<div><h3>${E(x.name)}</h3><small>${E(x.people[0]?.college)}</small></div>
    <span class="domain">${E(x.domain)}</span><span>${E(x.people[0]?.email)}</span>
-   <small class="${x.stage==='confirmed'?'ok':''}">${E(stages[x.stage])}</small>`;
+   ${badge(x)}${codeCell(x)}`;
  function render(rows,count,limit){
   const pages=Math.max(1,Math.ceil(count/limit));
   if(filters.page>pages){filters.page=pages;results();return}
@@ -462,6 +622,8 @@ function directory(section){
    ($('#reset-filters').hidden?empty(partner?'No partner enquiries yet':'No registrations yet','New submissions will appear here.'):
     empty('No matches','Try another search or clear the filters.'));
   root.onclick=e=>{
+   const action=e.target.closest('[data-code]');
+   if(action)return useCode(action,rows[Number(action.closest('article').querySelector('[data-review]').dataset.review)]);
    const btn=e.target.closest('[data-review]');
    if(!btn)return;
    const inspect=partner?inspectPartner:inspectRequest;
@@ -486,8 +648,12 @@ function directory(section){
    }else{
     if(!teams)return;
     const q=filters.q.trim().toLowerCase();
+    const raw=q.replace(/^gen-/,'');
+    const full=/^(sd|cs|aiml)-[0-9]{2,}$/.test(q)?q.toUpperCase():/^[0-9a-f]{16}$/.test(raw)?'GEN-'+raw.toUpperCase():null;
+    const digest=full?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(full))),n=>n.toString(16).padStart(2,'0')).join(''):null;
+    if(stamp!==revision||id!==serial)return;
     const matching=teams.filter(x=>(!filters.state||x.stage===filters.state)&&(!filters.domain||x.domain===filters.domain)&&
-     (!q||[x.name,x.domain,...x.people.flatMap(p=>[p.name,p.college,p.email,p.phone])].join(' ').toLowerCase().includes(q)));
+     (!q||(digest&&x.codeHash===digest)||(x.codeTail&&raw===x.codeTail.toLowerCase())||[x.name,x.domain,...x.people.flatMap(p=>[p.name,p.college,p.email,p.phone])].join(' ').toLowerCase().includes(q)));
     const from=(filters.page-1)*12;
     render(matching.slice(from,from+12),matching.length,12);
    }
@@ -519,7 +685,7 @@ function directory(section){
  }).catch(err=>listError(err,root));
 }
 
-function pop(heading,body,save){
+function pop(heading,body,save,afterSave){
  const modal=$('#editor');
  modal.innerHTML=`<div class="spread"><h2 id="editor-heading">${E(heading)}</h2><button class="icon-btn" aria-label="Close" id="close-editor">${ico('close')}</button></div>
   <form>${body}<p class="error" role="alert"></p></form>`;
@@ -534,7 +700,9 @@ function pop(heading,body,save){
   form.dataset.saving='1';controls.forEach(b=>b.disabled=true);
   form.querySelector('.error').textContent='';
   try{
+   const actor=data.actor;
    const message=await save(form);
+   if(message===false)return;
    if(!modal.isConnected)return;
    modal.close();
    try{await refresh(message)}
@@ -542,51 +710,164 @@ function pop(heading,body,save){
     if([401,403].includes(error.status))entry(error);
     else{status(message+' Refresh to see the latest data.');show(currentTab,{},false)}
    }
+   if(data?.actor===actor&&currentTab==='registrations'&&!$('#editor').open)afterSave?.(message);
   }catch(error){if(modal.isConnected)report(error)}
   finally{delete form.dataset.saving;controls.forEach(b=>b.disabled=false)}
  };
  modal.showModal();modal.scrollTop=0;
  return form;
 }
+function composer(to,message=''){
+ return `<div class="reply-panel"><label>Reply to ${E(to)}<textarea name="message" maxlength="3000" rows="5" required placeholder="Write your response…">${E(message)}</textarea></label>
+  <small>${data.live?'From genesis.cml@gat.ac.in':'Email preview · No email will be sent.'}</small>
+  <button type="submit">${ico('requests')}${data.live?'Send email':'Preview email'}</button></div>`;
+}
+function sendReply(target,to){
+ return async f=>{
+  const message=f.elements.message.value.trim();
+  if(!message)throw Error('Enter your response.');
+  if(!data.live){
+   const panel=f.querySelector('.reply-panel');
+   let preview=panel.querySelector('output');
+   if(!preview){preview=document.createElement('output');preview.className='body-preview';panel.append(preview)}
+   preview.textContent='To '+to+'\n\n'+message+(target.section==='registrations'?'\n\nSign in with your team lead account and resubmit payment proof at '+location.origin+'/register':'');
+   preview.scrollIntoView({block:'nearest'});
+   return false;
+  }
+  const result=await request({...target,op:'reply',message});
+  if(result.delivery!=='accepted')throw Error('Email delivery unconfirmed. Check mail settings and retry.');
+  return 'Email accepted for delivery.';
+ };
+}
 function inspectPartner(x){
- const mail='mailto:'+encodeURIComponent(x.email).replace('%40','@');
  pop('Partner enquiry',`<div><h2>${E(x.org)}</h2><p>${E(x.interest)}</p><small>${E(fmt(x.created))}</small></div>
-   <section class="member-info"><strong>${E(x.name)}</strong><p><a href="${E(mail)}">${E(x.email)}</a></p>
+   <section class="member-info"><strong>${E(x.name)}</strong>
    ${x.phone?`<p><a href="tel:${E(x.phone.replace(/[^\d+]/g,''))}">${E(x.phone)}</a></p>`:''}</section>
    ${x.offer?`<div><h3>Proposed contribution</h3><p>${E(x.offer)}</p></div>`:''}
    <div><h3>Message</h3><p class="body-preview">${E(x.message)}</p></div>
-   <a class="button" href="${E(mail)}">${ico('requests')}Reply by email</a>`);
+   ${composer(x.email)}`,sendReply({section:'partners',id:x.id},x.email));
+}
+function maskedCode(x){return x.codePrefix?x.codePrefix+'-••':'•••• '+x.codeTail}
+function codeCell(x){
+ if(!x.codeTail&&!x.codePrefix)return '<span class="code-empty">—</span>';
+ return `<div class="team-code"><code>${E(maskedCode(x))}</code><div><button type="button" class="link" data-code="show">Reveal</button><button type="button" class="link" data-code="copy">Copy</button></div><small role="status"></small></div>`;
+}
+async function useCode(btn,x){
+ const box=btn.closest('.team-code'),value=box.querySelector('code'),msg=box.querySelector('small');
+ const reveal=box.querySelector('[data-code=show]');
+ const mask=()=>{clearTimeout(box.timer);value.textContent=maskedCode(x);reveal.textContent='Reveal';msg.textContent=''};
+ if(btn===reveal&&reveal.textContent==='Hide'){mask();return}
+ const buttons=box.querySelectorAll('button');
+ buttons.forEach(b=>b.disabled=true);
+ try{
+  const result=await request({op:'teamCode',section:'registrations',id:x.id});
+  if(!box.isConnected)return;
+  if(!result.code)throw Error('Code unavailable.');
+  msg.textContent='';
+  if(btn!==reveal){
+   try{await navigator.clipboard.writeText(result.code);msg.textContent='Copied';return}
+   catch{msg.textContent='Select the code to copy.'}
+  }
+  value.textContent=result.code;reveal.textContent='Hide';
+ }catch(err){mask();report(err)}
+ finally{
+  buttons.forEach(b=>b.disabled=false);
+  clearTimeout(box.timer);box.timer=setTimeout(mask,20000);
+ }
+}
+async function reloadRegistration(x,button){
+ const stamp=revision;
+ const result=await request({op:'list',section:'registrations',directory:true});
+ if(stamp!==revision||!button.isConnected)return;
+ const latest=result.items.find(item=>item.id===x.id);
+ if(!latest){$('#editor').close();await refresh('Registration no longer available.');return}
+ inspectRequest(latest);
 }
 function inspectRequest(x){
+ const target={section:'registrations',id:x.id,revision:x.revision};
  const approve=x.stage==='submitted'&&x.hasReceipt;
  const retry=x.stage==='confirmed'&&data.live&&x.people.some(p=>['failed','preview'].includes(p.delivery));
  const delivery={preview:'Preview only · not sent',pending:'Queued',sending:'Sending',accepted:'Accepted by provider',failed:'Delivery failed'};
  const explanation=data.live?'Each member will be emailed a team code and dashboard link.':'Email preview is on. Confirmation won’t send any emails.';
  const form=pop('Registration details',`<div><h2>${E(x.name)}</h2><p>${E(x.domain)} · ${E(fmt(x.created))}</p></div>
-  <div class="proof-box"><h3>${E(stages[x.stage])}</h3>
+  <div class="proof-box">${badge(x)}
+   ${x.reference?`<p>UTR/RRN Number · <strong>${E(x.reference)}</strong></p>`:''}
    <p>₹1,000 per team · Demo bank transfer</p>
    ${x.submitted?`<small>Submitted ${E(fmt(x.submitted))}</small>`:''}
    ${x.confirmed?`<small>Confirmed ${E(fmt(x.confirmed))}</small>`:''}
-   ${x.hasReceipt?`<button type="button" id="proof" class="link">${ico('download')}Download screenshot</button>`:'<p>Waiting for the team lead to upload a screenshot.</p>'}
+   ${x.codeTail||x.codePrefix?'<h3>Team code</h3>'+codeCell(x):''}
+   ${x.correction?`<div class="correction-note"><strong>Requested correction</strong><p>${E(x.correction)}</p></div><button type="button" class="secondary" id="email-lead">${ico('requests')}Email team lead</button>`:''}
+   ${x.hasReceipt?`<button type="button" id="proof" class="link">${ico('download')}Download screenshot</button>`:x.stage==='confirmed'?'<p>The payment screenshot is no longer stored.</p>':'<p>Waiting for the team lead to upload a screenshot.</p>'}
   </div>
-  ${x.people.map((p,i)=>`<section class="member-info">
+  <div class="roster-cards"><h3>Participants · ${x.people.length}</h3>${x.people.map((p,i)=>`<section class="member-info">
    <strong>${E(p.name)}${i===0?' · Lead':''}</strong><p>${E(p.college)}</p>
-   <p>${E(p.email)} · ${E(p.phone)}</p>
+   <p>${E(p.email)}</p><p>${E(p.phone)}</p>
    ${p.delivery?`<small>Email · ${E(delivery[p.delivery]||p.delivery)}${p.error?' · '+E(p.error):''}</small>`:''}
   </section>`).join('')}
+  </div>
   ${approve?`<p>${explanation}</p>
    <label class="verify-entry"><input type="checkbox" required>I have reviewed the team details and demo screenshot.</label>
-   <button type="submit">${glyph('check')}Confirm registration</button>`:''}
+   <button type="submit">${glyph('check')}Confirm registration</button>
+   <button type="button" class="secondary" id="reject-proof">${ico('redo')}Request reupload</button>`:''}
+  ${['payment','submitted','confirmed'].includes(x.stage)?'<button type="button" class="link destructive" id="remove-request">'+ico('trash')+'Remove registration</button>':''}
   ${retry?'<button type="submit">Send outstanding emails</button>':''}`,async()=>{
    if(!approve&&!retry)throw Error('There is no action available.');
-   await request({op:approve?'confirm':'retry',section:'registrations',id:x.id});
+   await request({op:approve?'confirm':'retry',...target});
    return approve?'Registration confirmed.':'Email queue updated.';
   });
+ form.querySelectorAll('[data-code]').forEach(btn=>btn.onclick=()=>useCode(btn,x));
+ const emailButton=form.querySelector('#email-lead');
+ const lead=x.people[0].email;
+ if(emailButton)emailButton.onclick=()=>pop('Email team lead',composer(lead,x.correction)+'<small>The registration link is included automatically.</small>',sendReply(target,lead));
+ const reject=form.querySelector('#reject-proof');
+ if(reject)reject.onclick=()=>{
+  pop('Request a new payment proof',`<p><strong>${E(x.name)}</strong> keeps its place. The old screenshot and UTR/RRN will be removed. The lead can sign in and resubmit even after registration closes.</p>
+   <label>Message to ${E(lead)}<textarea name="reason" rows="5" required maxlength="300" placeholder="Explain what to correct in the UTR/RRN or screenshot."></textarea></label>
+   <small>This message appears on the Payment step. ${data.live?'We’ll email it with a link to continue registration.':'Email preview is on. No email will be sent.'}</small>
+   <button type="submit">${ico('redo')}${data.live?'Return to Payment and email lead':'Return to Payment'}</button>`,async f=>{
+    const reason=f.elements.reason.value.trim();
+    if(!reason)throw Error('Enter the correction needed.');
+    let result;
+    try{result=await request({...target,op:'rejectReceipt',reason,notify:true})}
+    catch(error){
+     if(error.status===409&&f.isConnected&&!f.querySelector('[data-reload]')){
+      const reload=document.createElement('button');
+      reload.type='button';reload.className='secondary';reload.dataset.reload='';
+      reload.textContent='Reload team details';
+      reload.onclick=()=>busy(reload,()=>reloadRegistration(x,reload));
+      f.querySelector('[type=submit]').hidden=true;
+      f.append(reload);
+     }
+     throw error;
+    }
+    return 'Returned to Payment. '+(result.delivery==='accepted'?'Email accepted for delivery.':result.delivery==='preview'?'Preview mode. No email sent.':'Email unconfirmed. Reopen this team and use Email team lead to retry.')+(result.cleanupPending?' Screenshot cleanup pending.':'');
+   });
+ };
+ const remove=form.querySelector('#remove-request');
+ if(remove)remove.onclick=()=>{
+  const approved=x.stage==='confirmed';
+  const reviewForm=pop(approved?'Remove confirmed registration?':'Remove registration?',`<p>This will remove <strong>${E(x.name)}</strong>${x.hasReceipt?' and their screenshot':''} and free one place. You can restore the team from Removed registrations while the encrypted record is available and a place is free. Deleted screenshots cannot be restored.</p>
+   ${approved?'<p class="removal-warning">The team code will be inactive until the registration is restored. Queued confirmation emails will be cancelled. Emails already sent cannot be recalled.</p>':''}
+   <label class="verify-entry"><input id="confirm-removal" type="checkbox" required>Yes, remove this ${approved?'confirmed ':''}registration.</label>
+   <div class="removal-actions">
+    <button type="button" class="secondary" id="keep-team">Cancel</button>
+    <button class="danger" type="submit" id="final-remove" disabled>Remove registration</button>
+   </div>`,async()=>{
+    const result=await request({...target,op:'removeRegistration',confirmed:true,removeConfirmed:approved});
+    return 'Registration removed. One place released.'+(result.cleanupPending?' Screenshot cleanup pending.':'');
+   });
+  const check=reviewForm.querySelector('#confirm-removal');
+  const submit=reviewForm.querySelector('#final-remove');
+  const cancel=reviewForm.querySelector('#keep-team');
+  check.onchange=()=>{submit.disabled=!check.checked};
+  cancel.onclick=()=>inspectRequest(x);
+  cancel.focus({preventScroll:true});
+ };
  const proof=form.querySelector('#proof');
  if(proof)proof.onclick=()=>busy(proof,async()=>{
   const blob=await request({op:'receipt',section:'registrations',id:x.id});
   const png=new Uint8Array(await blob.slice(0,1).arrayBuffer())[0]===137;
-  if(proof.isConnected)download(blob,'GENESIS-'+x.id.slice(0,10).toUpperCase()+(png?'.png':'.jpg'));
+  if(proof.isConnected)download(blob,proofFilename(x.name,png?'png':'jpg'));
  });
 }
 
@@ -622,7 +903,7 @@ async function staffScreen(){
  $('#work').innerHTML=toolbar('Member access','Members with technical access can add accounts and change permissions.',
   '<button id="add-staff" disabled>'+ico('plus')+'Add member</button>')+'<div class="panel list-panel" id="staff-list">'+loadHint+'</div>'+
   `<div class="grid permissions">
-    <section class="panel stack"><h2>${ico('requests')}Registration only</h2><p>Review team details and screenshots, confirm registrations and export registration data.</p></section>
+    <section class="panel stack"><h2>${ico('requests')}Registration only</h2><p>Review screenshots, confirm teams, remove or restore registrations and export registration data.</p></section>
     <section class="panel stack"><h2>${ico('partners')}Partners only</h2><p>View partnership enquiries, contact partners and export enquiry data.</p></section>
     <section class="panel stack"><h2>${ico('access')}Technical</h2><p>Publish event updates, manage member access and work with both directories.</p></section></div>`;
  const root=$('#staff-list');
@@ -654,14 +935,15 @@ document.addEventListener('visibilitychange',async()=>{
  if(document.hidden||!data)return;
  const stamp=revision;
  try{
-  const latest=await request({op:'overview'});
+  const needsOverview=currentTab==='overview'&&!$('#editor')?.open&&!$('#station').classList.contains('expanded');
+  const latest=await request({op:needsOverview?'overview':'session'});
   if(stamp!==revision)return;
   if(latest.actor!==data.actor||latest.role!==data.role){openDesk();return}
-  if(currentTab==='overview'&&!$('#editor')?.open&&!$('#station').classList.contains('expanded')){
+  if(needsOverview&&currentTab==='overview'&&!$('#editor')?.open&&!$('#station').classList.contains('expanded')){
    data=latest;offset=data.serverTime-Date.now();shell(data);show('overview',{},false);
   }
  }catch(error){if(stamp===revision)report(error)}
 });
-openDesk();
+openDesk(true);
 })();
 

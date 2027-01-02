@@ -4,17 +4,18 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-05-15",
   "compatibility_flags": [
-    "nodejs_compat"
+    "nodejs_compat",
+    "fetch_redirect_error"
   ],
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
-    "GENESIS_ORIGIN": "https://your-event.vercel.app",
+    "GENESIS_ORIGIN": "https://genesis-10-pi.vercel.app",
     "GENESIS_MAIL_MODE": "preview"
   },
   "r2_buckets": [
     {
-      "binding": "BUCKET",
+      "binding": "PRIVATE_FILES",
       "bucket_name": "genesis-v1-private"
     }
   ],
@@ -22,16 +23,48 @@
     {
       "binding": "DB",
       "database_name": "genesis-v1",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "332ca3d6-0c7a-4f32-b17e-e6b96c073c18",
       "migrations_dir": "drizzle"
     }
   ],
   "ratelimits": [
     {
+      "name": "UPLOAD_LIMIT",
+      "namespace_id": "1002",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    },
+    {
       "name": "INTAKE_LIMIT",
       "namespace_id": "1001",
       "simple": {
         "limit": 60,
+        "period": 60
+      }
+    },
+    {
+      "name": "PUBLIC_LIMIT",
+      "namespace_id": "1003",
+      "simple": {
+        "limit": 1200,
+        "period": 60
+      }
+    },
+    {
+      "name": "ACCOUNT_LIMIT",
+      "namespace_id": "1004",
+      "simple": {
+        "limit": 120,
+        "period": 60
+      }
+    },
+    {
+      "name": "NETWORK_LIMIT",
+      "namespace_id": "1005",
+      "simple": {
+        "limit": 4800,
         "period": 60
       }
     }

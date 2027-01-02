@@ -55,7 +55,7 @@ const crew=text('src/scripts/crew.js');
 const start=crew.indexOf(' const filters='),end=crew.indexOf(' let category=',start);
 assert.ok(start>=0&&end>start);
 const {profiles,filters}=runInNewContext(crew.slice(start,end)+'\n({profiles,filters})');
-const people=runInNewContext(crew.slice(crew.indexOf(' const faculty=['),crew.indexOf('// This public programme'))+'\ncrew');
+const people=runInNewContext(crew.slice(crew.indexOf(' const faculty=['),crew.indexOf('// Observe Home'))+'\ncrew');
 const original=JSON.stringify(people);
 const shown=profiles(people);
 assert.deepEqual([...filters],['All Crew','Faculty Committee','Technical and Dev','Media & Creative','Operations']);
@@ -188,26 +188,28 @@ console.log('OK faculty separation, role assignments and equal student portraits
   motions.push(a);return a;
  };
  const ring={querySelector:()=>({animate})};
- const env={interval:4000,roll,visible:true,AbortController,prev:{},next:{},n:15,chosen:0,start:0,
+ const env={interval:4000,roll,visible:true,started:false,root:{dataset:{stop:'crew'},classList:{contains:()=>false}},observer:{disconnect(){}},motion:{observe(){}},AbortController,prev:{},next:{},n:15,chosen:0,start:0,
   detail:{setAttribute(){}},document:{hidden:false},still:()=>false,introduce(){},
   progress:undefined,buttons:Array.from({length:15},()=>({animate,querySelector:()=>ring}))};
- const code=circle.slice(circle.indexOf('  let reading=false'),circle.indexOf('  orbit.onkeydown='));
+ const code=circle.slice(circle.indexOf('  let keyboard=false'),circle.indexOf('  orbit.onkeydown='));
  const run=runInNewContext(code+'\nschedule();({schedule,stop:()=>events.abort()})',env);
- const pointer=(kind,type='mouse')=>roll.dispatchEvent(Object.assign(new Event(kind),{pointerType:type}));
+ const keyboard=()=>{const event=new Event('focusin');const original=roll.matches;roll.matches=()=>true;roll.dispatchEvent(event);roll.matches=original};
  assert.equal(motions.length,1);
  assert.ok(motions.every(a=>a.options.duration===4000&&a.options.easing==='linear'));
  assert.equal(motions[0].keys[0].transform,'rotate(0deg)');
  assert.equal(motions[0].keys.at(-1).transform,'rotate(360deg)');
  const done=motions[0].onfinish;
- pointer('pointerenter');assert.ok(motions.every(a=>a.paused));
+ keyboard();assert.ok(motions.every(a=>a.paused));
  done();assert.equal(env.chosen,0);
- pointer('pointerleave');assert.ok(motions.every(a=>!a.paused));
+ roll.dispatchEvent(new Event('pointerdown'));assert.ok(motions.every(a=>!a.paused));
  assert.equal(motions.length,1);
- pointer('pointerenter','touch');assert.ok(motions.every(a=>!a.paused));
+ roll.dispatchEvent(new Event('pointerdown'));assert.ok(motions.every(a=>!a.paused));
  done();assert.equal(env.chosen,1);assert.equal(motions.length,2);
  assert.ok(motions.slice(0,1).every(a=>a.cancelled));
  done();assert.equal(env.chosen,1);
- env.visible=false;run.schedule();assert.ok(motions.slice(1).every(a=>a.paused));
+ env.visible=false;run.schedule();assert.ok(motions.slice(1).every(a=>!a.paused));
+ env.document.hidden=true;run.schedule();assert.ok(motions.slice(1).every(a=>a.paused));
+ env.document.hidden=false;
  env.visible=true;run.schedule();assert.ok(motions.slice(1).every(a=>!a.paused));
  env.next.onclick();assert.equal(env.chosen,2);
  run.stop();
@@ -252,7 +254,7 @@ assert.doesNotMatch(text('src/scripts/journey.js'),/#db9765/);
   if(n>97)assert.equal(state.curtains,1);
  }
 }
-console.log('OK hover pause and resume, mobile ink, ticket, curtains and reverse scroll');
+console.log('OK keyboard pause and resume, mobile ink, ticket, curtains and reverse scroll');
 
 // The opaque pass is the only safe place to cut between the paper and
 // window views. Drive real motion code across the cut in both directions.
@@ -343,11 +345,13 @@ console.log('OK curtain hover, touch, keyboard, registration selection and spons
  const front=text('src/pages/homepage.html');
  assert.doesNotMatch(front,/href="\/access\//);
  for(const [name,number] of [['Vikas G','7899731966'],['Ajay Gowda H','6360186585']]){
-  assert.ok(front.includes('href="tel:+91'+number+'" aria-label="Call '+name));
+  assert.ok(front.includes('href="https://wa.me/91'+number+'?text='));
+  assert.ok(front.includes('aria-label="Message '+name+' on WhatsApp'));
+  assert.ok(!front.includes('tel:+91'+number));
  }
  assert.match(front,/class="sky-launch"/);
  assert.match(front,/id="support"/);
- assert.match(front,/class="campus-portrait"/);
+ assert.match(front,/<img class="campus-portrait" src="\/gat\.webp[^"]*"[^>]*alt="[^"]*25 Years/);
  assert.match(text('src/pages/desk.html'),/class="waiting-platform"/);
  assert.match(text('src/pages/desk.html'),/Coming <em>soon\.<\/em>/);
  assert.doesNotMatch(text('src/pages/desk.html'),/\/scripts\/desk\.js/);
@@ -507,7 +511,7 @@ assert.ok(existsSync('src/assets/images/fude.svg'));
    return canvas;
   }
  };
- const env={document:doc,Sakura:{x:0,y:0,tiles:[[petal]]},Image:class{constructor(){return photo()}},Path2D:class{rect(){}},
+ const env={window:{},document:doc,Sakura:{x:0,y:0,tiles:[[petal]]},Image:class{constructor(){return photo()}},Path2D:class{rect(){}},
   matchMedia:q=>({matches:q.includes('max-width')||q.includes('max-aspect-ratio'),addEventListener(){}}),
   requestAnimationFrame:fn=>{tick=fn;return 1},cancelAnimationFrame:()=>{tick=null},
   MutationObserver:class{constructor(fn){observers.push(fn)}observe(){}}
@@ -590,7 +594,7 @@ console.log('OK brush sequence, moving clouds and lake, offscreen and reduced mo
  const root={matches:()=>false,addEventListener:on,dataset:{theme:'dark',stop:'crew'}};
  const doc={documentElement:root,createElement:node,body:{append(){},classList:{contains:()=>false}},getElementById:()=>null,addEventListener:on};
  const air=runInNewContext(text('src/scripts/sakura.js')+'\nSakura',{
-  document:doc,matchMedia:()=>media,innerWidth:390,innerHeight:844,addEventListener:on,
+  window:{},document:doc,matchMedia:()=>media,innerWidth:390,innerHeight:844,addEventListener:on,
   requestAnimationFrame:f=>{pending=f;return 1},cancelAnimationFrame:()=>{pending=null},
   MutationObserver:class{observe(){}}
  });
@@ -616,9 +620,9 @@ assert.doesNotMatch(text('src/styles/directory.css'),/track-post|window-sheen|\.
  const code=text('src/scripts/motion.js');
  const track=code.slice(code.indexOf('let ticket=0'),code.indexOf('// Only explicit navigation'));
  let queued,changed,still=false;
- const positions=[],events=[];
+ const positions=[],events=[],classes=new Set();
  const context={
-  root:{classList:{add(){},remove(){}}},window:{scrollTo:({top})=>positions.push(top)},document:{},
+  root:{classList:{add(...names){names.forEach(n=>classes.add(n))},remove(...names){names.forEach(n=>classes.delete(n))}}},window:{scrollTo:({top})=>positions.push(top)},document:{},
   innerHeight:800,scrollY:0,still,bound:(p,a,b)=>Math.max(a,Math.min(b,p)),
   requestAnimationFrame:fn=>{queued=fn;return 1},cancelAnimationFrame:()=>{queued=null},
   updateChapters(){},journey(){},Event:class{},scrollYNow:0,velocity:0
@@ -632,8 +636,68 @@ assert.doesNotMatch(text('src/styles/directory.css'),/track-post|window-sheen|\.
  assert.equal(events.length,1);
  context.document.startViewTransition=cb=>{changed=cb;return {finished:Promise.resolve(),skipTransition(){}}};
  nav.visitStop(7000);
+ assert.deepEqual([...classes],['changing-stop']);
  assert.ok(changed);nav.cancelTrip();changed();
+ assert.equal(classes.size,0);
+ context.scrollY=7000;
+ nav.visitStop(0);
+ assert.deepEqual([...classes],['changing-stop','returning-stop']);
+ nav.cancelTrip();changed();
+ assert.equal(classes.size,0);
  assert.equal(positions.at(-1),3000);
  context.still=true;nav.visitStop(5000);assert.equal(positions.at(-1),5000);
+ assert.equal(classes.size,0);
+ context.still=false;delete context.document.startViewTransition;
+ nav.visitStop(100);assert.equal(positions.at(-1),100);
+ assert.equal(classes.size,0);
 }
 console.log('OK clear carriage glass, limited spots, smooth boarding, interruptible navigation and reduced motion');
+
+{
+ const section=id=>html.split('<section id="'+id+'"')[1].split('</section>')[0];
+ assert.match(html,/Department of CSE \(AI &amp; ML\)<\/strong><small>Global Academy of Technology, Bengaluru<\/small><span>presents<\/span>/);
+ assert.doesNotMatch(html,/13[–-]14 Mar|13 Mar|14 Mar|assessment criteria/i);
+ assert.match(html,/Global Academy of Technology logo/);
+ assert.match(section('faq'),/March 2027/);
+ assert.equal((section('guidelines').match(/class="rule-mark"/g)||[]).length,6);
+ for(const id of ['guidelines','timeline']){
+  assert.match(section(id),/Round 1[\s\S]*Round 2[\s\S]*Final review[\s\S]*top three teams[\s\S]*auditorium[\s\S]*awards/i);
+ }
+}
+
+{
+ const style=text('src/styles/transitions.css');
+ for(const page of ['homepage','registration-page','desk']){
+  assert.match(text('src/pages/'+page+'.html'),/href="\/transitions\.css/);
+ }
+ assert.doesNotMatch(text('src/pages/organisers.html'),/transitions\.css/);
+ assert.match(style,/prefers-reduced-motion:reduce[\s\S]*navigation:none/);
+ assert.match(style,/:active-view-transition-type\(ticket\)/);
+}
+
+// Scrub the real banner handlers across the seam of a paused two-item loop.
+{
+ const handlers={},tokens=new Set(),toggle={setAttribute(){}};
+ const band={classList:{add:k=>tokens.add(k),remove:k=>tokens.delete(k),contains:k=>tokens.has(k),
+  toggle:(k,on)=>on?tokens.add(k):tokens.delete(k)}};
+ const viewport={clientWidth:260,addEventListener:(k,fn)=>handlers[k]=fn,setPointerCapture(){}};
+ const animation={currentTime:0,effect:{getTiming:()=>({duration:4000})}};
+ const bounds=left=>()=>({left,width:200});
+ const row={children:[0,200].map(left=>({getBoundingClientRect:bounds(left)})),getBoundingClientRect:()=>({left:0,width:400})};
+ const track={parentElement:viewport,firstElementChild:row,getAnimations:()=>[animation],getBoundingClientRect:()=>({width:800})};
+ const elements={'.updates-band':band,'#update-switch':toggle,'#updates-track':track};
+ runInNewContext(crew.slice(crew.indexOf(' const band='),crew.indexOf(' function bulletins')),{
+  el:s=>elements[s],addEventListener(){},matchMedia:()=>({matches:true,addEventListener(){}}),
+  clearTimeout(){},setTimeout(){},cancelAnimationFrame(){},performance:{now:()=>0}
+ });
+ const touch=(x,y=0)=>({pointerId:1,isPrimary:true,button:0,clientX:x,clientY:y});
+ function swipe(x){
+  handlers.pointerdown(touch(110));handlers.pointermove(touch(x));handlers.pointerup(touch(x));
+  viewport.onclick();assert.ok(tokens.has('paused'));
+ }
+ swipe(170);assert.equal(animation.currentTime,1820);
+ swipe(50);assert.equal(animation.currentTime,3820);
+ swipe(50);assert.equal(animation.currentTime,1820);
+ handlers.pointerdown(touch(110));handlers.pointermove(touch(113,45));
+ assert.equal(animation.currentTime,1820);assert.ok(!tokens.has('scrubbing'));
+}

@@ -313,3 +313,11 @@ html[data-theme] body main #crew:has(.circle-view) .crew-tools button.under{
  }
  #crew .crew-details:before,#crew .crew-tools:before{inset:-49% -37%}
 }
+
+@media (max-width:680px), (max-aspect-ratio:4/5), (pointer:coarse){
+ html[data-theme] body header.shade,
+ html[data-theme] body main #crew #crew-picker{
+  -webkit-backdrop-filter:none;backdrop-filter:none
+ }
+ html[data-theme] #crew .crew-portrait{transition:scale .18s ease}
+}

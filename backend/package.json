@@ -8,15 +8,13 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
-    "deploy": "wrangler deploy --secrets-file worker-secrets.json",
-    "check:worker": "wrangler deploy --dry-run",
-    "db:local": "wrangler d1 migrations apply genesis-v1 --local",
-    "db:remote": "wrangler d1 migrations apply genesis-v1 --remote"
+    "deploy": "node wrangler-command.mjs deploy",
+    "check:worker": "node wrangler-command.mjs dry",
+    "db:local": "node wrangler-command.mjs local",
+    "db:remote": "node wrangler-command.mjs remote"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1197.0",
-    "@aws-sdk/s3-request-presigner": "^3.1197.0",
-    "@hono/node-server": "^1.14.1",
+    "@hono/node-server": "^2.2.0",
     "@libsql/client": "^0.18.0",
     "drizzle-orm": "0.45.2",
     "fflate": "^0.8.2",
@@ -27,5 +25,10 @@
     "tsx": "^4.19.3",
     "typescript": "^5.8.3",
     "wrangler": "^4.177.0"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.4"
+    }
   }
 }

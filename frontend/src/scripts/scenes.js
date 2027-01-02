@@ -7,14 +7,16 @@
  const clamp=x=>min(1,max(0,x)),petals=Sakura.tiles;
  let clock=0,previous,raf=0;
  // One shared surface for all outdoor stops. It only draws while visible.
+ const due=window.SceneMotion.clock();
  const film=document.createElement('canvas');
  const ctx=film.getContext('2d'),eaves=document.querySelector('.eaves');
  function sizeFilm(){
   if(!ctx)return;
-  film.width=compact.matches?1254:1672;film.height=compact.matches?706:941;
+  const width=window.SceneMotion.width;
+  if(film.width===width)return;
+  film.width=width;film.height=Math.round(width*941/1672);
   ctx.setTransform(film.width/1672,0,0,film.height/941,0,0);
  }
- sizeFilm();compact.addEventListener('change',sizeFilm);
  // Keep the bell usable with a mouse, touch, keyboard and reduced motion.
  const bell=document.querySelector('.bell'),cord=bell.parentElement;
  let dragOrigin=null,extension=0;
@@ -54,6 +56,7 @@
  });
  // Leave the static street in its own image layer. Only the walker and
  // reflections need to be painted on every frame.
+ const topFirst=spots.slice().reverse();
  const lane=new Image();
  lane.alt='';lane.decoding='async';lane.hidden=true;
  function loadLane(){
@@ -91,7 +94,7 @@
     gardenLight.style.opacity=garden;
     // Keep a single focal point as the parasol opens onto the far bank.
     // The feather follows scroll position exactly, including in reverse.
-    if(softEdge){
+    if(softEdge&&!compact.matches){
      const edge=(100-164*garden).toFixed(3)+'%';
      spots[2].element.style.maskImage=garden>0&&garden<1?
        'linear-gradient(108deg,black '+edge+',transparent calc('+edge+' + 64%))':'';
@@ -100,7 +103,8 @@
    }
    const shore=y<stops[7]?'jury':'partners';
    if(root.dataset.bank!==shore)root.dataset.bank=shore;
-   const parasol=softEdge?Number(garden<1):1-garden;
+   if(compact.matches&&spots[2].element.style.maskImage)spots[2].element.style.maskImage='';
+   const parasol=softEdge&&!compact.matches?Number(garden<1):1-garden;
    place(spots[2],festival*(1-rail)*parasol,progress(6,10),still);
    // The two skies meet at a moving, feathered edge. As the clock tower
    // reaches the header the mask clears, leaving a fully opaque campus.
@@ -119,7 +123,7 @@
    // Do not take the live walker off its layer until the parasol
    // completely covers it. Swapping canvases mid-dissolve causes a jump.
    const walking=spots[1].amount>.1&&festival<1;
-   const next=still||readingCrew?null:walking?spots[1]:spots.findLast(v=>v.amount>.1);
+   const next=still||readingCrew?null:walking?spots[1]:topFirst.find(v=>v.amount>.1);
    if(scene!==next){
     if(scene?.id==='street'){scene.img.style.visibility='';lane.remove()}
     scene=next;
@@ -264,9 +268,9 @@
 
  function shrine(t,img){
   ctx.save();ctx.clip(waterline);
-  for(let y=612;y<924;y+=compact.matches?3:2){
+  const band=window.SceneMotion.light?5:compact.matches?3:2;
+  for(let y=612;y<924;y+=band){
    const shift=(sin(y*.26+t*2.6)+cos(y*.58-t*2))*(y-563)*.025;
-   const band=compact.matches?3:2;
    ctx.drawImage(img,440,y+sin(y*.27+t*1.52)*1.6,1130,band,440+shift,y,1130,band);
   }
   ctx.fillStyle='#ffdcad';
@@ -370,10 +374,10 @@
  }
  function draw(ms){
   raf=0;if(document.hidden||root.classList.contains('paused'))return;
-  if(!previous||ms-previous>=31){
+  if(due(ms,previous)){
    const dt=min(.08,(ms-(previous||ms))/1000);previous=ms;clock+=dt;
    if(ctx&&scene&&scene.img.complete&&scene.img.naturalWidth&&(scene!==spots[3]||campusInView)){
-    ctx.clearRect(0,0,1672,941);
+    sizeFilm();ctx.clearRect(0,0,1672,941);
     if(scene===spots[0])shrine(clock,scene.img);
     if(scene===spots[1])walk(clock,dt,scene.img);
     if(scene===spots[2])festival(clock,scene.img);
@@ -387,7 +391,7 @@
   if(scene&&(scene!==spots[3]||campusInView))run();
  }
  function run(){
-  if(!raf&&!document.hidden&&!root.classList.contains('paused')&&!root.classList.contains('opening'))raf=requestAnimationFrame(draw);
+  if(scene&&!raf&&!document.hidden&&!root.classList.contains('paused')&&!root.classList.contains('opening'))raf=requestAnimationFrame(draw);
  }
  function repaint(){
   cancelAnimationFrame(raf);previous=0;draw(performance.now());

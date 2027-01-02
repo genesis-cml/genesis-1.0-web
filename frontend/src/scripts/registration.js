@@ -59,7 +59,7 @@ function membersStep(index=0){
    <label>Mobile number<input name="phone" type="tel" autocomplete="off" required maxlength="25" placeholder="10-digit Indian mobile" value="${E(p.phone)}"></label></div>
    <label>College name<input name="college" required maxlength="120" autocomplete="off" value="${E(p.college)}"></label>
    ${i&&draft.members[0]?.college?'<button type="button" class="link same">Use team lead’s college</button>':''}
-   ${i===draft.size-1?'<label class="consent"><input type="checkbox" required><span>Each member agrees to share their details with the organisers. Check all entries before saving. Check the email addresses for team codes. Changes after this step require contacting the organisers.</span></label>':''}
+   ${i===draft.size-1?'<label class="consent"><input type="checkbox" required><span>Each member agrees to share their details with organisers as described in the <a href="/privacy" target="_blank" rel="noopener">privacy notice</a>. Check email addresses for team codes. Changes after this step require contacting the organisers.</span></label>':''}
   </div>`,i===draft.size-1?'Save & continue':'Next member',f=>{save(f);if(i)membersStep(i-1);else teamStep()},async f=>{
   save(f);
   const seen=new Set();
@@ -75,7 +75,8 @@ function membersStep(index=0){
   }
   if(i+1<draft.size)membersStep(i+1);else{
    const saved=await request('apply',{name:draft.name,domain:draft.domain,college:draft.members[0].college,
-     people:JSON.stringify(draft.members),consent:'yes'});
+     people:JSON.stringify(draft.members),consent:'yes',
+     turnstileToken:await window.GenesisSecurity.challenge('registration',$('#step-form'))});
    if(!saved.saved)throw Error('Could not save the team. Please retry.');
    reg={...reg,...saved,name:draft.name,domain:draft.domain,count:draft.size};
    draft.members=[];paymentStep();
@@ -93,26 +94,102 @@ function membersStep(index=0){
 function facts(pairs){
  return '<dl>'+pairs.map(([k,v])=>'<div><dt>'+E(k)+'</dt><dd>'+E(v)+'</dd></div>').join('')+'</dl>';
 }
+async function prepareScreenshot(file){
+ if(!['image/jpeg','image/png'].includes(file.type)||!file.size||file.size>1900000)
+  throw Error('Choose a JPG or PNG up to 1.9 MB.');
+ if(file.size<=500000)return file;
+ const canvas=document.createElement('canvas');
+ let image;
+ try{
+  image=await createImageBitmap(file);
+  const ctx=canvas.getContext('2d',{alpha:false});
+  // Avoid upscaling small images. Prefer legible text over forcing a tiny JPEG.
+  const longest=Math.max(image.width,image.height);
+  let best=file;
+  for(const side of new Set([2560,2048,1600].map(n=>Math.min(n,longest)))){
+   const scale=side/longest;
+   const width=Math.max(1,Math.round(image.width*scale));
+   const height=Math.max(1,Math.round(image.height*scale));
+   canvas.width=width;canvas.height=height;
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);
+   ctx.imageSmoothingQuality='high';
+   ctx.drawImage(image,0,0,width,height);
+   for(const quality of [.92,.82,.74]){
+    const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+    if(jpeg?.size&&jpeg.size<best.size)best=jpeg;
+    if(best.size<=500000)return best;
+   }
+  }
+  return best;
+ }catch{
+  throw Error('Unable to prepare this image. Try a smaller JPG or PNG.');
+ }finally{
+  image?.close();canvas.width=canvas.height=0;
+ }
+}
 function paymentStep(){
  const b=reg.bank;
  render(2,'Payment','Your team details are saved. You can sign in again to finish this step.',
+  (reg.correction?'<p class="callout" role="alert"><b>Payment correction requested.</b> '+E(reg.correction)+' Your team details are saved. Re-enter the correct UTR/RRN and upload a new screenshot.</p>':'')+
   '<p class="callout"><b>Demo payment · Do not transfer money.</b> Upload a sample bank transfer screenshot for review. Never upload real financial details.</p>'+
   facts([['Team',reg.name],['Domain',reg.domain],['Fee','₹1,000']])+
   '<h3 class="bank-heading">Bank transfer details</h3>'+
   facts([['Account holder',b.holder],['Bank',b.bank],['Account number',b.account],['IFSC code',b.ifsc],['Branch',b.branch]]));
- form(`<label class="file">Payment screenshot<input type="file" required name="file" accept="image/jpeg,image/png"><small>Sample JPG or PNG only, up to 4 MB. No real bank information.</small></label>`,
- 'Submit registration',null,async f=>{
+ form(`<label>UTR/RRN Number<input type="text" required name="utr" minlength="8" autocapitalize="characters" spellcheck="false" maxlength="35" pattern="(?=.*[0-9])[a-zA-Z0-9]{8,35}" autocomplete="off" placeholder="Enter a sample UTR/RRN" title="Use 8–35 letters and digits, including at least one digit."><small>Use a sample reference with 8–35 letters or digits, including at least one digit.</small></label><label class="file">Payment screenshot<input type="file" required name="file" accept="image/jpeg,image/png"><small>Sample JPG or PNG only, up to 1.9 MB. Larger images are compressed on this device. No real bank information.</small></label>`,
+ reg.correction?'Resubmit payment proof':'Submit registration',null,async f=>{
   const data=new FormData(f);data.set('id',reg.id);
-  if(data.get('file').size>4194304)throw Error('Choose an image up to 4 MB.');
+  const image=await prepareScreenshot(data.get('file'));
+  data.set('file',image,image.type==='image/png'?'sample.png':'sample.jpg');
   const result=await request('pay',data);
   if(!result.saved)throw Error('No confirmation received. Refresh to check the status.');
   reg.stage='submitted';complete();
  });
 }
-function complete(){
+function complete(checked=false){
  if(reg.stage==='confirmed'){
-  render(3,'Registration confirmed',reg.name+' · '+reg.domain,
-   '<p class="callout">Your organisers confirmed your team. Save this team code and share it only with your members. The payment step was a demo.</p><code>'+E(reg.code)+'</code><p><a href="/desk">Team dashboard · Coming soon</a></p>');
+  progress(3);
+  desk.innerHTML=`<section class="team-pass" aria-labelledby="pass-title">
+   <svg class="pass-seal" viewBox="0 0 176 78" fill="none" stroke="currentColor" aria-hidden="true">
+    <path d="M4 39h35m98 0h35" opacity=".5"/>
+    <path d="m44 34 4 5-4 5-4-5zm88 0 4 5-4 5-4-5z" fill="currentColor"/>
+    <circle cx="88" cy="39" r="35" stroke-dasharray="2 4"/>
+    <circle cx="88" cy="39" r="28" fill="currentColor" fill-opacity=".11" stroke-width="1.5"/>
+    <path d="m76 39 8 8 16-17" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+   </svg>
+   <h2 id="pass-title">Registration confirmed</h2>
+   <div class="pass-team"><strong>${E(reg.name)}</strong> · ${E(reg.domain)}</div>
+   <div class="pass-ticket">
+    <div class="pass-heading">Team code</div>
+    <code id="team-code">${E(reg.code)}</code>
+    <button type="button" id="copy-code">
+     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></svg>
+     <span aria-live="polite">Copy team code</span>
+    </button>
+    <div class="pass-note" role="status">Share this code only with your teammates.</div>
+   </div>
+   ${reg.demo?'<div class="pass-demo">Demo payment · No money was transferred.</div>':''}
+   <footer><a href="/#home">Back to the event</a><a href="/desk">Team dashboard <small>Coming soon</small></a></footer>
+  </section>`;
+  const copy=$('#copy-code'),code=$('#team-code'),note=$('.pass-note');
+  const hint=note.textContent;
+  let reset;
+  copy.onclick=async()=>{
+   clearTimeout(reset);
+   try{
+    await navigator.clipboard.writeText(code.textContent);
+    copy.querySelector('span').textContent='Copied!';
+    note.textContent=hint;
+    reset=setTimeout(()=>{copy.querySelector('span').textContent='Copy team code'},2400);
+   }catch{
+    const range=document.createRange();
+    range.selectNodeContents(code);
+    const selection=window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    note.textContent='Copy the selected code using your device’s Copy command.';
+   }
+  };
+  desk.focus({preventScroll:true});scrollTo(0,0);
   return;
  }
  progress(3);
@@ -121,15 +198,29 @@ function complete(){
     <circle cx="32" cy="32" r="31" fill="currentColor"/>
     <path d="M17 33l10 10 20-22" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
    </svg>
-   <h2>Successfully Registered</h2>
-   <p>You’ll receive a confirmation email once the organisers verify your team’s details.</p>
-   <a class="button" href="/#home">Back to the event</a>
+   <h2>${reg.correction?'Payment proof resubmitted':'Registration submitted'}</h2>
+   <p><strong>Pending verification</strong><br>${checked?'Your team is still awaiting review.':'The organisers will review your team details and payment proof.'} Once approved, your team code will appear here.</p>
+   <button type="button" class="button" id="check-status">Check registration status</button>
+   <p><a href="/#home">Back to the event</a></p>
   </section>`;
+ const check=$('#check-status');
+ check.onclick=()=>{
+  check.disabled=true;
+  check.textContent='Checking…';
+  return loadRegistration(true);
+ };
  desk.focus({preventScroll:true});scrollTo(0,0);
 }
-async function loadRegistration(){
+async function loadRegistration(checked=false){
  try{
   reg=await request('registration');
+  if(!reg.stage&&reg.registrationOpen!==true){
+   $('#logout').hidden=!reg.authenticated;
+   render(3,'Registration is currently closed',reg.authenticated?'Please check the event page for updates on team registration.':'Already registered? Sign in to check your status or finish payment.',
+    reg.authenticated?'<a class="button" href="/#home">Back to the event</a>':'<a class="google-signin" href="/auth/google?callbackUrl=/register">Sign in with Google</a>');
+   $('#steps').replaceChildren();
+   return;
+  }
   if(!reg.authenticated){
    render(0,'Team lead sign-in','Sign in to start a registration or pick up where you left off.',
     `<a class="google-signin" href="/auth/google?callbackUrl=/register">
@@ -146,7 +237,7 @@ async function loadRegistration(){
   }
   $('#logout').hidden=false;
   if(reg.stage==='payment')paymentStep();
-  else if(['submitted','confirmed'].includes(reg.stage))complete();
+  else if(['submitted','confirmed'].includes(reg.stage))complete(checked);
   else if(reg.available)teamStep();
   else render(0,'All spots are filled','Please contact the registration head about availability.','<a href="/#support">Help &amp; support</a>');
  }catch(error){
