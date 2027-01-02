@@ -147,8 +147,49 @@ function paymentStep(){
 }
 function complete(checked=false){
  if(reg.stage==='confirmed'){
-  render(3,'Registration confirmed',reg.name+' · '+reg.domain,
-   '<p class="callout">Your organisers confirmed your team. Save this team code and share it only with your members. The payment step was a demo.</p><code>'+E(reg.code)+'</code><p><a href="/desk">Team dashboard · Coming soon</a></p>');
+  progress(3);
+  desk.innerHTML=`<section class="team-pass" aria-labelledby="pass-title">
+   <svg class="pass-seal" viewBox="0 0 176 78" fill="none" stroke="currentColor" aria-hidden="true">
+    <path d="M4 39h35m98 0h35" opacity=".5"/>
+    <path d="m44 34 4 5-4 5-4-5zm88 0 4 5-4 5-4-5z" fill="currentColor"/>
+    <circle cx="88" cy="39" r="35" stroke-dasharray="2 4"/>
+    <circle cx="88" cy="39" r="28" fill="currentColor" fill-opacity=".11" stroke-width="1.5"/>
+    <path d="m76 39 8 8 16-17" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+   </svg>
+   <h2 id="pass-title">Registration confirmed</h2>
+   <div class="pass-team"><strong>${E(reg.name)}</strong> · ${E(reg.domain)}</div>
+   <div class="pass-ticket">
+    <div class="pass-heading">Team code</div>
+    <code id="team-code">${E(reg.code)}</code>
+    <button type="button" id="copy-code">
+     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></svg>
+     <span aria-live="polite">Copy team code</span>
+    </button>
+    <div class="pass-note" role="status">Share this code only with your teammates.</div>
+   </div>
+   ${reg.demo?'<div class="pass-demo">Demo payment · No money was transferred.</div>':''}
+   <footer><a href="/#home">Back to the event</a><a href="/desk">Team dashboard <small>Coming soon</small></a></footer>
+  </section>`;
+  const copy=$('#copy-code'),code=$('#team-code'),note=$('.pass-note');
+  const hint=note.textContent;
+  let reset;
+  copy.onclick=async()=>{
+   clearTimeout(reset);
+   try{
+    await navigator.clipboard.writeText(code.textContent);
+    copy.querySelector('span').textContent='Copied!';
+    note.textContent=hint;
+    reset=setTimeout(()=>{copy.querySelector('span').textContent='Copy team code'},2400);
+   }catch{
+    const range=document.createRange();
+    range.selectNodeContents(code);
+    const selection=window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    note.textContent='Copy the selected code using your device’s Copy command.';
+   }
+  };
+  desk.focus({preventScroll:true});scrollTo(0,0);
   return;
  }
  progress(3);
