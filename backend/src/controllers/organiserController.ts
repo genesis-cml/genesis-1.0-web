@@ -2,7 +2,7 @@ import type { Context } from 'hono';
 import {charge} from '../services/shields.js';
 import {limits} from '../services/storageQuota.js';
 import {accountKey,resolveUser, type GoogleAuthConfig } from '../services/authService.js';
-import {review} from '../services/reviewService.js';
+import {review,restoreRegistration} from '../services/reviewService.js';
 import type {GuardedStorage} from '../services/storageQuota.js';
 import { applicationVault, hash, cap, eventUpdates, token, valid } from '../services/eventService.js';
 import type { EventEnv, Row, Database } from '../models/types.js';
@@ -254,10 +254,15 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
     const {results}=await db.prepare(`SELECT sequence,id,payload FROM v1_removed_registrations
      WHERE sequence<? ORDER BY sequence DESC LIMIT 13`).bind(before).all();
     const vault=await applicationVault(env.GENESIS_APPLICATION_KEY);
-    const items=await Promise.all(results.slice(0,12).map(row=>vault.open(row)));
+    const items=await Promise.all(results.slice(0,12).map(async row=>{
+     // Never expose the recovery payload, participant roster or full team code.
+     const {team,lead,email,phone,stage,removedBy,removedAt,restore}=await vault.open(row);
+     return {id:row.id,team,lead,email,phone,stage,removedBy,removedAt,restorable:!!restore};
+    }));
     return c.json({...account,items,next:results.length>12?results[11].sequence:null});
    }
    if(!/^[a-f0-9]{32}$/.test(data.id))return c.json({error:'Invalid application.'},400);
+   if(data.op==='restoreRegistration')return c.json(await restoreRegistration(env,email,data));
    if(data.op==='deleteRemoved'){
     if(data.confirmed!==true)return c.json({error:'Confirm deletion of this removed registration record.'},400);
     // Only the opaque archive ID goes into the audit subject. A stale request logs nothing.

@@ -192,7 +192,7 @@ html[data-theme=dark] #booking #desk.panel:has(> .team-pass){
  padding-top:22px;overflow:hidden
 }
 .pass-heading{color:var(--lilac);font:700 11px/1.4 DM,sans-serif;letter-spacing:.19em;text-transform:uppercase}
-#desk .team-pass code{font:600 clamp(15px,2vw,23px)/1.4 ui-monospace,monospace;letter-spacing:.045em;user-select:all;background:none;padding:8px 6px 16px;color:var(--light)}
+#desk .team-pass code{font:600 clamp(15px,2vw,23px)/1.4 ui-monospace,monospace;letter-spacing:.015em;user-select:all;background:none;padding:8px 6px 16px;color:var(--light)}
 #desk #copy-code{display:inline-flex;justify-content:center;align-items:center;gap:9px;min-height:44px;min-width:178px;background:var(--accent);color:var(--on-accent);font:700 14px DM,sans-serif;border:0;border-radius:30px;padding:10px 20px;cursor:pointer}
 #desk #copy-code:hover{background:var(--hover)}
 #desk .team-pass :focus-visible{outline:3px solid var(--lilac);outline-offset:4px}
@@ -206,4 +206,9 @@ html[data-theme=dark] #booking #desk.panel:has(> .team-pass){
  #desk .team-pass footer{flex-direction:column;gap:0;padding-top:6px;margin-top:16px}
  .team-pass .pass-seal{width:132px}
  .team-pass .pass-ticket{margin-top:20px}
+}
+
+/* Keep team codes aligned with the label at every width. */
+#desk .pass-ticket .pass-heading,#desk .team-pass .pass-ticket code{
+ text-align:left;padding-inline:clamp(12px,4vw,26px)
 }

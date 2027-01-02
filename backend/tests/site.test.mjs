@@ -64,7 +64,7 @@ test('Search metadata, public links, privacy and static files',async t=>{
  assert.match(home,/action="\/api\/partner"/);assert.match(await get('motion.js'),/fetch\('\/api\/partner'/);
  assert.match(await get('registration.js'),/\['Team','Members','Payment'\]/);
  assert.match(await get('privacy.html'),/delete these records by 30 April 2027, or earlier on request/);
- assert.match(await get('privacy.html'),/removes an unconfirmed registration, we keep an encrypted record/);
+ assert.match(await get('privacy.html'),/removes a pending or confirmed registration, we keep an encrypted record/);
  assert.doesNotMatch(await get('registration.js'),/Sign in again at/);
  assert.doesNotMatch(await get('registration.js'),/college id|sampleDesk|id proof/i);
  for(const hidden of ['passes.js','desk.js','qr.js','worker-secrets.json','.env','wrangler.jsonc'])assert.ok(!files.has(hidden));

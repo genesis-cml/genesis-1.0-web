@@ -687,3 +687,55 @@ button.install-pill:focus-visible{outline:2px solid currentColor;outline-offset:
  .activity-item{grid-template-columns:20px minmax(0,1fr);row-gap:6px}
  .activity-item time{grid-column:2}
 }
+
+/* Shared desk refinements keep the existing grid and mobile breakpoints. */
+@media screen {
+ .station :is(.worktop,.side,.panel,#editor) :is(button,a,input,select,textarea):focus-visible{
+  outline:2px solid var(--lilac);outline-offset:3px
+ }
+ .station .figures button:focus-visible{outline-offset:-4px}
+ .station .panel :is(.table-title,.column-labels,.matches-head){letter-spacing:.012em}
+ .station :is(.column-labels,.matches-head,.activity-item time,.proof-box small,.received-time,.breakdown,.service){font-variant-numeric:tabular-nums}
+ .station .column-labels{color:var(--soft);background:color-mix(in srgb,var(--tint) 75%,var(--paper))}
+ .station .figures button span{font-weight:500}
+ .station .breakdown .track{height:6px}
+ .station .availability{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;margin-left:5px;border-radius:20px;
+  font:700 12px/1.4 DM,sans-serif;letter-spacing:0;padding:4px 10px;background:var(--tint);color:var(--soft)}
+ .station .availability.is-open{color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--paper))}
+ .availability:before{content:'';width:6px;height:6px;background:currentColor;border-radius:50%}
+ #directory .filters :is(input,select),#editor :is(textarea,select,input:not([type=checkbox],[type=radio])){
+  border-color:var(--edge);border-radius:10px
+ }
+ #directory .filters :is(input,select):focus,#editor :is(input,textarea,select):focus{border-color:var(--lilac)}
+ .station :is(.activity-item,.member-info,.staff-line,.wording,.listing,.role-line){overflow-wrap:anywhere}
+ .station :is(.activity-item,.bulletin,.staff-line,.listing):focus-within{background-color:color-mix(in srgb,var(--wash) 50%,transparent)}
+ .station .received-time{line-height:1.5;color:var(--soft)}
+ #editor>.spread{position:sticky;top:0;z-index:2;background:var(--paper)}
+ #editor .proof-box,#editor .member-info{line-height:1.5}
+ #editor .proof-box{background:color-mix(in srgb,var(--tint) 74%,var(--paper))}
+ #editor .roster-cards .member-info{background:color-mix(in srgb,var(--tint) 42%,var(--paper));gap:6px}
+ #editor .roster-cards .member-info p{color:var(--soft)}
+ #editor .reply-panel output{overflow-wrap:anywhere}
+ .station .team-code,#editor .team-code code,.listing .team-code code{text-align:left;min-width:0}
+ #editor .team-code code{padding:2px 0 6px;background:none;font-size:clamp(14px,3.7vw,16px)}
+ .team-code>div{justify-content:flex-start;gap:16px}
+ #editor #remove-request{justify-self:start;padding-inline:0}
+ #editor .removal-warning{border-left:3px solid var(--danger);background:color-mix(in srgb,var(--danger) 9%,var(--paper));padding:14px;border-radius:8px;color:var(--light);line-height:1.55}
+ #editor .removal-actions{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}
+ #editor .removal-actions button{min-height:44px}
+ #editor #final-remove:disabled{cursor:not-allowed;background:var(--tint);color:var(--muted);opacity:1}
+ #editor:has(#confirm-removal) form{overflow-wrap:anywhere}
+}
+@media screen and (hover:hover){
+ .station :is(.activity-item,.bulletin,.staff-line):hover{background-color:color-mix(in srgb,var(--tint) 55%,transparent)}
+ .station :is(.link,.team-code button):enabled:hover{text-decoration:underline;text-underline-offset:4px}
+}
+@media screen and (max-width:760px){
+ #directory .filters :is(input,select),#editor :is(textarea,select,input:not([type=checkbox],[type=radio])){font-size:16px}
+ .station .team-code button.link,#editor .proof-box #proof,#editor #remove-request{min-height:44px}
+ #editor .proof-box{padding:14px}
+ #editor .removal-actions button{flex:1 1 auto}
+}
+#editor .archive-card{padding:16px;border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
+#editor .archive-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+#editor .archive-actions button{min-height:42px}

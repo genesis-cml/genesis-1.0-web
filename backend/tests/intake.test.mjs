@@ -344,7 +344,7 @@ async function exercise(handler,env){
   assert.ok(!JSON.stringify(archive.results).includes(value));
  const archived=await ok(await staff(reg,'removed'));
  assert.deepEqual(archived.items,[{id:removalLog.id,team:fresh.name,lead:members[0].name,email,phone:members[0].phone,
-  stage:'submitted',removedBy:removalLog.actor,removedAt:removalLog.created}]);
+  stage:'submitted',restorable:true,removedBy:removalLog.actor,removedAt:removalLog.created}]);
  assert.equal((await staff('','removed')).status,401);
  for(const cookie of [lead2,sponsor])assert.equal((await staff(cookie,'removed')).status,403);
  assert.equal((await staff(owner,'removed',{section:'partners'})).status,403);

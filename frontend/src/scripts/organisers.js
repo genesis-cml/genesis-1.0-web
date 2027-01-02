@@ -15,7 +15,8 @@ document.addEventListener('click',async e=>{
  if(offer)try{await offer.prompt();return}catch{}
  $('#install-help').showModal();
 });
-const fmt=t=>new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(t)+' IST';
+const receivedAt=t=>new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(t);
+const fmt=t=>receivedAt(t)+' IST';
 const opts=(arr,sel)=>arr.map(([v,n])=>'<option value="'+E(v)+'" '+(sel===v?'selected':'')+'>'+E(n)+'</option>').join('');
 const icons={
  trash:'<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',
@@ -304,7 +305,7 @@ async function activityScreen(){
   'open registration':'Opened registration','close registration':'Closed registration',
   'publish update':'Published or edited an update','hide update':'Saved a hidden update','delete update':'Deleted an update',
   rename:'Changed display name',revoke:'Revoked staff access',confirm:'Confirmed registration',
-  rejectReceipt:'Requested new payment proof',removeRegistration:'Removed registration',
+  rejectReceipt:'Requested new payment proof',removeRegistration:'Removed registration',restoreRegistration:'Restored registration',
   deleteRemoved:'Deleted archived record',viewTeamCode:'Viewed or copied team code',deskEmail:'Sent an email',
   downloadProof:'Downloaded payment proof',export:'Exported records',retry:'Retried confirmation email'
  };
@@ -403,7 +404,7 @@ function summaryScreen(){
    <span>${ico(icon)}${r&&i===0?'<span class="team-label">Confirmed teams</span>':label}</span>
    <strong>${n}${r&&i===0?'<small> / '+r.cap+'</small>':''}</strong>${ico('out')}</button>`).join('');
  const control=r?`<section class="panel list-panel">
-   <div class="table-title"><div><h2>Team registration · ${r.open?'Open':'Closed'}</h2>
+   <div class="table-title"><div><h2>Team registration <span class="availability ${r.open?'is-open':''}">${r.open?'Open':'Closed'}</span></h2>
     <small>${E(location.host)}</small></div>
     ${data.sections.includes('access')?`<button class="secondary" id="registration-toggle">${r.open?'Close':'Open'} registration</button>`:''}
    </div></section>`:'';
@@ -523,20 +524,38 @@ async function removedRegistrations(button,before){
  await busy(button,async()=>{
   const {items,next}=await request({op:'removed',section:'registrations',before});
   if(!button.isConnected)return;
-  const records=items.map((x,i)=>`<section class="member-info">
+  const records=items.map((x,i)=>`<section class="member-info archive-card">
    <h3>${E(x.team)}</h3>
    <p>Lead · ${E(x.lead)}</p><p>${E(x.email)} · ${E(x.phone)}</p>
    <p>Stage at removal · ${E(stages[x.stage])}</p>
    <small>Removed by ${E(x.removedBy)} · ${E(fmt(x.removedAt))}</small>
-   <div><button type="button" class="link destructive" data-delete-removed="${i}" aria-label="Delete record for ${E(x.team)}">Delete</button></div>
+   <div class="archive-actions">
+    ${x.restorable?`<button type="button" class="secondary" data-restore="${i}" aria-label="Restore ${E(x.team)}">Restore</button>`:'<small>Older record · Team details unavailable for restore</small>'}
+    <button type="button" class="link destructive" data-delete-removed="${i}" aria-label="Delete record for ${E(x.team)}">Delete</button></div>
   </section>`).join('');
   const form=pop('Removed registrations',(records||'<p>No registrations have been removed.</p>')+
    (next?'<button type="button" class="secondary" id="older-records">Older records</button>':''));
   if(next)form.querySelector('#older-records').onclick=e=>removedRegistrations(e.currentTarget,next);
+  for(const restore of form.querySelectorAll('[data-restore]')){
+   restore.onclick=()=>{
+    const item=items[restore.dataset.restore];
+    const outcome=item.stage==='confirmed'?'The team will be confirmed again with its original code. No emails will be resent.':
+     item.stage==='submitted'?'The lead must upload a new proof before review.':'The lead can continue from the payment step.';
+    pop('Restore registration?',`<p>Restore <strong>${E(item.team)}</strong> for ${E(item.email)}? This uses one team place.</p>
+     <p>${outcome} Removed screenshots cannot be recovered.</p>
+     <div class="removal-actions"><button type="button" class="secondary" id="cancel-restore">Cancel</button>
+     <button type="submit">Restore registration</button></div>`,async()=>{
+      const result=await request({op:'restoreRegistration',section:'registrations',id:item.id,confirmed:true});
+      return 'Registration restored · '+stages[result.stage];
+     });
+    $('#cancel-restore').onclick=e=>removedRegistrations(e.currentTarget,before);
+    $('#cancel-restore').focus({preventScroll:true});
+   };
+  }
   for(const button of form.querySelectorAll('[data-delete-removed]')){
    button.onclick=()=>{
     const item=items[button.dataset.deleteRemoved];
-    pop('Delete removed registration?',`<p>Permanently delete the record for <strong>${E(item.team)}</strong> removed on ${E(fmt(item.removedAt))}? This cannot be undone. Any new registration will stay active.</p>
+    pop('Delete removed registration?',`<p>Permanently delete the record for <strong>${E(item.team)}</strong> removed on ${E(fmt(item.removedAt))}? This permanently disables restoration. Any new registration will stay active.</p>
      <button type="submit" class="danger">Delete record</button>
      <button type="button" class="secondary" id="cancel-delete">Cancel</button>`,async()=>{
       await request({op:'deleteRemoved',section:'registrations',id:item.id,confirmed:true});
@@ -580,7 +599,7 @@ function directory(section){
  });
  const rowFor=x=>partner?
   `<div><h3>${E(x.org)}</h3><small>${E(x.name)}</small></div>
-   <span class="domain">${E(x.interest)}</span><span>${E(x.email)}</span><small>${E(fmt(x.created))}</small>`:
+   <span class="domain">${E(x.interest)}</span><span>${E(x.email)}</span><small class="received-time">${E(receivedAt(x.created))}</small>`:
   `<div><h3>${E(x.name)}</h3><small>${E(x.people[0]?.college)}</small></div>
    <span class="domain">${E(x.domain)}</span><span>${E(x.people[0]?.email)}</span>
    ${badge(x)}${codeCell(x)}`;
@@ -766,7 +785,7 @@ function inspectRequest(x){
    ${x.confirmed?`<small>Confirmed ${E(fmt(x.confirmed))}</small>`:''}
    ${x.codeTail?'<h3>Team code</h3>'+codeCell(x):''}
    ${x.correction?`<div class="correction-note"><strong>Requested correction</strong><p>${E(x.correction)}</p></div><button type="button" class="secondary" id="email-lead">${ico('requests')}Email team lead</button>`:''}
-   ${x.hasReceipt?`<button type="button" id="proof" class="link">${ico('download')}Download screenshot</button>`:'<p>Waiting for the team lead to upload a screenshot.</p>'}
+   ${x.hasReceipt?`<button type="button" id="proof" class="link">${ico('download')}Download screenshot</button>`:x.stage==='confirmed'?'<p>The payment screenshot is no longer stored.</p>':'<p>Waiting for the team lead to upload a screenshot.</p>'}
   </div>
   <div class="roster-cards"><h3>Participants · ${x.people.length}</h3>${x.people.map((p,i)=>`<section class="member-info">
    <strong>${E(p.name)}${i===0?' · Lead':''}</strong><p>${E(p.college)}</p>
@@ -778,7 +797,7 @@ function inspectRequest(x){
    <label class="verify-entry"><input type="checkbox" required>I have reviewed the team details and demo screenshot.</label>
    <button type="submit">${glyph('check')}Confirm registration</button>
    <button type="button" class="secondary" id="reject-proof">${ico('redo')}Request reupload</button>`:''}
-  ${['payment','submitted'].includes(x.stage)?'<button type="button" class="link destructive" id="remove-request">'+ico('trash')+'Remove registration</button>':''}
+  ${['payment','submitted','confirmed'].includes(x.stage)?'<button type="button" class="link destructive" id="remove-request">'+ico('trash')+'Remove registration</button>':''}
   ${retry?'<button type="submit">Send outstanding emails</button>':''}`,async()=>{
    if(!approve&&!retry)throw Error('There is no action available.');
    await request({op:approve?'confirm':'retry',...target});
@@ -814,12 +833,23 @@ function inspectRequest(x){
  };
  const remove=form.querySelector('#remove-request');
  if(remove)remove.onclick=()=>{
-  pop('Remove registration?',`<p>This will remove <strong>${E(x.name)}</strong>${x.hasReceipt?' and their screenshot':''} and free one place. An encrypted record of the team name, lead contact details and removal will remain. This cannot be undone.</p>
-   <label class="verify-entry"><input type="checkbox" required>Yes, remove this registration.</label>
-   <button class="danger" type="submit">Remove registration</button>`,async()=>{
-    const result=await request({...target,op:'removeRegistration',confirmed:true});
+  const approved=x.stage==='confirmed';
+  const reviewForm=pop(approved?'Remove confirmed registration?':'Remove registration?',`<p>This will remove <strong>${E(x.name)}</strong>${x.hasReceipt?' and their screenshot':''} and free one place. You can restore the team from Removed registrations while the encrypted record is available and a place is free. Deleted screenshots cannot be restored.</p>
+   ${approved?'<p class="removal-warning">The team code will be inactive until the registration is restored. Queued confirmation emails will be cancelled. Emails already sent cannot be recalled.</p>':''}
+   <label class="verify-entry"><input id="confirm-removal" type="checkbox" required>Yes, remove this ${approved?'confirmed ':''}registration.</label>
+   <div class="removal-actions">
+    <button type="button" class="secondary" id="keep-team">Cancel</button>
+    <button class="danger" type="submit" id="final-remove" disabled>Remove registration</button>
+   </div>`,async()=>{
+    const result=await request({...target,op:'removeRegistration',confirmed:true,removeConfirmed:approved});
     return 'Registration removed. One place released.'+(result.cleanupPending?' Screenshot cleanup pending.':'');
    });
+  const check=reviewForm.querySelector('#confirm-removal');
+  const submit=reviewForm.querySelector('#final-remove');
+  const cancel=reviewForm.querySelector('#keep-team');
+  check.onchange=()=>{submit.disabled=!check.checked};
+  cancel.onclick=()=>inspectRequest(x);
+  cancel.focus({preventScroll:true});
  };
  const proof=form.querySelector('#proof');
  if(proof)proof.onclick=()=>busy(proof,async()=>{
@@ -861,7 +891,7 @@ async function staffScreen(){
  $('#work').innerHTML=toolbar('Member access','Members with technical access can add accounts and change permissions.',
   '<button id="add-staff" disabled>'+ico('plus')+'Add member</button>')+'<div class="panel list-panel" id="staff-list">'+loadHint+'</div>'+
   `<div class="grid permissions">
-    <section class="panel stack"><h2>${ico('requests')}Registration only</h2><p>Review screenshots, confirm teams, remove unconfirmed registrations and export registration data.</p></section>
+    <section class="panel stack"><h2>${ico('requests')}Registration only</h2><p>Review screenshots, confirm teams, remove or restore registrations and export registration data.</p></section>
     <section class="panel stack"><h2>${ico('partners')}Partners only</h2><p>View partnership enquiries, contact partners and export enquiry data.</p></section>
     <section class="panel stack"><h2>${ico('access')}Technical</h2><p>Publish event updates, manage member access and work with both directories.</p></section></div>`;
  const root=$('#staff-list');
