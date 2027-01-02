@@ -416,7 +416,8 @@ html[data-theme=light] #hosts{--campus:url(/campus-day.webp?v=12);--campus-ink:2
  #hosts .campus-print{grid-column:1/-1;grid-row:2;width:min(79vw,310px)}
 }
 @media(max-width:680px){
- #hosts .campus-print{margin:10px auto 0}
+ #hosts .campus-print{width:clamp(168px,49vw,210px);margin:4px auto 0}
+ #hosts figcaption{margin-top:17px}
 }
 html[data-theme] body main #faq .questions summary:after{
  content:'';box-sizing:border-box;width:36px;height:36px;color:var(--signal);
@@ -519,3 +520,33 @@ html body main #home .presented .credit span{margin:0;font-size:.7em;letter-spac
  border:1px solid var(--signal);border-radius:9px;box-shadow:0 6px 24px #15091933;font:600 14px/1.4 DM,sans-serif
 }
 #contact-feedback input{width:14ch;font:inherit;color:inherit;user-select:text;background:transparent;text-align:center}
+
+/* Keep the train clear above the mobile copy. Use the smaller viewport
+   height so opening the browser toolbar doesn't hide the boarding link. */
+@media(max-width:680px) and (orientation:portrait){
+ #hosts{--sky-fade:22px}
+ html:root[data-theme] body main #home{
+  padding-top:45.8svh;padding-bottom:max(10px,env(safe-area-inset-bottom));
+  align-items:center
+ }
+ html:root[data-theme] body main #home .wrap:before{
+  top:-4svh;background:linear-gradient(transparent,var(--base) 4svh)
+ }
+ html:root[data-theme] body main #home .presented{margin-bottom:clamp(6px,7svh - 42px,17px)}
+ html:root[data-theme] body main #home .station-title{width:min(90%,39svh);margin-bottom:clamp(6px,6svh - 38px,16px)}
+ html:root[data-theme] body main #home .facts{margin-block:0 clamp(3px,5svh - 34px,10px)}
+ html:root[data-theme] body main #home .departure{padding-block:clamp(7px,5svh - 26px,16px)}
+ html:root[data-theme] body main #home .actions{gap:2px;margin-top:clamp(8px,6svh - 34px,19px)}
+ html:root[data-theme] body main #home .actions a.under.board{min-height:44px}
+}
+@media(max-width:680px) and (orientation:portrait) and (max-height:740px){
+ html:root[data-theme] body main #home .facts a{min-height:38px}
+ html:root[data-theme] body main #home .actions .hero-buttons :is(#register-button,.partner-link){min-height:46px}
+}
+@media(max-width:680px) and (orientation:portrait) and (max-height:650px){
+ html:root[data-theme] body main #home .station-title{width:min(88%,36svh)}
+ html:root[data-theme] body main #home .facts a{min-height:clamp(29px,12svh - 39px,36px)}
+ html:root[data-theme] body main #home .departure{padding-block:5px}
+ html:root[data-theme] body main #home .departure :is(#rail-clock span,.rail-spots){gap:4px}
+ html:root[data-theme] body main #home .actions .hero-buttons :is(#register-button,.partner-link){min-height:44px}
+}
