@@ -33,7 +33,7 @@ check(frontend.cleanUrls&&frontend.outputDirectory==='dist','Restore the fronten
 check(worker.triggers?.crons?.length>0,'Configure the mail retry schedule.');
 const upload=worker.ratelimits?.find(x=>x.name==='UPLOAD_LIMIT');
 check(upload?.simple?.limit===5&&upload.simple.period===60&&upload.namespace_id!==worker.ratelimits.find(x=>x.name==='INTAKE_LIMIT')?.namespace_id,'Restore the dedicated payment upload limiter.');
-check(['PUBLIC_LIMIT','INTAKE_LIMIT'].every(name=>worker.ratelimits?.some(r=>r.name===name&&r.simple?.period===60))&&new Set(worker.ratelimits.map(r=>r.namespace_id)).size===worker.ratelimits.length,'Check public edge limiters and distinct namespaces.');
+check(Object.entries({PUBLIC_LIMIT:1200,INTAKE_LIMIT:60,ACCOUNT_LIMIT:120,NETWORK_LIMIT:4800}).every(([name,limit])=>worker.ratelimits?.some(r=>r.name===name&&r.simple?.limit===limit&&r.simple.period===60))&&new Set(worker.ratelimits.map(r=>r.namespace_id)).size===worker.ratelimits.length,'Check public edge limiters and distinct namespaces.');
 check((await readdir(new URL(t.frontend,import.meta.url))).includes('middleware.js'),'Restore the signed proxy middleware.');
 const migrations=await readdir(new URL('./drizzle/',import.meta.url));
 check(['0019_domain_team_codes.sql','0018_security.sql','0011_v1_access_mail.sql','0012_member_names.sql','0013_payment_attempts.sql','0014_storage_quota.sql','0015_removed_registrations.sql','0016_registration_control.sql'].every(file=>migrations.includes(file)),'Restore the D1 migrations.');

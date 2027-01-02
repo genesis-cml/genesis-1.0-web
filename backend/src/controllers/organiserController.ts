@@ -81,7 +81,7 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
   const denied=()=>c.json({error:'You do not have permission for this section.'},403);
   if(!sections.includes(data.section))return denied();
   const budget=(scope:Parameters<typeof charge>[2])=>charge(db,auth.secret!,scope,actor.userId);
-  if(['overview','activity','list','removed'].includes(data.op))await budget('read');
+  if(['overview','session','activity','list','removed'].includes(data.op))await budget('read');
   else if(data.op==='receipt')await budget('proof');
   else if(data.op==='teamCode')await budget('code');
   else if(data.op==='export')await budget('export');
@@ -131,6 +131,7 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
    }else return denied();
    return c.json({delivery:await sendDeskMail(env,email,data.id,to,subject,text)});
   }
+  if(data.op==='session')return c.json({actor:email,role});
   if(data.op==='overview'){
    const summary=await deskOverview(db,env,sections);
    if(sections.includes('access')){

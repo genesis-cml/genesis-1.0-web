@@ -935,10 +935,11 @@ document.addEventListener('visibilitychange',async()=>{
  if(document.hidden||!data)return;
  const stamp=revision;
  try{
-  const latest=await request({op:'overview'});
+  const needsOverview=currentTab==='overview'&&!$('#editor')?.open&&!$('#station').classList.contains('expanded');
+  const latest=await request({op:needsOverview?'overview':'session'});
   if(stamp!==revision)return;
   if(latest.actor!==data.actor||latest.role!==data.role){openDesk();return}
-  if(currentTab==='overview'&&!$('#editor')?.open&&!$('#station').classList.contains('expanded')){
+  if(needsOverview&&currentTab==='overview'&&!$('#editor')?.open&&!$('#station').classList.contains('expanded')){
    data=latest;offset=data.serverTime-Date.now();shell(data);show('overview',{},false);
   }
  }catch(error){if(stamp===revision)report(error)}

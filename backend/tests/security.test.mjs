@@ -109,6 +109,7 @@ test('only same-origin JSON mutations are accepted and private responses stay un
   assert.equal(res.headers.get('Cross-Origin-Resource-Policy'),'same-origin');
  }
  const cached=await app.fetch(new Request(origin+'/api/updates'));
+ assert.match(cached.headers.get('Cache-Control'),/max-age=60/);
  assert.match(cached.headers.get('Vercel-CDN-Cache-Control'),/s-maxage=300/);
  assert.deepEqual(Object.keys(await cached.json()),['notices']);
 });
@@ -122,7 +123,7 @@ test('Vercel middleware overwrites client headers and only current signed routes
  const secret=process.env.GENESIS_PROXY_SECRET=hex();
  const env={GENESIS_PROXY_SECRET:secret,GENESIS_ORIGIN:origin,GENESIS_OWNER:'owner@example.test',
   DB:{},PRIVATE_FILES:{},GENESIS_APPLICATION_KEY:hex(),AUTH_SECRET:hex(),AUTH_GOOGLE_ID:'test',AUTH_GOOGLE_SECRET:'test',
-  TURNSTILE_SITE_KEY:'public',TURNSTILE_SECRET_KEY:'private',INTAKE_LIMIT:{},PUBLIC_LIMIT:{limit:async()=>({success:true})}};
+  TURNSTILE_SITE_KEY:'public',TURNSTILE_SECRET_KEY:'private',INTAKE_LIMIT:{},ACCOUNT_LIMIT:{},NETWORK_LIMIT:{limit:async()=>({success:true})},PUBLIC_LIMIT:{limit:async()=>({success:true})}};
  const res=await middleware(req);
  assert.ok(!JSON.stringify([...res.headers]).includes(secret));
  for(const k of ['time','proxy','client'])req.headers.set('x-genesis-'+k,res.headers.get('x-middleware-request-x-genesis-'+k));

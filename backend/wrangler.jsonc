@@ -51,6 +51,22 @@
         "limit": 1200,
         "period": 60
       }
+    },
+    {
+      "name": "ACCOUNT_LIMIT",
+      "namespace_id": "1004",
+      "simple": {
+        "limit": 120,
+        "period": 60
+      }
+    },
+    {
+      "name": "NETWORK_LIMIT",
+      "namespace_id": "1005",
+      "simple": {
+        "limit": 4800,
+        "period": 60
+      }
     }
   ],
   "triggers": {

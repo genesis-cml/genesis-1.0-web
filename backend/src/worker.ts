@@ -11,6 +11,8 @@ interface WorkerEnv extends StorageBinding {
  TURNSTILE_SECRET_KEY:string;
  GENESIS_PROXY_SECRET:string;
  PUBLIC_LIMIT:UploadLimit;
+ ACCOUNT_LIMIT:UploadLimit;
+ NETWORK_LIMIT:UploadLimit;
  INTAKE_LIMIT:{limit(x:{key:string}):Promise<{success:boolean}>};
  GENESIS_ORIGIN:string;
  GENESIS_OWNER:string;
@@ -35,7 +37,7 @@ export default {
  async fetch(request:Request,e:WorkerEnv):Promise<Response>{
   const url=new URL(request.url);
   if((e.GENESIS_MAIL_MODE==='live'&&(!e.GENESIS_FROM||!e.RESEND_API_KEY))||!e.DB||!/^https:\/\/[a-z0-9.-]+$/.test(e.GENESIS_ORIGIN||'')||
-    !e.TURNSTILE_SITE_KEY||!e.TURNSTILE_SECRET_KEY||[e.TURNSTILE_SECRET_KEY,e.GENESIS_PROXY_SECRET,e.GENESIS_APPLICATION_KEY,e.AUTH_SECRET,e.AUTH_GOOGLE_SECRET,e.RESEND_API_KEY].includes(e.TURNSTILE_SITE_KEY)||!e.PUBLIC_LIMIT||!e.INTAKE_LIMIT||
+    !e.TURNSTILE_SITE_KEY||!e.TURNSTILE_SECRET_KEY||[e.TURNSTILE_SECRET_KEY,e.GENESIS_PROXY_SECRET,e.GENESIS_APPLICATION_KEY,e.AUTH_SECRET,e.AUTH_GOOGLE_SECRET,e.RESEND_API_KEY].includes(e.TURNSTILE_SITE_KEY)||!e.PUBLIC_LIMIT||!e.INTAKE_LIMIT||!e.ACCOUNT_LIMIT||!e.NETWORK_LIMIT||
     !/^[a-f0-9]{64}$/.test(e.GENESIS_PROXY_SECRET||'')||[e.AUTH_SECRET,e.GENESIS_APPLICATION_KEY].includes(e.GENESIS_PROXY_SECRET)||
     !e.GENESIS_OWNER||!e.AUTH_GOOGLE_ID||!e.AUTH_GOOGLE_SECRET||!e.AUTH_SECRET||e.AUTH_SECRET.length<32||
     !/^[0-9a-f]{64}$/.test(e.GENESIS_APPLICATION_KEY||'')||e.GENESIS_APPLICATION_KEY===e.AUTH_SECRET)
@@ -46,17 +48,13 @@ export default {
   if(!/^[a-f0-9]{64}$/.test(key)||!/^\d{13}$/.test(stamp)||Math.abs(Date.now()-Number(stamp))>60000||
      !/^[a-f0-9]{64}$/.test(sig)||!timingSafeEqual(expected,Buffer.from(sig,'hex')))
    return Response.json({error:'Use the official event site.'},{status:403,headers:{'Cache-Control':'no-store'}});
-  try{
-   const limiter=url.pathname==='/api/partner'?e.INTAKE_LIMIT:e.PUBLIC_LIMIT;
-   if(!(await limiter.limit({key})).success)return Response.json({error:'Please try again in a minute.'},{status:429,headers:{'Retry-After':'60','Cache-Control':'no-store'}});
-  }catch{
-   return Response.json({error:'Protection unavailable.'},{status:503,headers:{'Cache-Control':'no-store','Retry-After':'60'}});
-  }
   let storage;
   try{storage=workerStorage(e)}catch{
    return Response.json({error:'Storage configuration unavailable. Retry later.'},{status:503,headers:{'Cache-Control':'no-store'}});
   }
-  const app=createApp({db:e.DB,storage,uploadLimit:e.UPLOAD_LIMIT ?? null,storageMode:'r2',
+  const app=createApp({db:e.DB,storage,
+    edge:{networkKey:key,network:e.NETWORK_LIMIT,account:e.ACCOUNT_LIMIT,public:e.PUBLIC_LIMIT,partner:e.INTAKE_LIMIT},
+    uploadLimit:e.UPLOAD_LIMIT ?? null,storageMode:'r2',
     env:{DB:e.DB,TURNSTILE_SITE_KEY:e.TURNSTILE_SITE_KEY,TURNSTILE_SECRET_KEY:e.TURNSTILE_SECRET_KEY,GENESIS_OWNER:e.GENESIS_OWNER,GENESIS_MAIL_MODE:e.GENESIS_MAIL_MODE,
      GENESIS_FROM:e.GENESIS_FROM,RESEND_API_KEY:e.RESEND_API_KEY,
      GENESIS_APPLICATION_KEY:e.GENESIS_APPLICATION_KEY,GENESIS_ORIGIN:e.GENESIS_ORIGIN},

@@ -60,6 +60,11 @@ function session(c:Context,cfg:GoogleAuthConfig){
  if(!data?.sid||!data.userId||!data.email||!Number.isSafeInteger(data.exp)||data.exp<=Date.now())return null;
  return {data,handle:sign('session\0'+data.sid,secret),account:accountKey(secret,data.email)};
 }
+// A valid signature assigns a rate budget only. resolveUser still checks D1 revocation.
+export function signedAccountKey(c:Context,cfg:GoogleAuthConfig){
+ return session(c,cfg)?.account;
+}
+
 export async function resolveUser(c:Context,cfg:GoogleAuthConfig,db:Database):Promise<AuthUser>{
  const cached=c.get('verifiedUser') as AuthUser|undefined;
  if(cached!==undefined)return cached;

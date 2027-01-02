@@ -100,6 +100,21 @@ async function exercise(handler,env){
  let reg=await login('registration@example.test'),sponsor=await login('partner@example.test');
  assert.equal((await desk(reg,'apply',{...entry,turnstileToken:''})).status,403);
  assert.equal((await desk(reg,'apply',{...entry,turnstileToken:'fixture-partner'})).status,403);
+ if(isWorker){
+  const accountLimit=env.ACCOUNT_LIMIT;
+  const keys=[];
+  env.ACCOUNT_LIMIT={limit:async({key})=>{keys.push(key);return {success:true}}};
+  await desk(user,'registration');
+  await desk(user,'registration');
+  await desk(reg,'registration');
+  assert.equal(keys.length,3);
+  assert.equal(keys[0],keys[1]);
+  assert.notEqual(keys[0],keys[2]);
+  env.ACCOUNT_LIMIT={limit:async()=>({success:false})};
+  assert.equal((await desk(user,'registration')).status,429);
+  assert.equal((await desk('','registration')).status,200);
+  env.ACCOUNT_LIMIT=accountLimit;
+ }
  const signIn=await ok(await desk(user,'registration'));
  assert.equal(signIn.email,lead);
  assert.equal(signIn.registrationOpen,false);
@@ -114,6 +129,8 @@ async function exercise(handler,env){
  assert.equal(signIn.leadName,'Aya K');
  assert.equal((await ok(await desk(reg,'registration'))).leadName,'');
  assert.equal((await staff(user)).status,403);
+ assert.equal((await staff(user,'session')).status,403);
+ assert.deepEqual(await ok(await staff(owner,'session')),{actor:env.GENESIS_OWNER,role:'technical'});
  assert.equal((await desk(user,'overview')).status,403);
  assert.equal((await desk('', 'apply',entry)).status,401);
  assert.equal((await desk(user,'apply',{...entry,id0:'unwanted'})).status,400);
@@ -444,6 +461,7 @@ for(const kind of ['node','worker']){
     const sql=await readFile(join(root,folder,f),'utf8');
     await db.batch(sql.split('--> statement-breakpoint').map(x=>db.prepare(x.trim())));
    }
+   env.ACCOUNT_LIMIT=proxy.env.ACCOUNT_LIMIT;env.NETWORK_LIMIT=proxy.env.NETWORK_LIMIT;
    env.INTAKE_LIMIT=proxy.env.INTAKE_LIMIT;env.PUBLIC_LIMIT=proxy.env.PUBLIC_LIMIT;
    const old=process.env.GENESIS_PROXY_SECRET;
    process.env.GENESIS_PROXY_SECRET=env.GENESIS_PROXY_SECRET;

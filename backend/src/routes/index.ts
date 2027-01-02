@@ -1,7 +1,7 @@
 import {Hono} from 'hono';
 import {bodyLimit} from 'hono/body-limit';
 import {HTTPException} from 'hono/http-exception';
-import type {GoogleAuthConfig} from '../services/authService.js';
+import {signedAccountKey,type GoogleAuthConfig} from '../services/authService.js';
 import {limits,StorageUnavailable,type GuardedStorage} from '../services/storageQuota.js';
 import type {Database,EventEnv,UploadLimit} from '../models/types.js';
 import {securityHeaders,checkAuthOrigin} from '../middleware/security.js';
@@ -17,9 +17,16 @@ export interface AppRuntime {
  uploadLimit?:UploadLimit|null;
  authConfig:GoogleAuthConfig;
  storageMode:string;
+ edge?:{
+  networkKey:string;
+  network:UploadLimit;
+  account:UploadLimit;
+  public:UploadLimit;
+  partner:UploadLimit;
+ };
 }
 
-export function createApp({db,storage,env:settings,authConfig,storageMode,uploadLimit}:AppRuntime){
+export function createApp({db,storage,env:settings,authConfig,storageMode,uploadLimit,edge}:AppRuntime){
  const env={...settings,DB:db,BUCKET:storage};
  const app=new Hono();
  const auth=createAuthController(db,authConfig);
@@ -29,13 +36,43 @@ export function createApp({db,storage,env:settings,authConfig,storageMode,upload
  app.use('*',async(c,next)=>{
   await next();
   if(c.req.method==='GET'&&c.req.path==='/api/updates'&&!new URL(c.req.url).search&&c.res.status===200){
-   c.header('Cache-Control','public, max-age=0, must-revalidate');
+   c.header('Cache-Control','public, max-age=60, must-revalidate');
    c.header('CDN-Cache-Control','public, s-maxage=300');
    c.header('Vercel-CDN-Cache-Control','public, s-maxage=300');
    return;
   }
   c.header('Cache-Control','private, no-store, max-age=0');
   c.header('CDN-Cache-Control','no-store');
+ });
+ // Only the Worker supplies edge bindings, after verifying the Vercel signature.
+ if(edge)app.use('*',async(c,next)=>{
+  const path=c.req.path;
+  const networkKey=edge.networkKey;
+  function denied(scope:string){
+   // Only log a fixed category, never a cookie, IP address or account key.
+   console.warn('Rate limit reached',scope);
+   return c.json({error:'Please try again in a minute.'},429,{'Retry-After':'60'});
+  }
+  try{
+   if(path==='/api/partner'){
+    if(!(await edge.partner.limit({key:networkKey})).success)return denied('partner');
+   }else{
+    const privateRequest=c.req.method==='POST' && (path==='/api/desk'||path==='/api/organisers');
+    const account=privateRequest ? signedAccountKey(c,authConfig) : undefined;
+    if(account){
+     if(!(await edge.account.limit({key:account})).success)return denied('account');
+    }else{
+     // Fixed groups keep sign-in bursts and cached public reads independent.
+     const group=path==='/api/updates'?'updates':
+      path==='/auth/google'||path==='/auth/callback'?'oauth':'public';
+     if(!(await edge.public.limit({key:group+':'+networkKey})).success)return denied(group);
+    }
+    if(!(await edge.network.limit({key:networkKey})).success)return denied('network');
+   }
+  }catch{
+   return c.json({error:'Protection unavailable.'},503,{'Retry-After':'60'});
+  }
+  return next();
  });
  app.use('/api/*',async(c,next)=>{
   if(c.req.method==='POST'){
