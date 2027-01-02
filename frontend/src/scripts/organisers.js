@@ -243,7 +243,7 @@ function shell(d){
   ${d.summary.partners?tabs('partners','partners','Partner enquiries',d.summary.partners.total):''}
   ${technical?`${later('teams','Teams & IDs')}<div class="side-heading">Operations</div>
     ${later('round','Rounds & PPTs')}${later('log','Attendance & meals')}
-    <div class="side-heading">Management</div>${later('people','Crew profiles')}${tabs('access','access','Member access')}${d.isOwner?tabs('activity','log','Activity log'):''}`:''}`;
+    <div class="side-heading">Management</div>${tabs('access','access','Member access')}${d.isOwner?tabs('activity','log','Activity log'):''}`:''}`;
  document.body.className='manage station';
   desk.innerHTML=`<div id="station">
   <div class="veil"></div>
