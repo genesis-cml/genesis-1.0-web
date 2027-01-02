@@ -20,7 +20,7 @@
  function surface(parent,x,y,w,h,detail=1){
   const el=document.createElement('canvas');
   // The foreground train retains its fine lines even on high-density phones.
-  const scale=detail*(compact.matches&&h>200?.55:1);
+  const scale=detail*(h<=200?1:window.SceneMotion?.light ? .41 : compact.matches ? .55 : 1);
   el.width=Math.round(w*scale);el.height=Math.round(h*scale);
   const c=el.getContext('2d');
   if(!c)return null;
@@ -76,7 +76,8 @@
   if(!crossing)for(const [x,y,s] of lamps)path.rect(x-s-8,y-1.48*s-6,2*s+16,1.48*s+10);
   const lines=[];
   // Perspective compresses wave spacing and amplitude at the far shore.
-  for(let y=shore;y<866;y+=2){
+  const step=window.SceneMotion?.light?4:2;
+  for(let y=shore;y<866;y+=step){
    const d=(y-shore)/(866-shore);
    lines.push([y,Math.sqrt(d),Math.log1p(6*d)*28]);
   }
@@ -85,7 +86,7 @@
   let seed=40917;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const lights=crossing?[740,1030,1177,1270,1290,1300,1510,1620]:[312,390,453,1386,1424,1487,1640,1722];
-  const flecks=Array.from({length:210},(_,i)=>{
+  const flecks=Array.from({length:step===4?105:210},(_,i)=>{
    const d=random(),x=lights[i%lights.length]+(random()+random()-1)*(55+53*d);
    return [x,shore+d*(866-shore),(.5+d)*(2+random()*11),random()*tau,1.1+random()*2.9];
   });
@@ -102,7 +103,7 @@
     // affine span per row keeps long reflections free of vertical seams.
     const shear=.0048*k*sin(p*.82+1.44*t+crest);
     const srcW=1790*(1+shear);
-    c.drawImage(img,12+dx-shear*895,min(864,y+dy),srcW,2,12,y,1790,2);
+    c.drawImage(img,12+dx-shear*895,min(866-step,y+dy),srcW,step,12,y,1790,step);
    }
    c.globalCompositeOperation='screen';
    c.fillStyle=day?'#fff8ce':'#ffd18f';
@@ -328,15 +329,23 @@
    waves(surf,img,t,day,head);
   };
  }
- let current=null,render=null,frame=0,last=0,elapsed=0;
+ const due=window.SceneMotion?.clock()||((ms,last)=>!last||ms-last>=31);
+ let current=null,render=null,frame=0,last=0,elapsed=0,light=false;
  const ready=img=>img.complete&&img.naturalWidth;
  function draw(ms){
   frame=0;
-  if(!current||document.hidden||window.genesisScrolling)return;
+  if(!current||document.hidden)return;
   const frozen=still(),crossing=current===start,img=crossing?rail:lake;
-  if((!last||ms-last>=(compact.matches?39:31)||frozen)&&ready(img)){
+  if((frozen||due(ms,last))&&ready(img)){
    if(last&&!frozen)elapsed+=min(.085,(ms-last)*.001);
    last=ms;
+   // A long first visit can trigger the cheaper water pass while it is visible.
+   const nextLight=!!window.SceneMotion?.light;
+   if(render&&light!==nextLight){
+    current.querySelectorAll('canvas').forEach(el=>el.remove());
+    render=null;
+   }
+   light=nextLight;
    render??=scene(current,crossing);
    render?.(img,elapsed,frozen);
   }
@@ -355,7 +364,6 @@
   frame=requestAnimationFrame(draw);
  }
  for(const img of [lake,rail,car])img.addEventListener('load',sync);
- document.addEventListener('genesis-scroll-rest',sync);
  document.addEventListener('visibilitychange',sync);
  document.addEventListener('stationpalette',sync);
  new MutationObserver(sync).observe(root,{attributeFilter:['data-garden','class']});

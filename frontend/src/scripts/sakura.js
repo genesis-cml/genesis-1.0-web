@@ -21,14 +21,35 @@ const Sakura=(()=>{
  field.id='petals';field.setAttribute('aria-hidden','true');document.body.append(field);
  const booking=!!document.getElementById('booking');
  const separate=booking||document.body.classList.contains('waiting-platform');
+ const touch=matchMedia('(pointer:coarse)');
  let W=0,H=0,frame=0,last=0,clock=0,mouse=null;
+ // Let the compositor carry the small painted tiles through touch scrolling.
+ // Viewport units follow rotation without restarting the fall for toolbar resizes.
+ const native=touch.matches&&typeof field.animate==='function';
+ function fall(p,i,count){
+  const duration=1000*(H+40)/p.speed;
+  const scale=(.36+.48*p.z*p.z)*(W<700?.81:1);
+  const start=(i*.618034%1)*86+19,drift=18+p.z*22;
+  const keys=Array.from({length:49},(_,j)=>{
+   const f=j/48,phase=p.turn+f*p.rate*duration*.001;
+   const x=start-drift*f+sin(phase)*5;
+   const y=-3+106*f+sin(phase*1.69)*.55;
+   const flip=.15+.85*Math.abs(cos(phase*1.33));
+   const angle=phase*.67+sin(phase)*.55;
+   const edge=min(1,Math.abs(x-50)/40);
+   const strength=separate?.35+.5*edge:.5+.3*edge+.18*max(0,1-f*2);
+   return {transform:'translate3d('+x+'vw,'+y+'vh,0) rotate('+angle+'rad) scale('+scale+','+scale*flip+')',
+    opacity:p.alpha*strength*min(1,j,48-j)};
+  });
+  p.flight=p.node.animate(keys,{duration,delay:-duration*(i+random())/count,iterations:Infinity});
+ }
  // Near petals take most of the impulse. The distant painted petals
  // receive only the gentler, slower part of the same air movement.
  const air={tiles:petals,x:0,y:0};
  let pushX=0,pushY=0;
  function resize(){
   const w=innerWidth,h=innerHeight;
-  const count=min(36,max(12,Math.round(7+w*h/58000)));
+  const count=native?(window.SceneMotion?.light?9:12):min(36,max(12,Math.round(7+w*h/58000)));
   for(const p of flakes){p.x*=w/W;p.y*=h/H}
   W=w;H=h;
   while(flakes.length>count)flakes.pop().node.remove();
@@ -40,6 +61,7 @@ const Sakura=(()=>{
    flakes.push({node,x:random()*W,y:(i+random())*H/count,z,turn:tau*random(),
     speed:24+z*39+random()*9,rate:(.78+random()*.61)*(i%2?1:-1),
     vx:0,vy:0,alpha:.36+z*.34,opacity:0});
+   if(native)fall(flakes[i],i,count);
   }
  }
  function sweep(e){
@@ -65,9 +87,8 @@ const Sakura=(()=>{
  }
  function draw(ms){
   frame=0;
-  if(window.genesisScrolling)return;
   const msPassed=ms-last;
-  if(last&&msPassed<(W<700?31:15)){frame=requestAnimationFrame(draw);return}
+  if(last&&msPassed<(touch.matches||window.SceneMotion?.light?31:15)){frame=requestAnimationFrame(draw);return}
   const dt=last?min(.06,msPassed/1000):.016;
   last=ms;clock+=dt;
   const loss=exp(-dt*2.42),drift=exp(-dt*1.47);
@@ -103,16 +124,26 @@ const Sakura=(()=>{
   frame=requestAnimationFrame(draw);
  }
  function sync(){
-  if(reduced.matches||document.hidden||root.matches('.paused,.opening:not(.journey-prompt)')){
+  const stopped=reduced.matches||document.hidden||root.matches('.paused,.opening:not(.journey-prompt)');
+  if(native){
+   if(!stopped&&!flakes.length)resize();
+   for(const {flight} of flakes){
+    if(stopped&&flight.playState!=='paused')flight.pause();
+    if(!stopped&&flight.playState==='paused')flight.play();
+   }
+   return;
+  }
+  if(stopped){
    if(frame)cancelAnimationFrame(frame);
    frame=last=pushX=pushY=air.x=air.y=0;mouse=null;
    for(const p of flakes)p.vx=p.vy=0;
   }else if(!frame){resize();frame=requestAnimationFrame(draw)}
  }
- addEventListener('resize',()=>{if(frame)resize()},{passive:true});
- addEventListener('pointermove',sweep,{passive:true});
- root.addEventListener('pointerleave',()=>{mouse=null});
- document.addEventListener('genesis-scroll-rest',sync);
+ if(!native){
+  addEventListener('resize',()=>{if(frame)resize()},{passive:true});
+  addEventListener('pointermove',sweep,{passive:true});
+  root.addEventListener('pointerleave',()=>{mouse=null});
+ }
  document.addEventListener('visibilitychange',sync);
  new MutationObserver(sync).observe(root,{attributeFilter:['class']});
  reduced.addEventListener('change',sync);sync();

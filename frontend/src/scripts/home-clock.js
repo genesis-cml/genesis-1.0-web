@@ -18,26 +18,112 @@ const HomeClock=(()=>{
    clock.dateTime='P'+units[0]+'DT'+units[1]+'H'+units[2]+'M'+units[3]+'S';
   }
  }
- function calendarURL(){
+ // All calendar formats use the same event. Never carry private query
+ // parameters or fragments from an invitation into a calendar entry.
+ const title='GENESIS 1.0 · National hackathon';
+ const venue='Global Academy of Technology, Ideal Homes Township, RR Nagar, Bengaluru, Karnataka 560098';
+ const website=location.origin+'/';
+ const details='24-hour national hackathon at Global Academy of Technology, Bengaluru.\nEvent details and registration: '+website;
+ const basic=value=>value.replace(/[-:]/g,'');
+ const utc=ms=>new Date(ms).toISOString().slice(0,19)+'Z';
+ function eventRange(){
   const {startDate,endDate,startTime}=dates;
-  const basic=day=>day.replaceAll('-','');
-  const instant=day=>new Date(day+'T'+startTime+':00+05:30').toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
-  // All-day events use an exclusive end date. A timed hackathon runs
-  // until the same local time on the closing day.
   const nextDay=new Date(Date.parse(endDate+'T00:00:00Z')+86400000).toISOString().slice(0,10);
-  const range=startTime&&startDate!==endDate?instant(startDate)+'/'+instant(endDate):basic(startDate)+'/'+basic(nextDay);
-  const url=new URL('https://calendar.google.com/calendar/r/eventedit');
-  url.search=new URLSearchParams({
-   action:'TEMPLATE',text:'GENESIS 1.0 · National hackathon',dates:range,
+  // All-day ends are exclusive. Use the same IST time on the closing
+  // date, or a full 24 hours when only the start date was announced.
+  if(!startTime)return {start:startDate,end:nextDay,allDay:true};
+  const instant=day=>utc(Date.parse(day+'T'+startTime+':00+05:30'));
+  return {start:instant(startDate),end:instant(startDate===endDate?nextDay:endDate),allDay:false};
+ }
+ function google({start,end}){
+  const params=new URLSearchParams({
+   action:'TEMPLATE',text:title,dates:basic(start)+'/'+basic(end),
    ctz:'Asia/Kolkata',stz:'Asia/Kolkata',etz:'Asia/Kolkata',
-   location:'Global Academy of Technology, Ideal Homes Township, RR Nagar, Bengaluru, Karnataka 560098',
-   details:'24-hour national hackathon at Global Academy of Technology, Bengaluru.\nEvent details and registration: '+location.origin+'/'
-  }).toString();
-  return url.href;
+   location:venue,details
+  });
+  return 'https://calendar.google.com/calendar/r/eventedit?'+params;
+ }
+ function outlook(host,{start,end,allDay}){
+  const params=new URLSearchParams({
+   path:'/calendar/action/compose',rru:'addevent',subject:title,location:venue,body:details,
+   startdt:start,enddt:end,allday:String(allDay)
+  });
+  return 'https://outlook.'+host+'/calendar/0/deeplink/compose?'+params;
+ }
+ function calendarFile({start,end,allDay}){
+  const text=value=>value.replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,'\\n');
+  // Fold content lines at 75 UTF-8 octets, including the continuation space.
+  const encoder=new TextEncoder();
+  function fold(line){
+   let out='',size=0;
+   for(const char of line){
+    const n=encoder.encode(char).length;
+    if(size+n>75){out+='\r\n ';size=1}
+    out+=char;size+=n;
+   }
+   return out;
+  }
+  const type=allDay?';VALUE=DATE:':':';
+  const data=[
+   'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//GAT Bengaluru//GENESIS 1.0//EN','CALSCALE:GREGORIAN',
+   'BEGIN:VEVENT','UID:genesis-1.0-2027@'+location.hostname,'DTSTAMP:'+basic(utc(Date.now())),
+   'DTSTART'+type+basic(start),'DTEND'+type+basic(end),'SUMMARY:'+text(title),
+   'LOCATION:'+text(venue),'DESCRIPTION:'+text(details),'URL:'+website,
+   'END:VEVENT','END:VCALENDAR',''
+  ].map(fold).join('\r\n');
+  return new File([data],'GENESIS-1.0.ics',{type:'text/calendar'});
+ }
+ const picker=el('#calendar-picker');
+ let file,fileURL;
+ function choices(){
+  const range=eventRange();
+  el('#calendar-google').href=google(range);
+  el('#calendar-outlook').href=outlook('live.com',range);
+  el('#calendar-office').href=outlook('office.com',range);
+  if(fileURL)URL.revokeObjectURL(fileURL);
+  file=calendarFile(range);
+  fileURL=URL.createObjectURL(file);
+  el('#calendar-file').href=fileURL;
+  const share=el('#calendar-share');
+  share.hidden=true;
+  if(navigator.share&&navigator.canShare){
+   try{share.hidden=!navigator.canShare({files:[file]})}catch{} // Keep direct links on older mobile browsers.
+  }
+  el('#calendar-hint').textContent='Choose a calendar, then tap Save or Add. If a file downloads, open it in your calendar app.';
+ }
+ if(picker?.addEventListener){
+  // Older mobile browsers can use the same choices without native dialogs.
+  function close(){
+   if(picker.close)picker.close();
+   else picker.removeAttribute('open');
+  }
+  // The guide is added after the clock has initialized.
+  document.addEventListener('click',e=>{
+   if(!e.target.closest('[data-calendar]')||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+   choices();
+   e.preventDefault();
+   if(picker.showModal)picker.showModal();
+   else{
+    picker.setAttribute('open','');
+    picker.querySelector('button').focus({preventScroll:true});
+   }
+  });
+  picker.addEventListener('click',e=>{
+   if(e.target===picker||e.target.closest('a,button.close-calendar'))close();
+  });
+  el('#calendar-share').onclick=async()=>{
+   try{
+    await navigator.share({files:[file]});
+    close();
+   }catch(err){
+    if(err.name!=='AbortError')el('#calendar-hint').textContent='Use the .ics link to open the event in your calendar app.';
+   }
+  };
  }
  function setDates(){
   label('[data-date]',EventTime.dates(dates));label('[data-days]',EventTime.dates(dates,'short'));
-  const href=calendarURL();
+  const href=google(eventRange());
+  if(picker?.open)choices();
   document.querySelectorAll('[data-calendar]').forEach(link=>{link.href=href});
   label('[data-time]',EventTime.time(dates));tick();
  }

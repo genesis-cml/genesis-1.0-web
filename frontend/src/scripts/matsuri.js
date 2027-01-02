@@ -228,7 +228,7 @@
  <div class="kicker">GENESIS 1.0</div><h2 id="guide-title">Journey <em>guide.</em></h2>
  <p><span data-days></span> · GAT, Bengaluru</p>
  <div class="waypoints"></div>
- <div class="trip-actions"><a data-calendar aria-label="Add to calendar with Google Calendar"><svg aria-hidden="true"><use href="#date"/></svg>Add to calendar</a>
+ <div class="trip-actions"><a data-calendar aria-haspopup="dialog" aria-controls="calendar-picker"><svg aria-hidden="true"><use href="#date"/></svg>Add to calendar</a>
  <a target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#pin"/></svg>Directions</a></div></div>`;
  const stops=book.querySelector('.waypoints');
  for(const [i,id] of ['hosts','about','domains','prizes','timeline','guidelines','jury','crew','partners','faq','registration','contact'].entries()){
@@ -237,7 +237,7 @@
  }
  book.querySelector('.trip-actions a:not([data-calendar])').href=document.querySelector('#contact a[href^="https://maps"]').href;
  book.querySelector('[data-calendar]').href=document.querySelector('.calendar-add').href;
- book.onclick=e=>{if(e.target===book||e.target.closest('.shut,a'))book.close()};
+ book.onclick=e=>{if(e.target===book||e.target.closest('.shut,a:not([data-calendar])'))book.close()};
  charm.onclick=()=>{
 
   for(const a of stops.children)a.classList.toggle('here',a.hash==='#'+root.dataset.stop);

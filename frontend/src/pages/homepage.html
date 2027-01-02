@@ -92,11 +92,11 @@
 }
 </script>
 <link rel="preload" as="font" type="font/woff" href="/Title-700Bold.woff" crossorigin>
-<link rel="stylesheet" href="design.css?v=14"><link rel="stylesheet" href="/notices.css?v=14"><link rel="stylesheet" href="/experience.css?v=15"><link rel="stylesheet" href="/layout.css?v=14"><script src="/daylight.js?v=24" defer></script><script src="/event-time.js" defer></script><script src="/home-clock.js?v=2" defer></script>
-<link rel="stylesheet" href="/station.css?v=26"><script src="/domains.js?v=16" defer></script><script src="/journey.js?v=20" defer></script><script src="/opening.js?v=8" defer></script><script src="motion.js?v=56" defer></script>
+<link rel="stylesheet" href="design.css?v=14"><link rel="stylesheet" href="/notices.css?v=14"><link rel="stylesheet" href="/experience.css?v=15"><link rel="stylesheet" href="/layout.css?v=14"><script src="/daylight.js?v=24" defer></script><script src="/event-time.js" defer></script><script src="/home-clock.js?v=3" defer></script>
+<link rel="stylesheet" href="/station.css?v=26"><script src="/domains.js?v=16" defer></script><script src="/journey.js?v=21" defer></script><script src="/opening.js?v=8" defer></script><script src="motion.js?v=57" defer></script>
 <link rel="stylesheet" href="/pointer.css?v=14"><script defer src="/pointer.js?v=14"></script>
 <link rel="stylesheet" href="/intro-version.css?v=23"><link rel="stylesheet" href="/band.css?v=18">
-<link rel="stylesheet" href="/platform.css?v=25"><link rel="stylesheet" href="/identity.css?v=19"><link rel="stylesheet" href="/cinema.css?v=23"><link rel="stylesheet" href="/matsuri.css?v=16"><script src="/matsuri.js?v=17" defer></script><link rel="stylesheet" href="/shrine.css?v=4"><script src="/shrine.js?v=3" defer></script><link rel="stylesheet" href="/directory.css?v=25"><link rel="stylesheet" href="/courtyard.css?v=6"><script defer src="/sponsors.js?v=1"></script><link rel="stylesheet" href="/breeze.css?v=1"><script defer src="/sakura.js?v=4"></script><script defer src="/security.js"></script>
+<link rel="stylesheet" href="/platform.css?v=25"><link rel="stylesheet" href="/identity.css?v=19"><link rel="stylesheet" href="/cinema.css?v=23"><link rel="stylesheet" href="/matsuri.css?v=17"><script src="/matsuri.js?v=18" defer></script><link rel="stylesheet" href="/shrine.css?v=4"><script src="/shrine.js?v=3" defer></script><link rel="stylesheet" href="/directory.css?v=25"><link rel="stylesheet" href="/courtyard.css?v=6"><script defer src="/sponsors.js?v=1"></script><link rel="stylesheet" href="/breeze.css?v=1"><script defer src="/sakura.js?v=5"></script><script defer src="/security.js"></script>
 </head>
 <body>
 <div id="event-handoff" aria-hidden="true"></div>
@@ -439,7 +439,7 @@
  <div class="wrap split">
  <div><div class="kicker"><span lang="ja" class="jp" aria-hidden="true">日程</span>Timeline</div>
  <h2>Event <em>schedule.</em></h2><h3 data-date>13–14 March 2027</h3>
- <p><span data-time>Start time to be announced</span>. All times are in IST.</p><a class="calendar-add" data-calendar aria-label="Add to calendar with Google Calendar"><svg aria-hidden="true"><use href="#date"/></svg>Add to calendar</a></div>
+ <p><span data-time>Start time to be announced</span>. All times are in IST.</p><a class="calendar-add" data-calendar aria-haspopup="dialog" aria-controls="calendar-picker"><svg aria-hidden="true"><use href="#date"/></svg>Add to calendar</a></div>
  <ol class="list steps">
  <li><h3>Registration</h3><p>Submit one request per team. The organisers review each entry.</p></li>
  <li><h3>Arrival</h3><p>Check in with the team at the venue.</p></li>
@@ -580,5 +580,19 @@
 <div class="journey-bar"><nav class="route" aria-label="Journey stops"><a href="#home" aria-label="Station"><span>Station</span></a><a href="#about" aria-label="About"><span>About</span></a><a href="#domains" aria-label="Domains"><span>Domains</span></a><a href="#prizes" aria-label="Prizes"><span>Prizes</span></a><a href="#timeline" aria-label="Timeline"><span>Timeline</span></a><a href="#guidelines" aria-label="Guidelines"><span>Guidelines</span></a><a href="#jury" aria-label="Jury"><span>Jury</span></a><a href="#crew" aria-label="Crew"><span>Crew</span></a><a href="#partners" aria-label="Partners"><span>Partners</span></a><a href="#faq" aria-label="FAQ"><span>FAQ</span></a><a href="#registration" aria-label="Registration"><span>Registration</span></a><a href="#contact" aria-label="Contact"><span>Contact</span></a><i></i></nav>
 </div>
 
+<dialog id="calendar-picker" aria-labelledby="calendar-title" aria-describedby="calendar-hint">
+ <div>
+  <button class="close-calendar" type="button" aria-label="Close calendar options">×</button>
+  <div class="kicker">GENESIS 1.0</div>
+  <h2 id="calendar-title">Add to calendar</h2>
+  <p><span data-days></span> · GAT, Bengaluru</p>
+  <button type="button" id="calendar-share" hidden>Choose an app on this device</button>
+  <a id="calendar-google" target="_blank" rel="noopener noreferrer">Google Calendar</a>
+  <a id="calendar-outlook" target="_blank" rel="noopener noreferrer">Outlook.com</a>
+  <a id="calendar-office" target="_blank" rel="noopener noreferrer">Outlook for work or school</a>
+  <a id="calendar-file" download="GENESIS-1.0.ics">Apple Calendar or another app <small>.ics</small></a>
+  <p id="calendar-hint"></p>
+ </div>
+</dialog>
 <div id="pointer" aria-hidden="true"><i></i></div>
-<script src="/traveller.js?v=15" defer></script><script src="/glazing.js?v=15" defer></script><script src="/railway.js?v=23" defer></script><script src="/weather.js?v=22" defer></script><script src="/lake-air.js?v=3" defer></script><script src="/waterside.js?v=3" defer></script><script src="/cinema.js?v=17" defer></script><script src="/scenes.js?v=24" defer></script><script src="/coast.js?v=36" defer></script><!-- live --><script src="/directory.js?v=16" defer></script><script src="/crew.js?v=39" defer></script><!-- /live --><script src="/station.js?v=20" defer></script></body></html>
+<script src="/traveller.js?v=15" defer></script><script src="/glazing.js?v=15" defer></script><script src="/railway.js?v=23" defer></script><script src="/weather.js?v=23" defer></script><script src="/lake-air.js?v=3" defer></script><script src="/waterside.js?v=4" defer></script><script src="/cinema.js?v=17" defer></script><script src="/scenes.js?v=25" defer></script><script src="/coast.js?v=37" defer></script><!-- live --><script src="/directory.js?v=16" defer></script><script src="/crew.js?v=39" defer></script><!-- /live --><script src="/station.js?v=20" defer></script></body></html>

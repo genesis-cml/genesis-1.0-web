@@ -385,3 +385,19 @@ html[data-theme] body main #home #rail-clock span+span:before{
  }
  #domains[data-await-ticket] #noren button{pointer-events:none}
 }
+
+/* Both the timeline and the journey guide open this calendar picker. */
+html:has(#calendar-picker[open]){overflow:hidden}
+#calendar-picker:not([open]){display:none}
+#calendar-picker{position:fixed;inset:0;z-index:100;overflow:auto;height:fit-content;width:min(92vw,430px);max-height:90vh;max-height:90svh;margin:auto;padding:0;border:1px solid var(--hair);border-radius:10px;background:var(--base);color:var(--strong)}
+#calendar-picker::backdrop{background:#13090ec4}
+#calendar-picker>div{padding:clamp(18px,5vw,30px);border-top:4px solid #b12a29}
+#calendar-picker .close-calendar{position:absolute;right:6px;top:6px;font-size:28px;width:44px;height:44px}
+#calendar-picker .kicker{color:var(--signal);font-size:12px;margin:0 0 8px}
+#calendar-picker h2{font:400 clamp(28px,7vw,39px)/1.1 Title,serif;margin:0}
+#calendar-picker p{font-size:15px;color:var(--mute);margin:8px 0 18px}
+#calendar-picker :is(a,#calendar-share):not([hidden]){display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;padding:11px 12px;margin-top:8px;border:1px solid var(--hair);border-radius:6px;font:700 15px/1.4 DM,sans-serif;text-align:left}
+#calendar-picker :is(a,#calendar-share):hover{border-color:var(--signal)}
+#calendar-picker a:not([download])::after{content:'↗';color:var(--signal)}
+#calendar-picker small{color:var(--signal);margin-left:6px}
+#calendar-picker #calendar-hint{font-size:14px;line-height:1.45;margin:16px 0 0}

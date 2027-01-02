@@ -120,8 +120,6 @@ const weather=(()=>{
   surface=document.createElement('canvas');surface.className='weather';surface.setAttribute('aria-hidden','true');
   gl=surface.getContext('webgl',{alpha:false,antialias:false,depth:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:true});
   if(!gl)return false;
-  surface.width=1672;
-  surface.height=Math.round(surface.width*941/1672);
   surface.addEventListener('webglcontextlost',()=>{disabled=true;surface.remove()});
   program=gl.createProgram();
   for(const [type,source] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
@@ -141,7 +139,6 @@ const weather=(()=>{
   return true;
  }
  function hide(){if(surface&&!surface.hidden)surface.hidden=true}
- const compact=matchMedia('(max-width:680px), (max-aspect-ratio:4/5)');
  function render(view,src,t,day,bay,fuji=false){
   if(disabled||!src?.complete||!src.naturalWidth){hide();return false}
   try{
@@ -149,7 +146,7 @@ const weather=(()=>{
    if(surface.parentNode!==view)view.insertBefore(surface,view.querySelector('.horizon'));
    if(surface.hidden)surface.hidden=false;
    const key=src.currentSrc+'_'+day+'_'+fuji;
-   const scale=compact.matches?.75:1;
+   const scale=window.SceneMotion.light ? .5 : window.SceneMotion.phone ? .75 : 1;
    const width=(fuji?1536:1672)*scale;
    if(surface.width!==width){
     surface.width=width;surface.height=Math.round((fuji?1024:941)*scale);

@@ -402,25 +402,55 @@ addEventListener('pointermove',e=>{
 document.documentElement.addEventListener('pointerleave',reset);
 addEventListener('blur',reset);
 addEventListener('keydown',e=>{if(e.key==='Tab')reset()});
-// Native scrolling always owns the gesture. Park decorative painters during
-// a swipe, including the momentum phase, and wake them once at rest.
+// Keep gesture handling independent of the animation clocks. Only defer
+// layout for height changes caused by the mobile browser toolbar.
 const touchScreen=matchMedia('(pointer:coarse)');
-let scrollRest,resizePending=false;
+let scrollRest=0,resizePending=false;
 function settleScroll(){
- window.genesisScrolling=false;
+ scrollRest=0;
  if(resizePending){resizePending=false;layout()}
- document.dispatchEvent(new Event('genesis-scroll-rest'));
 }
+// Share frame samples across visible canvases without running another timer.
+// Lower the resolution once if the phone consistently misses frames. A single
+// expensive image decode or a background tab should not change the quality.
+window.SceneMotion=(()=>{
+ let light=navigator.deviceMemory<=2||navigator.hardwareConcurrency<=4;
+ let last=0,count=0,slow=0;
+ const phone=()=>mobile.matches||touchScreen.matches;
+ function sample(ms){
+  if(light||!phone()||last===ms)return;
+  const gap=ms-last;last=ms;
+  if(gap<=0||gap>250){count=slow=0;return}
+  if(gap>24)slow++;
+  if(++count===36){light=slow>=14;count=slow=0}
+ }
+ return {
+  get phone(){return phone()},
+  get width(){return !phone()?1672:light?736:960},
+  get light(){return phone()&&light},
+  // Carry frame timing forward on 60/90/120 Hz screens. Drop missed
+  // frames instead of replaying them in a burst after a slow paint.
+  clock(){
+   let next=0;
+   return (ms,previous,fast=false)=>{
+    sample(ms);
+    const interval=1000/(fast&&!(phone()&&light)?60:30);
+    if(previous&&ms+1<next&&ms-previous<interval-1)return false;
+    next=(previous&&Math.abs(ms-next)<interval/2?next:ms)+interval;
+    return true;
+   };
+  }
+ };
+})();
 addEventListener('scroll',()=>{
  if((mobile.matches||touchScreen.matches)&&!root.classList.contains('opening')){
-  window.genesisScrolling=true;
   clearTimeout(scrollRest);
   scrollRest=setTimeout(settleScroll,145);
  }
  dirty=true;request();
 },{passive:true});
 addEventListener('resize',e=>{
- if(e.isTrusted&&window.genesisScrolling&&innerWidth===w){resizePending=true;return}
+ if(e.isTrusted&&scrollRest&&innerWidth===w){resizePending=true;return}
  resizePending=false;layout();
 });
 document.addEventListener('visibilitychange',()=>{
