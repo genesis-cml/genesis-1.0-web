@@ -63,11 +63,18 @@ database.sql
 /.idea/
 /.wrangler/
 /.openai/
-/.github/
+*.gdbk
+*.backup.sql
 /.sites-runtime/
 
-# Workspace scaffolding and publication archives
+# Local hosting, Cloudflare and security guides
 HOSTING.md
+/LOCAL-HOSTING.md
+/CLOUDFLARE.md
+/LOCAL-CLOUDFLARE.md
+/STAGE-1.md
+
+# Workspace scaffolding and publication archives
 /.agents/
 /.codex/
 /outputs/

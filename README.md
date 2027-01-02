@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://genesis-10-pi.vercel.app/">Official website</a> ·
+  <a href="https://genesis-10-git-production-genesis-3f24.vercel.app/">Testing website</a> ·
   <a href="https://www.instagram.com/genesis.cml/">Instagram</a> ·
   <a href="mailto:genesis.cml@gat.ac.in">Contact</a>
 </p>
@@ -28,28 +28,24 @@ A train journey connects the campus, competition and people behind GENESIS. Alon
 
 | Section | What you’ll find |
 | --- | --- |
-| [Home](https://genesis-10-pi.vercel.app/#home) | Dates, venue, countdown and announcements |
-| [Sponsors and hosts](https://genesis-10-pi.vercel.app/#hosts) | Sponsor logos, Global Academy of Technology and the organising CSE (AI & ML) department |
-| [About](https://genesis-10-pi.vercel.app/#about) | How teams move from the opening brief to the final presentation |
-| [Domains](https://genesis-10-pi.vercel.app/#domains) | Project ideas and expectations for software development, AI and machine learning, and cybersecurity |
-| [Prizes](https://genesis-10-pi.vercel.app/#prizes) | How the ₹60,000 prize pool is divided |
-| [Timeline](https://genesis-10-pi.vercel.app/#timeline) | The event schedule from check-in to the awards ceremony |
-| [Guidelines](https://genesis-10-pi.vercel.app/#guidelines) | Team size, on-campus rounds, presentations and judging |
-| [Jury](https://genesis-10-pi.vercel.app/#jury) | The judges who evaluate projects |
-| [Crew](https://genesis-10-pi.vercel.app/#crew) | Organiser profiles grouped by team and role |
-| [Partners](https://genesis-10-pi.vercel.app/#partners) | Organisations supporting the event and ways to get involved |
-| [FAQ](https://genesis-10-pi.vercel.app/#faq) | Answers about registration, check-in and problem statements |
-| [Registration](https://genesis-10-pi.vercel.app/#registration) | How to register a new team or resume a saved application |
-| [Contact](https://genesis-10-pi.vercel.app/#contact) | Tap-to-call registration and general support contacts |
+| [Home](https://genesis-10-git-production-genesis-3f24.vercel.app/#home) | Dates, venue, countdown and announcements |
+| [Sponsors and hosts](https://genesis-10-git-production-genesis-3f24.vercel.app/#hosts) | Sponsor logos, Global Academy of Technology and the organising CSE (AI & ML) department |
+| [About](https://genesis-10-git-production-genesis-3f24.vercel.app/#about) | How teams move from the opening brief to the final presentation |
+| [Domains](https://genesis-10-git-production-genesis-3f24.vercel.app/#domains) | Project ideas and expectations for software development, AI and machine learning, and cybersecurity |
+| [Prizes](https://genesis-10-git-production-genesis-3f24.vercel.app/#prizes) | How the ₹60,000 prize pool is divided |
+| [Timeline](https://genesis-10-git-production-genesis-3f24.vercel.app/#timeline) | The event schedule from check-in to the awards ceremony |
+| [Guidelines](https://genesis-10-git-production-genesis-3f24.vercel.app/#guidelines) | Team size, on-campus rounds, presentations and judging |
+| [Jury](https://genesis-10-git-production-genesis-3f24.vercel.app/#jury) | The judges who evaluate projects |
+| [Crew](https://genesis-10-git-production-genesis-3f24.vercel.app/#crew) | Organiser profiles grouped by team and role |
+| [Partners](https://genesis-10-git-production-genesis-3f24.vercel.app/#partners) | Organisations supporting the event and ways to get involved |
+| [FAQ](https://genesis-10-git-production-genesis-3f24.vercel.app/#faq) | Answers about registration, check-in and problem statements |
+| [Registration](https://genesis-10-git-production-genesis-3f24.vercel.app/#registration) | How to register a new team or resume a saved application |
+| [Contact](https://genesis-10-git-production-genesis-3f24.vercel.app/#contact) | Tap-to-call registration and general support contacts |
 
 ## Participant pages
 
-- **[Team registration](https://genesis-10-pi.vercel.app/register)** lets the lead sign in with Google, select a domain, add members and submit a sample screenshot for review. Payment is simulated. No money should be transferred.
-- **[Team dashboard](https://genesis-10-pi.vercel.app/desk)** is coming soon. For now, leads can check their registration status by signing back in.
-
-## Local Cloudflare testing
-
-See [LOCAL-CLOUDFLARE.md](LOCAL-CLOUDFLARE.md) for isolated D1, R2 and Turnstile testing with your existing local settings.
+- **[Team registration](https://genesis-10-git-production-genesis-3f24.vercel.app/register)** lets the lead sign in with Google, select a domain, add members and submit a sample screenshot for review. Payment is simulated. No money should be transferred.
+- **[Team dashboard](https://genesis-10-git-production-genesis-3f24.vercel.app/desk)** is coming soon. For now, leads can check their registration status by signing back in.
 
 ## Security and verification
 
