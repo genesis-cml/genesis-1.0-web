@@ -314,9 +314,9 @@ async function activityScreen(){
   if(stamp!==revision||!root.isConnected)return;
   root.innerHTML=items.map(row=>{
    const action=labels[row.action]||row.action.replace(/^grant /,'Granted access · ').replace(/^edit /,'Changed access · ');
-   const id=/^[a-f0-9]{32}$/.test(row.subject)?'#'+row.subject.slice(0,10).toUpperCase():row.subject;
+   const subject=/^[a-f0-9]{32}$/.test(row.subject)?'Record unavailable':row.subject;
    const icon=/delete|remove|revoke/i.test(row.action)?'trash':'log';
-   return `<article class="activity-item">${ico(icon)}<div><h3>${E(action)}</h3><p>${E(id)}</p><small>${E(row.actor)}</small></div><time>${E(fmt(row.created))}</time></article>`;
+   return `<article class="activity-item">${ico(icon)}<div><h3>${E(action)}</h3><p>${E(subject)}</p><small>${E(row.actor)}</small></div><time>${E(fmt(row.created))}</time></article>`;
   }).join('')||empty('No organiser activity yet','New actions will appear here.');
  }catch(err){if(stamp===revision)listError(err,root)}
 }
@@ -493,6 +493,15 @@ function listError(err,root){
  root.innerHTML=empty('Unable to load records',err.message,'<button class="link">Try again</button>');
  root.querySelector('button').onclick=()=>show(currentTab,{},false);
 }
+function proofFilename(team,ext,used=new Set()){
+ // Keep codes, payment numbers and internal keys out of downloaded filenames.
+ const cleaned=String(team||'').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} _-]+/gu,' ').trim().replace(/\s+/g,'-');
+ const stem='GENESIS-'+(Array.from(cleaned).slice(0,48).join('')||'team')+'-payment-proof';
+ let filename=stem+'.'+ext;
+ for(let n=2;used.has(filename.toLowerCase());n++)filename=stem+' ('+n+').'+ext;
+ used.add(filename.toLowerCase());
+ return filename;
+}
 async function downloadScreenshots(button){
  const label=button.innerHTML;
  let saved=0;
@@ -504,12 +513,13 @@ async function downloadScreenshots(button){
    throw Error('The registration list changed or a screenshot is missing. Refresh and retry.');
   if(!receipts.length)return status('No screenshots to download.');
   const folder=await parent.getDirectoryHandle('GENESIS-'+crypto.randomUUID(),{create:true});
+  const filenames=new Set();
   for(const row of receipts){
    if(!button.isConnected)throw Error('Download interrupted.');
    button.textContent='Saving '+(saved+1)+' of '+receipts.length;
    const blob=await request({op:'receipt',section:'registrations',id:row.id});
    const ext=new Uint8Array(await blob.slice(0,1).arrayBuffer())[0]===137?'png':'jpg';
-   const file=await folder.getFileHandle('GENESIS-'+row.id+'.'+ext,{create:true});
+   const file=await folder.getFileHandle(proofFilename(row.name,ext,filenames),{create:true});
    const writer=await file.createWritable();
    try{await writer.write(blob);await writer.close()}
    catch(error){await writer.abort().catch(()=>{});throw error}
@@ -855,7 +865,7 @@ function inspectRequest(x){
  if(proof)proof.onclick=()=>busy(proof,async()=>{
   const blob=await request({op:'receipt',section:'registrations',id:x.id});
   const png=new Uint8Array(await blob.slice(0,1).arrayBuffer())[0]===137;
-  if(proof.isConnected)download(blob,'GENESIS-'+x.id.slice(0,10).toUpperCase()+(png?'.png':'.jpg'));
+  if(proof.isConnected)download(blob,proofFilename(x.name,png?'png':'jpg'));
  });
 }
 

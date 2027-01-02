@@ -107,6 +107,8 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
      if(row.archive)subject=(await vault.open({id:row.id,payload:row.archive})).team;
      else if(row.team)subject=(await vault.open({id:row.subject,payload:row.team})).name;
     }catch{subject=row.subject}
+    // An unavailable team name must never turn an internal key into a public label.
+    if(subject===row.subject&&/^[a-f0-9]{32}$/.test(subject))subject='Record unavailable';
     return {actor:row.actor,action:row.action,subject,created:row.created};
    }));
    return c.json({actor:email,items});
@@ -321,7 +323,7 @@ export function createOrganiserController(env:EventEnv & {BUCKET:GuardedStorage}
    const ext=proof.type==='image/png'?'png':'jpg';
    await audit(db,email,'downloadProof',data.id).run();
    return new Response(bytes,{headers:{
-    'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="genesis-'+row.id.slice(0,10)+'.'+ext+'"',
+    'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="GENESIS-payment-proof.'+ext+'"',
     'Content-Security-Policy':"default-src 'none'; sandbox"
    }});
   }

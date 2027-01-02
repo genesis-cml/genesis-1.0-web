@@ -197,7 +197,9 @@ async function exercise(handler,env){
  assert.equal((await staff(sponsor,'receipt',{id})).status,403);
  const saved=await ok(await track('Directory',()=>staff(reg,'list',{directory:true})));assert.equal(saved.items[0].people.length,2);assert.equal(saved.items[0].reference,"001234567890");
  assert.ok(!('partners' in saved.totals));
- assert.deepEqual(Buffer.from(await (await track('Receipt',()=>staff(reg,'receipt',{id}))).arrayBuffer()),png);
+ const receiptResponse=await track('Receipt',()=>staff(reg,'receipt',{id}));
+ assert.equal(receiptResponse.headers.get('content-disposition'),'attachment; filename="GENESIS-payment-proof.png"');
+ assert.deepEqual(Buffer.from(await receiptResponse.arrayBuffer()),png);
  const row=await env.DB.prepare('SELECT payload FROM applications WHERE id=?').bind(id).first();
  assert.ok(!row.payload.includes(lead));
  const b={turnstileToken:'fixture-partner',name:'Sponsor One',phone:'',email:'s@example.test',org:'=1+1',message:'<script>hello</script> & more',interest:'Title sponsor',requestId:crypto.randomUUID()};
@@ -281,6 +283,8 @@ async function exercise(handler,env){
   assert.ok(sheet.includes(section==='partners'?'=1+1':'DEMO111111'));assert.ok(!sheet.includes('<f>'));
   if(section==='registrations'){
    assert.ok(sheet.includes(confirmed.code));
+   assert.ok(sheet.includes('>001234567890<'));
+   assert.ok(sheet.includes('>Demo UTR / RRN<'));
    assert.equal(sheet.match(/GEN-[A-F0-9]{16}/g)?.length,2);
    assert.ok(!sheet.includes(id.slice(0,10).toUpperCase()));
    assert.doesNotMatch(sheet,/>Reference</);
@@ -382,6 +386,8 @@ async function exercise(handler,env){
  assert.equal(event.subject,removalLog.id);
  assert.ok([env.GENESIS_OWNER,'registration@example.test'].includes(event.actor));
  assert.ok(event.created>=removalLog.created);
+ const afterDelete=await ok(await activity(owner));
+ assert.ok(afterDelete.items.some(i=>i.action==='deleteRemoved'&&i.subject==='Record unavailable'));
  for(const value of [fresh.name,members[0].name,email,members[0].phone])assert.ok(!JSON.stringify(event).includes(value));
  await ok(await erase(reg,{id:history.items[0].id}));
  assert.deepEqual((await ok(await staff(owner,'removed'))).items,[]);

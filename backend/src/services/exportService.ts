@@ -7,7 +7,7 @@ const stages=['Confirmed','For review','Awaiting proof','Reupload requested'];
 const colors=[st.good,st.review,st.wait,st.alert];
 const fee=1000;
 const serial=(ms:number)=>ms?(ms+19800000)/86400000+25569:'';
-const reference=(x:Row)=>String(x.id).slice(0,10).toUpperCase();
+const enquiryReference=(x:Row)=>String(x.id).slice(0,10).toUpperCase();
 const ratio=(n:number,d:number)=>d?n/d:0;
 const rate=(a:string,b:string)=>'IF('+b+'=0,0,'+a+'/'+b+')';
 const stage=(x:Row)=>x.stage==='confirmed'?0:x.stage==='submitted'?1:x.correction?3:2;
@@ -74,7 +74,7 @@ function partnerDirectory(items:Row[]){
   ['GENESIS 1.0   /   Partner enquiries',[['Organisation','bold',26],['Partnership type','text',25],['Received (IST)','date',27]]],
   ['Contact details',[['Contact name','bold',22],['Work email','text',30,44],['Phone','text',19]]],
   ['Enquiry details',[['Proposed contribution','text',32,50],['Message','text',46,66],['Reference','ref',18]]]
- ],items.map(x=>[x.org,typeOf(x),serial(x.created),x.name,x.email,x.phone,x.offer,x.message,reference(x)]));
+ ],items.map(x=>[x.org,typeOf(x),serial(x.created),x.name,x.email,x.phone,x.offer,x.message,enquiryReference(x)]));
 }
 
 type Metric=[string,string,number,number?];
@@ -102,22 +102,22 @@ function teamSummary(items:Row[]){
   ['Confirmation rate',rate('A6','A4'),ratio(confirmed.length,n),st.bigRate]
  ]);
  sh.row(32,['Registration status','Teams','Participants','Team share','Demo fee (INR)','UTR / RRN on file'].map(h=>t(h,st.head)));
- const proofs=(xs:Row[])=>xs.filter(x=>present(x.reference)).length;
+ const paymentNumbers=(xs:Row[])=>xs.filter(x=>present(x.reference)).length;
  stages.forEach((label,i)=>{
   const row=9+i,group=items.filter(x=>stage(x)===i),s=stripe[i%2];
   sh.row(30,[t(label,colors[i]),f('COUNTIF('+status+',A'+row+')',group.length,s.number),
    f('SUMIF('+status+',A'+row+','+size+')',members(group),s.number),
    f(rate('B'+row,'$A$4'),ratio(group.length,n),s.percent),
    f('SUMIF('+status+',A'+row+','+amount+')',group.length*fee,s.amount),
-   f('COUNTIFS('+status+',A'+row+','+team('M')+',"<>"' +')',proofs(group),s.number)]);
+   f('COUNTIFS('+status+',A'+row+','+team('M')+',"<>"' +')',paymentNumbers(group),s.number)]);
  });
  sh.row(30,[t('All registrations',st.head),f('SUM(B9:B12)',n,st.total),f('SUM(C9:C12)',members(items),st.total),
-  f('SUM(D9:D12)',n?1:0,st.ratio),f('SUM(E9:E12)',n*fee,st.money),f('SUM(F9:F12)',proofs(items),st.total)]);
+  f('SUM(D9:D12)',n?1:0,st.ratio),f('SUM(E9:E12)',n*fee,st.money),f('SUM(F9:F12)',paymentNumbers(items),st.total)]);
  sh.row(12,[]);
  sh.row(25,[t('Payment review',st.teal,6)]);
  sh.row(30,[t('Confirmed demo fees (INR)',st.note,2),f('E9',confirmed.length*fee,stripe[0].amount),
   t('Unconfirmed demo fees (INR)',st.note,2),f('E13-E9',(n-confirmed.length)*fee,stripe[0].amount)]);
- sh.row(36,[t('Demo fees are counted once per team. No money was collected. The reference count includes saved UTR or RRN numbers.',st.note,6)]);
+ sh.row(36,[t('Demo fees are counted once per team. No money was collected. The UTR/RRN count includes only saved payment numbers.',st.note,6)]);
  return sh;
 }
 function partnerSummary(items:Row[]){

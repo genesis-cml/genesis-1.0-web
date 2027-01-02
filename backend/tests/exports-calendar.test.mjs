@@ -35,7 +35,9 @@ test('2 teams, 7 participants, one fee per team and no participant tab',async()=
  assert.equal((list.match(/<row /g)||[]).length,4);
  assert.match(list,/A2:AD4/);
  assert.match(list,/Team member 4/);
- assert.match(list,/>0009988</);
+ assert.match(list,/<c r="M3" [^>]+><is><t [^>]+>0009988<\/t>/);
+ assert.match(list,/>Demo UTR \/ RRN</);
+ assert.doesNotMatch(list+summary+report,/\breference\b/i);
  assert.match(list,/>0012345678</);
  assert.match(list,/<c r="E2" [^>]+><is><t [^>]+>Team code<\/t>/);
  assert.match(list,/<c r="E3" [^>]+><is><t [^>]+>GEN-0123456789ABCDEF<\/t>/);
@@ -44,6 +46,22 @@ test('2 teams, 7 participants, one fee per team and no participant tab',async()=
  totals(summary,{A4:2,C4:7,E4:2,A6:2,C6:7,E6:1,B13:2,C13:7,E13:2000,F13:1});
  totals(report,{B4:1,C4:4,B5:1,C5:3,B6:0,I6:0,B7:2,C7:7,E7:7,I7:1,J7:2000});
  assert.match(report,/SUMIFS\(Teams!\$L/);
+});
+test('the exporter never reads a registration ID or creates a code for a pending team',async()=>{
+ const pending={...team('Pending','AI & ML',2,'submitted'),reference:'001234567890',
+  get id(){throw Error('Unexpected registration ID access')}};
+ const [list,summary]=await sheets(false,[pending]);
+ assert.match(list,/>001234567890</);
+ assert.doesNotMatch(list,/GEN-0123456789ABCDEF/);
+ totals(summary,{F10:1,F13:1});
+});
+test('proof downloads use team names and handle filename collisions',async()=>{
+ const src=await readFile(new URL('../../frontend/src/scripts/organisers.js',import.meta.url),'utf8');
+ const fn=runInNewContext(src.slice(src.indexOf('function proofFilename('),src.indexOf('async function downloadScreenshots('))+'\nproofFilename');
+ const used=new Set();
+ assert.equal(fn('Team One','png',used),'GENESIS-Team-One-payment-proof.png');
+ assert.equal(fn('../team/one','png',used),'GENESIS-team-one-payment-proof (2).png');
+ assert.equal(fn('...','jpg'),'GENESIS-team-payment-proof.jpg');
 });
 test('confirmation rates and totals distinguish all four review states',async()=>{
  const rows=['confirmed','submitted','payment','payment'].map((stage,i)=>({
