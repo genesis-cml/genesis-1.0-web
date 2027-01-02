@@ -9,6 +9,11 @@
   ],
   "workers_dev": true,
   "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "redact_query_string": true
+  },
   "vars": {
     "GENESIS_ORIGIN": "https://genesis-10-git-production-genesis-3f24.vercel.app",
     "GENESIS_MAIL_MODE": "preview"
