@@ -145,7 +145,7 @@ function paymentStep(){
   reg.stage='submitted';complete();
  });
 }
-function complete(){
+function complete(checked=false){
  if(reg.stage==='confirmed'){
   render(3,'Registration confirmed',reg.name+' · '+reg.domain,
    '<p class="callout">Your organisers confirmed your team. Save this team code and share it only with your members. The payment step was a demo.</p><code>'+E(reg.code)+'</code><p><a href="/desk">Team dashboard · Coming soon</a></p>');
@@ -157,14 +157,20 @@ function complete(){
     <circle cx="32" cy="32" r="31" fill="currentColor"/>
     <path d="M17 33l10 10 20-22" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
    </svg>
-   <h2>${reg.correction?'Payment proof resubmitted':'Successfully Registered'}</h2>
-   <p>You’ll receive a confirmation email once the organisers verify your team’s details.</p>
-   <p>Sign in again at <a href="/register">/register</a> to check your status.</p>
-   <a class="button" href="/#home">Back to the event</a>
+   <h2>${reg.correction?'Payment proof resubmitted':'Registration submitted'}</h2>
+   <p><strong>Pending verification</strong><br>${checked?'Your team is still awaiting review.':'The organisers will review your team details and payment proof.'} Once approved, your team code will appear here.</p>
+   <button type="button" class="button" id="check-status">Check registration status</button>
+   <p><a href="/#home">Back to the event</a></p>
   </section>`;
+ const check=$('#check-status');
+ check.onclick=()=>{
+  check.disabled=true;
+  check.textContent='Checking…';
+  return loadRegistration(true);
+ };
  desk.focus({preventScroll:true});scrollTo(0,0);
 }
-async function loadRegistration(){
+async function loadRegistration(checked=false){
  try{
   reg=await request('registration');
   if(!reg.stage&&reg.registrationOpen!==true){
@@ -190,7 +196,7 @@ async function loadRegistration(){
   }
   $('#logout').hidden=false;
   if(reg.stage==='payment')paymentStep();
-  else if(['submitted','confirmed'].includes(reg.stage))complete();
+  else if(['submitted','confirmed'].includes(reg.stage))complete(checked);
   else if(reg.available)teamStep();
   else render(0,'All spots are filled','Please contact the registration head about availability.','<a href="/#support">Help &amp; support</a>');
  }catch(error){

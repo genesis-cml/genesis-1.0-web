@@ -65,7 +65,7 @@ test('Search metadata, public links, privacy and static files',async t=>{
  assert.match(await get('registration.js'),/\['Team','Members','Payment'\]/);
  assert.match(await get('privacy.html'),/delete these records by 30 April 2027, or earlier on request/);
  assert.match(await get('privacy.html'),/removes an unconfirmed registration, we keep an encrypted record/);
- assert.match(await get('registration.js'),/Sign in again at <a href="\/register">\/register<\/a> to check your status/);
+ assert.doesNotMatch(await get('registration.js'),/Sign in again at/);
  assert.doesNotMatch(await get('registration.js'),/college id|sampleDesk|id proof/i);
  for(const hidden of ['passes.js','desk.js','qr.js','worker-secrets.json','.env','wrangler.jsonc'])assert.ok(!files.has(hidden));
  for(const config of [{origin,environment:'preview'},{origin:'https://your-event.vercel.app',environment:'production'}]){
@@ -108,4 +108,29 @@ test('closed register page shows the closure notice and keeps returning lead sig
   if(!authenticated)assert.match(desk.innerHTML,/auth\/google\?callbackUrl=\/register/);
   assert.equal(logout.hidden,!authenticated);
  }
+});
+
+test('submitted teams can refresh their status without signing in again',async()=>{
+ const script=await readFile(new URL('../../frontend/src/scripts/registration.js',import.meta.url),'utf8');
+ const desk={focus(){}},button={};
+ let stage='submitted';
+ await runInNewContext(script,{
+  window:{addEventListener(){}},desk,scrollTo(){},E:String,glyph:()=>'',domains:[],
+  $:selector=>selector==='#check-status'?button:{},
+  request:async op=>{
+   assert.equal(op,'registration');
+   return {authenticated:true,stage,name:'QA',domain:'AI & ML',code:'TEST123'};
+  }
+ });
+ assert.match(desk.innerHTML,/Registration submitted/);
+ assert.match(desk.innerHTML,/Pending verification/);
+ assert.match(desk.innerHTML,/Check registration status/);
+ assert.doesNotMatch(desk.innerHTML,/Sign in again|TEST123/);
+ await button.onclick();
+ assert.match(desk.innerHTML,/still awaiting review/);
+ stage='confirmed';
+ await button.onclick();
+ assert.match(desk.innerHTML,/Registration confirmed/);
+ assert.match(desk.innerHTML,/TEST123/);
+ assert.doesNotMatch(desk.innerHTML,/Pending verification/);
 });
